@@ -1,0 +1,91 @@
+/**
+ * Disk Space Widget (PRD Section 9.10).
+ *
+ * Shows disk usage for all drives with progress bars.
+ */
+
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+interface DiskInfo {
+  drive: string;
+  total: number;
+  free: number;
+  used: number;
+  usage_percent: number;
+  total_display: string;
+  used_display: string;
+  free_display: string;
+}
+
+interface DiskSpaceProps {
+  className?: string;
+  compact?: boolean;
+}
+
+export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
+  const [disks, setDisks] = useState<DiskInfo[]>([]);
+
+  useEffect(() => {
+    const update = () => {
+      invoke<DiskInfo[]>("get_disk_space").then(setDisks).catch(() => {});
+    };
+    update();
+    const timer = setInterval(update, 30000); // 30s refresh
+    return () => clearInterval(timer);
+  }, []);
+
+  if (disks.length === 0) {
+    return (
+      <div className={`disk-space ${className}`}>
+        <div className="disk-empty">加载中...</div>
+      </div>
+    );
+  }
+
+  if (compact && disks.length > 0) {
+    // Compact mode: show only the drive with most usage
+    const primary = disks.reduce((a, b) => (a.usage_percent > b.usage_percent ? a : b));
+    return (
+      <div className={`disk-space disk-compact ${className}`}>
+        <div className="disk-header">
+          <span className="disk-label">💾 {primary.drive}</span>
+          <span className="disk-value">{primary.used_display} / {primary.total_display}</span>
+        </div>
+        <div className="disk-bar">
+          <div
+            className="disk-bar-fill"
+            style={{
+              width: `${primary.usage_percent}%`,
+              backgroundColor: primary.usage_percent > 90 ? "var(--neon-red)" : primary.usage_percent > 75 ? "var(--neon-yellow)" : "var(--neon-cyan)",
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`disk-space ${className}`}>
+      <div className="disk-title">磁盘空间</div>
+      {disks.map((disk) => (
+        <div key={disk.drive} className="disk-row">
+          <div className="disk-row-header">
+            <span className="disk-drive">{disk.drive}</span>
+            <span className="disk-info">{disk.used_display} / {disk.total_display}</span>
+          </div>
+          <div className="disk-bar">
+            <div
+              className="disk-bar-fill"
+              style={{
+                width: `${disk.usage_percent}%`,
+                backgroundColor: disk.usage_percent > 90 ? "var(--neon-red)" : disk.usage_percent > 75 ? "var(--neon-yellow)" : "var(--neon-cyan)",
+              }}
+            />
+          </div>
+          <div className="disk-free">剩余 {disk.free_display}</div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,276 @@
+/* ═══════════════════════════════════════════════════════
+   Configurable widget styles
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Disk Space ────────────────────────────────────────── */
+
+.disk-space { width: 100%; font-family: 'JetBrains Mono', monospace; }
+.disk-title { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 10px; }
+.disk-row { margin-bottom: 10px; }
+.disk-row-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.disk-drive { font-weight: 600; color: var(--neon-cyan); }
+.disk-info { font-size: 0.75rem; color: var(--text-secondary); }
+.disk-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+.disk-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; box-shadow: 0 0 6px currentColor; }
+.disk-free { font-size: 0.6rem; color: var(--text-dim); margin-top: 2px; }
+.disk-compact .disk-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.disk-compact .disk-label { font-size: 0.75rem; color: var(--text-dim); }
+.disk-compact .disk-value { font-size: 0.8rem; color: var(--neon-cyan); text-shadow: 0 0 6px rgba(0,229,255,0.3); }
+.disk-empty { color: var(--text-dim); font-size: 0.8rem; text-align: center; padding: 16px; }
+
+/* ── Weather City Dropdown ─────────────────────────────── */
+
+.weather-city-picker { position: relative; }
+
+.weather-city {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.weather-city-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 9999;
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 4px;
+  min-width: 80px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.weather-city-option {
+  padding: 6px 12px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.weather-city-option:hover {
+  background: rgba(0, 255, 170, 0.1);
+  color: var(--neon-green);
+}
+
+.weather-city-option.active { color: var(--neon-green); }
+
+/* ── GitHub Edit ───────────────────────────────────────── */
+
+.gh-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.gh-input {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.gh-input:focus {
+  border-color: var(--neon-purple);
+  outline: none;
+  box-shadow: 0 0 6px rgba(170,102,255,0.3);
+}
+
+.gh-confirm {
+  background: transparent;
+  border: 1px solid var(--neon-green);
+  color: var(--neon-green);
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.gh-confirm:hover {
+  background: rgba(0, 255, 170, 0.15);
+}
+
+.gh-edit-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+
+.gh-edit-btn:hover {
+  opacity: 1;
+  color: var(--neon-purple);
+}
+
+/* ── Weather Search ────────────────────────────────────── */
+
+.weather-search-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 9999;
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  padding: 6px;
+  min-width: 200px;
+  max-width: 280px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.weather-search-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.weather-search-input:focus {
+  border-color: var(--neon-yellow);
+}
+
+.weather-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+.weather-search-status {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  padding: 8px;
+  text-align: center;
+}
+
+.weather-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.weather-search-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.weather-search-item:hover {
+  background: rgba(255, 204, 0, 0.1);
+}
+
+.geo-name {
+  font-size: 0.7rem;
+  color: var(--text-primary);
+}
+
+.geo-region {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  text-align: right;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Weather Extra ──────────────────────────────────────── */
+
+.weather-extra {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* ── GitHub Extra ───────────────────────────────────────── */
+
+.gh-extra {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+.gh-extra-item {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.gh-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gh-input {
+  width: 60px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-primary);
+  padding: 2px 4px;
+  font-size: 0.65rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.gh-input:focus {
+  border-color: var(--neon-purple);
+  outline: none;
+}
+
+.gh-save {
+  background: transparent;
+  border: 1px solid var(--neon-green);
+  color: var(--neon-green);
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.6rem;
+}
+
+.gh-edit-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.55rem;
+  margin-left: 4px;
+  opacity: 0.4;
+}
+
+.gh-edit-btn:hover {
+  opacity: 1;
+  color: var(--neon-purple);
+}

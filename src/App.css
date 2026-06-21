@@ -1,0 +1,174 @@
+@import "./widgets/widgetsMVP.css";
+@import "./widgets/widgetsConfig.css";
+@import "./widgets/widgetsNew.css";
+/* ═══════════════════════════════════════════════════════
+   RetroFrame — CRT Terminal Theme
+   ═══════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  /* ── CRT Color Palette ── */
+  --bg-deep: #040812;
+  --bg-panel: #0a1020;
+  --bg-card: #0c1428;
+  --bg-card-hover: #101a34;
+  --border: rgba(0, 255, 170, 0.08);
+  --border-bright: rgba(0, 255, 170, 0.2);
+
+  /* Neon accent colors */
+  --neon-green: #00ffaa;
+  --neon-cyan: #00e5ff;
+  --neon-blue: #4488ff;
+  --neon-purple: #aa66ff;
+  --neon-orange: #ff8844;
+  --neon-red: #ff4466;
+  --neon-yellow: #ffcc00;
+
+  /* Text */
+  --text-primary: #e0f0e8;
+  --text-secondary: rgba(160, 220, 200, 0.6);
+  --text-dim: rgba(120, 180, 160, 0.35);
+
+  /* Glow */
+  --glow-green: 0 0 8px rgba(0, 255, 170, 0.4), 0 0 20px rgba(0, 255, 170, 0.15);
+  --glow-cyan: 0 0 8px rgba(0, 229, 255, 0.4), 0 0 20px rgba(0, 229, 255, 0.15);
+  --glow-text: 0 0 6px rgba(0, 255, 170, 0.3);
+
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  color-scheme: dark;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow: visible;
+}
+
+/* ── CRT Scanline Overlay (only when theme has scanlines) ── */
+html[data-scanlines="true"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.04) 2px,
+    rgba(0, 0, 0, 0.04) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── App Layout ── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
+  overflow: visible;
+}
+
+/* ── Header ── */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(0,255,170,0.03) 0%, transparent 100%);
+  position: relative;
+}
+
+.app-header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-green), transparent);
+  opacity: 0.3;
+}
+
+.app-header h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--neon-green);
+  text-shadow: var(--glow-text);
+}
+
+.app-version {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ── Main Grid ── */
+.app-main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* ── Widget Card ── */
+.widget-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: visible;
+  transition: all 0.3s ease;
+}
+
+.widget-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-green), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.widget-card:hover {
+  border-color: var(--border-bright);
+  background: var(--bg-card-hover);
+}
+
+.widget-card:hover::before {
+  opacity: 0.5;
+}
+
+/* ── Status Bar ── */
+.status-bar {
+  margin-top: 20px;
+  padding: 10px 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 1px;
+}

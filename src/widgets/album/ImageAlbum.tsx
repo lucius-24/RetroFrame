@@ -1,0 +1,223 @@
+/**
+ * Image Album Widget (PRD Section 9.5).
+ * Visual effects: fade, kenburns, film, polaroid, crt, vhs, vintage, vignette.
+ * Persists directory and effect to DB.
+ */
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+
+interface ImageAlbumProps {
+  sourceDirs?: string[];
+  mode?: "sequential" | "random" | "shuffle";
+  transition?: string;
+  intervalSec?: number;
+  showInfo?: boolean;
+  className?: string;
+}
+
+const STORAGE_KEY = "album_directory";
+const EFFECT_KEY = "album_effect";
+
+const EFFECTS = [
+  { id: "fade", label: "淡入淡出" },
+  { id: "kenburns", label: "Ken Burns" },
+  { id: "film", label: "胶片" },
+  { id: "polaroid", label: "拍立得" },
+  { id: "crt", label: "CRT" },
+  { id: "vhs", label: "VHS" },
+  { id: "vintage", label: "老照片" },
+  { id: "vignette", label: "暗角" },
+  { id: "none", label: "无效果" },
+];
+
+export function ImageAlbum({
+  sourceDirs = [],
+  mode = "sequential",
+  transition = "fade",
+  intervalSec = 8,
+  showInfo = true,
+  className = "",
+}: ImageAlbumProps) {
+  const [images, setImages] = useState<string[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [directory, setDirectory] = useState(sourceDirs[0] || "");
+  const [paused, setPaused] = useState(false);
+  const [effect, setEffect] = useState(transition);
+  const [showEffectPicker, setShowEffectPicker] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const initialized = useRef(false);
+
+  // Load saved directory and effect from DB
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+
+    if (sourceDirs[0]) {
+      setDirectory(sourceDirs[0]);
+      return;
+    }
+
+    invoke<string>("get_setting", { key: STORAGE_KEY })
+      .then((v) => {
+        if (v) {
+          const dir = v.replace(/"/g, "");
+          if (dir) setDirectory(dir);
+        }
+      })
+      .catch(() => {});
+
+    invoke<string>("get_setting", { key: EFFECT_KEY })
+      .then((v) => {
+        if (v) {
+          const eff = v.replace(/"/g, "");
+          if (eff) setEffect(eff);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Save directory to DB
+  const saveDirectory = async (dir: string) => {
+    setDirectory(dir);
+    try { await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(dir) }); }
+    catch (e) { console.error("Failed to save album directory:", e); }
+  };
+
+  // Save effect to DB
+  const saveEffect = async (eff: string) => {
+    setEffect(eff);
+    setShowEffectPicker(false);
+    try { await invoke("set_setting", { key: EFFECT_KEY, value: JSON.stringify(eff) }); }
+    catch (e) { console.error("Failed to save album effect:", e); }
+  };
+
+  // Load images from directory
+  const loadImages = useCallback(async (dir: string) => {
+    if (!dir) return;
+    try {
+      const files = await invoke<string[]>("list_images_in_dir", { directory: dir });
+      if (files.length === 0) {
+        setError("目录中没有找到图片");
+        setImages([]);
+        return;
+      }
+      const urls = files.map((f) => {
+        const normalized = f.replace(/\\/g, "/");
+        return convertFileSrc(normalized);
+      });
+      setImages(urls);
+      setError(null);
+      setCurrentIndex(0);
+    } catch (err) {
+      setError(String(err));
+      setImages([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (directory) loadImages(directory);
+  }, [directory, loadImages]);
+
+  // Auto-advance timer
+  useEffect(() => {
+    if (images.length <= 1 || paused) return;
+
+    timerRef.current = setInterval(() => {
+      setCurrentIndex((prev) => {
+        if (mode === "random" || mode === "shuffle") {
+          let next = Math.floor(Math.random() * images.length);
+          while (next === prev && images.length > 1) {
+            next = Math.floor(Math.random() * images.length);
+          }
+          return next;
+        }
+        return (prev + 1) % images.length;
+      });
+    }, intervalSec * 1000);
+
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [images, intervalSec, mode, paused]);
+
+  // Pick directory via Tauri dialog
+  const pickDirectory = async () => {
+    try {
+      const selected = await open({ directory: true, multiple: false, title: "选择图片目录" });
+      if (selected) saveDirectory(selected as string);
+    } catch {
+      const dir = prompt("输入图片目录路径:", directory || "C:\\Users\\Lucius\\Pictures");
+      if (dir) saveDirectory(dir);
+    }
+  };
+
+  const goNext = () => { if (images.length > 0) setCurrentIndex((prev) => (prev + 1) % images.length); };
+  const goPrev = () => { if (images.length > 0) setCurrentIndex((prev) => (prev - 1 + images.length) % images.length); };
+
+  if (!directory || images.length === 0) {
+    return (
+      <div className={`album-empty ${className}`}>
+        <div className="album-empty-icon">📷</div>
+        <div className="album-empty-text">{error || "未配置图片目录"}</div>
+        <button className="album-pick-btn" onClick={pickDirectory}>选择目录</button>
+      </div>
+    );
+  }
+
+  const currentImage = images[currentIndex];
+  const fileName = currentImage.split("/").pop()?.split("?")[0] || "";
+
+  return (
+    <div className={`image-album ${className}`} data-effect={effect}>
+      {/* Image with effect */}
+      <div className={`album-image-wrapper album-effect-${effect}`}>
+        <img
+          key={`cur-${currentIndex}`}
+          src={currentImage}
+          alt={fileName}
+          className="album-image"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+        />
+        {/* VHS overlay */}
+        {effect === "vhs" && <div className="album-vhs-overlay" />}
+        {/* CRT scanlines */}
+        {effect === "crt" && <div className="album-crt-overlay" />}
+        {/* Vignette */}
+        {(effect === "vignette" || effect === "film" || effect === "vintage") && <div className="album-vignette-overlay" />}
+        {/* Film grain */}
+        {(effect === "film" || effect === "vintage") && <div className="album-grain-overlay" />}
+      </div>
+
+      {/* Controls */}
+      <div className="album-controls">
+        <button className="album-ctrl-btn" onClick={goPrev}>‹</button>
+        <button className="album-ctrl-btn" onClick={() => setPaused(!paused)}>
+          {paused ? "▶" : "⏸"}
+        </button>
+        <button className="album-ctrl-btn" onClick={goNext}>›</button>
+        <button className="album-ctrl-btn" onClick={() => setShowEffectPicker(!showEffectPicker)}>🎨</button>
+        <button className="album-ctrl-btn album-dir-btn" onClick={pickDirectory}>📂</button>
+      </div>
+
+      {/* Effect picker */}
+      {showEffectPicker && (
+        <div className="album-effect-picker">
+          {EFFECTS.map(e => (
+            <button key={e.id} className={`album-effect-btn ${e.id === effect ? "active" : ""}`}
+              onClick={() => saveEffect(e.id)}>{e.label}</button>
+          ))}
+        </div>
+      )}
+
+      {/* Info */}
+      {showInfo && (
+        <div className="album-info">
+          <span className="album-counter">{currentIndex + 1} / {images.length}</span>
+          <span className="album-filename">{fileName}</span>
+          <span className="album-mode">{paused ? "已暂停" : mode === "random" ? "随机" : "顺序"}</span>
+        </div>
+      )}
+    </div>
+  );
+}

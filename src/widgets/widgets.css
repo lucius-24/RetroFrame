@@ -1,0 +1,969 @@
+/* ═══════════════════════════════════════════════════════
+   RetroFrame — Widget Styles (CRT Terminal Theme)
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Digital Clock ──────────────────────────────────────── */
+
+.digital-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  font-family: 'Orbitron', monospace;
+}
+
+.clock-time {
+  font-size: 3.2rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--neon-green);
+  text-shadow:
+    0 0 8px rgba(0, 255, 170, 0.6),
+    0 0 20px rgba(0, 255, 170, 0.3),
+    0 0 40px rgba(0, 255, 170, 0.1);
+}
+
+.clock-separator {
+  opacity: 0.4;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.clock-period {
+  font-size: 1rem;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 6px rgba(0, 229, 255, 0.4);
+  margin-left: 4px;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+/* ── Flip Clock ────────────────────────────────────────── */
+
+.flip-clock {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 20px;
+}
+
+.flip-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Flip Card ── */
+.flip-card {
+  position: relative;
+  width: 80px;
+  height: 100px;
+}
+
+/* Shared digit text style */
+.flip-digit-text {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-shadow:
+    0 0 8px rgba(0, 229, 255, 0.4),
+    0 0 16px rgba(0, 229, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100px;
+}
+
+/* Top half — clip to upper half */
+.flip-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 80px;
+  height: 50px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #121a30 0%, #0c1428 100%);
+  border: 1px solid rgba(0, 229, 255, 0.12);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  z-index: 1;
+}
+
+/* Bottom half — clip to lower half */
+.flip-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 50px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0c1428 0%, #101830 100%);
+  border: 1px solid rgba(0, 229, 255, 0.12);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  z-index: 1;
+}
+
+/* Bottom half text — shift up so bottom portion is visible */
+.flip-bottom .flip-digit-text {
+  margin-top: -50px;
+}
+
+/* Center dividing line */
+.flip-line {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* ── Flip Animation ── */
+.flip-anim-top {
+  z-index: 5 !important;
+  transform-origin: bottom center;
+  animation: flipDown 0.3s ease-in forwards;
+}
+
+.flip-anim-bottom {
+  z-index: 4 !important;
+  transform-origin: top center;
+  animation: flipUp 0.3s 0.15s ease-out forwards;
+  opacity: 0;
+}
+
+@keyframes flipDown {
+  0% { transform: perspective(200px) rotateX(0deg); }
+  100% { transform: perspective(200px) rotateX(-90deg); opacity: 0; }
+}
+
+@keyframes flipUp {
+  0% { transform: perspective(200px) rotateX(90deg); opacity: 0; }
+  100% { transform: perspective(200px) rotateX(0deg); opacity: 1; }
+}
+
+.flip-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+.flip-colon {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.5rem, 3vw, 3rem);
+  font-weight: 700;
+  color: var(--neon-cyan);
+  opacity: 0.3;
+  margin-top: 10px;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+/* ── Date Display ──────────────────────────────────────── */
+
+.date-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--neon-blue);
+  text-shadow:
+    0 0 8px rgba(68, 136, 255, 0.4),
+    0 0 16px rgba(68, 136, 255, 0.15);
+}
+
+.date-weekday {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+}
+
+/* ── System Monitor ────────────────────────────────────── */
+
+.system-monitor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.monitor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.monitor-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+}
+
+.monitor-value {
+  font-size: 1rem;
+  font-weight: 600;
+  text-shadow: 0 0 6px currentColor;
+}
+
+.monitor-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.monitor-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.monitor-chart {
+  height: 32px;
+  opacity: 0.7;
+}
+
+.monitor-chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+.monitor-detail {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ── Gauge Monitor ───────────────────────────────────── */
+
+.gauge-monitor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.gauge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  padding: 0 4px;
+}
+
+.gauge-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.gauge-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.gauge-body {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.gauge-svg {
+  width: 130px;
+  height: 130px;
+}
+
+.gauge-percent {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.gauge-unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  fill: var(--text-dim);
+}
+
+.gauge-chart {
+  width: 85%;
+  height: 20px;
+  opacity: 0.7;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.gauge-chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gauge-footer {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* ── Image Album ───────────────────────────────────────── */
+
+.image-album {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.image-album.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.album-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-info {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--neon-green);
+  letter-spacing: 1px;
+}
+
+/* ── GIF Player ────────────────────────────────────────── */
+
+.gif-player {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gif-player.empty {
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  color: var(--text-dim);
+}
+
+.gif-image {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: auto;
+}
+
+/* ── Widget Error Boundary ─────────────────────────────── */
+
+.widget-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--neon-red);
+}
+
+.widget-error-icon {
+  font-size: 1.5rem;
+}
+
+.widget-error-msg {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.widget-error-retry {
+  background: transparent;
+  border: 1px solid var(--neon-red);
+  color: var(--neon-red);
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+
+.widget-error-retry:hover {
+  background: rgba(255, 68, 102, 0.1);
+}
+
+/* ── Unknown Widget ────────────────────────────────────── */
+
+.widget-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  padding: 16px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+/* ── Scene Runtime ─────────────────────────────────────── */
+
+.scene-runtime {
+  width: 100%;
+  height: 100%;
+}
+
+.scene-runtime.loading,
+.scene-runtime.error,
+.scene-runtime.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.scene-runtime.error {
+  color: var(--neon-red);
+}
+
+/* ── Weather Widget ─────────────────────────────────────── */
+
+.weather-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.weather-icon {
+  font-size: 2.5rem;
+  filter: drop-shadow(0 0 8px rgba(255, 200, 60, 0.4));
+}
+
+.weather-temp {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 700;
+  color: var(--neon-yellow);
+  text-shadow:
+    0 0 10px rgba(255, 204, 0, 0.5),
+    0 0 20px rgba(255, 204, 0, 0.2);
+}
+
+.weather-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.weather-desc {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.weather-city {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.weather-details {
+  display: flex;
+  gap: 12px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.weather-error,
+.weather-loading {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 16px;
+}
+
+/* ── RSS Widget ─────────────────────────────────────────── */
+
+.rss-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-height: 200px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.rss-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rss-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--neon-orange);
+  text-shadow: 0 0 6px rgba(255, 136, 68, 0.3);
+}
+
+.rss-count {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+.rss-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rss-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 8px;
+  border-radius: 4px;
+  text-decoration: none;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  transition: background 0.15s;
+}
+
+.rss-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--neon-orange);
+}
+
+.rss-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  margin-right: 8px;
+}
+
+.rss-item-date {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.rss-empty,
+.rss-error {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 16px;
+}
+
+/* ── GitHub Widget ──────────────────────────────────────── */
+
+.github-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.gh-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gh-repo {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  color: var(--neon-purple);
+  text-shadow: 0 0 6px rgba(170, 102, 255, 0.3);
+}
+
+.gh-lang {
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  background: rgba(170, 102, 255, 0.1);
+  border: 1px solid rgba(170, 102, 255, 0.2);
+  border-radius: 4px;
+  color: var(--neon-purple);
+}
+
+.gh-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gh-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.gh-stat-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--neon-purple);
+  text-shadow: 0 0 8px rgba(170, 102, 255, 0.4);
+}
+
+.gh-stat-label {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.gh-error,
+.gh-loading {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 16px;
+}
+
+/* ── Enhanced Flip Animation ───────────────────────────── */
+
+.flip-anim-top {
+  z-index: 5 !important;
+  transform-origin: bottom center;
+  animation: flipDownEnhanced 0.4s ease-in forwards;
+  backface-visibility: hidden;
+}
+
+.flip-anim-bottom {
+  z-index: 4 !important;
+  transform-origin: top center;
+  animation: flipUpEnhanced 0.4s 0.2s ease-out forwards;
+  backface-visibility: hidden;
+  opacity: 0;
+}
+
+@keyframes flipDownEnhanced {
+  0% {
+    transform: perspective(300px) rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+  }
+  50% {
+    transform: perspective(300px) rotateX(-45deg);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  }
+  100% {
+    transform: perspective(300px) rotateX(-90deg);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes flipUpEnhanced {
+  0% {
+    transform: perspective(300px) rotateX(90deg);
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+    opacity: 0;
+  }
+  50% {
+    transform: perspective(300px) rotateX(45deg);
+    box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+  }
+  100% {
+    transform: perspective(300px) rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+    opacity: 1;
+  }
+}
+
+/* ── Album Controls ────────────────────────────────────── */
+
+.album-controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  z-index: 5;
+}
+
+.image-album:hover .album-controls {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.album-ctrl-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  color: white;
+  cursor: pointer;
+  font-size: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.album-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: scale(1.1);
+}
+
+.album-dir-btn {
+  font-size: 16px;
+}
+
+/* Album info also hidden by default */
+.album-info {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 5;
+}
+
+/* ── Album Visual Effects ──────────────────────────────── */
+
+.album-image-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.album-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Fade transition */
+.album-effect-fade .album-image {
+  animation: albumFadeIn 0.8s ease;
+}
+
+@keyframes albumFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Ken Burns - slow zoom + pan */
+.album-effect-kenburns .album-image {
+  animation: albumKenBurns 12s ease-in-out;
+}
+
+@keyframes albumKenBurns {
+  0% { transform: scale(1.0) translate(0, 0); }
+  50% { transform: scale(1.15) translate(-3%, -2%); }
+  100% { transform: scale(1.0) translate(0, 0); }
+}
+
+/* Film - warm tones + grain + vignette */
+.album-effect-film .album-image {
+  filter: sepia(0.2) contrast(1.1) saturate(1.2) brightness(1.05);
+}
+
+/* Polaroid - washed out + border */
+.album-effect-polaroid .album-image {
+  filter: contrast(0.9) brightness(1.1) saturate(0.85) sepia(0.1);
+  border: 8px solid #f5f0e5;
+  border-bottom: 32px solid #f5f0e5;
+  box-sizing: border-box;
+}
+
+/* CRT - scanlines + green tint */
+.album-effect-crt .album-image {
+  filter: contrast(1.2) brightness(1.1) saturate(0.9);
+}
+
+.album-crt-overlay {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* VHS - tracking lines + color bleed */
+.album-effect-vhs .album-image {
+  filter: contrast(1.3) brightness(1.05) saturate(1.4) hue-rotate(-5deg);
+  animation: vhsTracking 0.1s infinite;
+}
+
+@keyframes vhsTracking {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-1px); }
+  50% { transform: translateX(1px); }
+  75% { transform: translateX(-0.5px); }
+  100% { transform: translateX(0); }
+}
+
+.album-vhs-overlay {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0, 255, 255, 0.03) 3px,
+    rgba(0, 255, 255, 0.03) 6px
+  );
+  pointer-events: none;
+  z-index: 2;
+  animation: vhsScan 8s linear infinite;
+}
+
+@keyframes vhsScan {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 100%; }
+}
+
+/* Vintage - warm sepia + soft */
+.album-effect-vintage .album-image {
+  filter: sepia(0.4) contrast(0.9) brightness(1.05) saturate(0.7);
+}
+
+/* Vignette - dark edges */
+.album-effect-vignette .album-image {
+  filter: contrast(1.05) brightness(1.0);
+}
+
+.album-vignette-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Film grain overlay */
+.album-grain-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 150px;
+  pointer-events: none;
+  z-index: 3;
+  animation: grainShift 0.5s steps(4) infinite;
+}
+
+@keyframes grainShift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Effect picker */
+.album-effect-picker {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 10;
+  max-width: 280px;
+  justify-content: center;
+}
+
+.album-effect-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  transition: all 0.15s;
+}
+
+.album-effect-btn:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: white;
+}
+
+.album-effect-btn.active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.1);
+}

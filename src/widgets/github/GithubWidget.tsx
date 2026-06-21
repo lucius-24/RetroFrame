@@ -1,0 +1,141 @@
+/**
+ * GitHub Widget (PRD Section 9.13).
+ * Repo stats with PR/Commit info, configurable owner/repo.
+ */
+
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+interface GithubWidgetProps {
+  owner?: string;
+  repo?: string;
+  className?: string;
+}
+
+interface GithubData {
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  subscribers_count: number;
+}
+
+interface GithubStats {
+  open_prs: number;
+  recent_commits: Array<{ sha: string; message: string; date: string }>;
+}
+
+const OWNER_KEY = "github_owner";
+const REPO_KEY = "github_repo";
+
+export function GithubWidget({
+  owner: propOwner = "lucius-24",
+  repo: propRepo = "RetroFrame",
+  className = "",
+}: GithubWidgetProps) {
+  const [owner, setOwner] = useState(propOwner);
+  const [repo, setRepo] = useState(propRepo);
+  const [data, setData] = useState<GithubData | null>(null);
+  const [stats, setStats] = useState<GithubStats | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editOwner, setEditOwner] = useState(owner);
+  const [editRepo, setEditRepo] = useState(repo);
+
+  // Load saved repo from DB
+  useEffect(() => {
+    Promise.all([
+      invoke<string>("get_setting", { key: OWNER_KEY }).catch(() => ""),
+      invoke<string>("get_setting", { key: REPO_KEY }).catch(() => ""),
+    ]).then(([o, r]) => {
+      const savedOwner = o ? o.replace(/"/g, "") : "";
+      const savedRepo = r ? r.replace(/"/g, "") : "";
+      if (savedOwner && savedRepo) {
+        setOwner(savedOwner);
+        setRepo(savedRepo);
+        setEditOwner(savedOwner);
+        setEditRepo(savedRepo);
+      }
+    });
+  }, []);
+
+  // Fetch repo data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const result = await invoke<GithubData>("fetch_github_repo", { owner, repo });
+        setData(result);
+      } catch (e) {
+        console.error("GitHub fetch failed:", e);
+      }
+    };
+
+    const fetchStats = async () => {
+      try {
+        const result = await invoke<GithubStats>("fetch_github_stats", { owner, repo });
+        setStats(result);
+      } catch (e) {
+        console.error("GitHub stats failed:", e);
+      }
+    };
+
+    fetchData();
+    fetchStats();
+    const timer = setInterval(() => { fetchData(); fetchStats(); }, 1800000);
+    return () => clearInterval(timer);
+  }, [owner, repo]);
+
+  const saveRepo = async () => {
+    setOwner(editOwner);
+    setRepo(editRepo);
+    setEditing(false);
+    try {
+      await invoke("set_setting", { key: OWNER_KEY, value: JSON.stringify(editOwner) });
+      await invoke("set_setting", { key: REPO_KEY, value: JSON.stringify(editRepo) });
+    } catch (e) {
+      console.error("Save failed:", e);
+    }
+  };
+
+  return (
+    <div className={`github-widget ${className}`}>
+      <div className="gh-header">
+        {editing ? (
+          <div className="gh-edit">
+            <input className="gh-input" value={editOwner} onChange={e => setEditOwner(e.target.value)} placeholder="owner" />
+            <span>/</span>
+            <input className="gh-input" value={editRepo} onChange={e => setEditRepo(e.target.value)} placeholder="repo" />
+            <button className="gh-save" onClick={saveRepo}>✓</button>
+          </div>
+        ) : (
+          <div className="gh-repo-name" onClick={() => { setEditing(true); setEditOwner(owner); setEditRepo(repo); }}>
+            {owner}/{repo}
+            <button className="gh-edit-btn">✎</button>
+          </div>
+        )}
+      </div>
+
+      {data ? (
+        <>
+          <div className="gh-stats">
+            <div className="gh-stat"><span className="gh-stat-value">☆ {data.stargazers_count}</span><span className="gh-stat-label">Stars</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">⑂ {data.forks_count}</span><span className="gh-stat-label">Forks</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">⊙ {data.open_issues_count}</span><span className="gh-stat-label">Issues</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">👁 {data.subscribers_count}</span><span className="gh-stat-label">Watch</span></div>
+          </div>
+
+          {stats && (
+            <div className="gh-extra">
+              <span className="gh-extra-item">PR: {stats.open_prs}</span>
+              {stats.recent_commits.length > 0 && (
+                <span className="gh-extra-item" title={stats.recent_commits[0].message}>
+                  最近: {stats.recent_commits[0].sha}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="gh-loading">加载中...</div>
+      )}
+    </div>
+  );
+}

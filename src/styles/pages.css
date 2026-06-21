@@ -1,0 +1,528 @@
+/* ═══════════════════════════════════════════════════════
+   RetroFrame — Page Styles
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Header Buttons ── */
+.header-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.65rem;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.header-btn:hover {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+}
+
+/* ── Launcher Bar ── */
+.launcher-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.launcher-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.2s;
+}
+
+.launcher-btn:hover {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: rgba(0, 255, 170, 0.05);
+}
+
+.launcher-btn.active {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: rgba(0, 255, 170, 0.1);
+  box-shadow: 0 0 8px rgba(0, 255, 170, 0.15);
+}
+
+.launcher-icon {
+  font-size: 1rem;
+}
+
+.launcher-label {
+  letter-spacing: 0.5px;
+}
+
+/* ── Info Card ── */
+.info-card {
+  text-align: center;
+}
+
+.info-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.info-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--neon-purple);
+  text-shadow: 0 0 10px rgba(170, 102, 255, 0.4);
+}
+
+.info-detail {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* ── Status Bar ── */
+.status-dot {
+  color: var(--neon-green);
+  opacity: 0.6;
+}
+
+.status-sep {
+  color: var(--neon-cyan);
+  opacity: 0.4;
+}
+
+.status-brand {
+  color: var(--neon-green);
+  opacity: 0.6;
+}
+
+/* ── Settings Page ── */
+.settings-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.settings-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--neon-green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-desc {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.settings-action-btn {
+  background: transparent;
+  border: 1px solid var(--neon-orange);
+  color: var(--neon-orange);
+  padding: 4px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.2s;
+}
+
+.settings-action-btn:hover {
+  background: rgba(255, 136, 68, 0.1);
+}
+
+.settings-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ── Toggle Switch ── */
+.toggle-btn {
+  width: 40px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 11px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.toggle-btn.on {
+  background: rgba(0, 255, 170, 0.2);
+  border-color: var(--neon-green);
+}
+
+.toggle-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: all 0.2s;
+}
+
+.toggle-btn.on .toggle-thumb {
+  left: 20px;
+  background: var(--neon-green);
+  box-shadow: 0 0 6px rgba(0, 255, 170, 0.4);
+}
+
+/* ── Select Dropdown ── */
+.settings-select {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.settings-select:focus {
+  border-color: var(--neon-green);
+}
+
+.settings-select option {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+/* ── Overlay Page ──────────────────────────────────────── */
+
+.overlay-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  background: var(--bg-deep, #040812);
+  overflow-y: auto;
+}
+
+/* ── Face Selector ─────────────────────────────────────── */
+
+.face-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.face-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.face-card:hover {
+  border-color: var(--border-bright);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.face-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.face-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.face-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  letter-spacing: 1px;
+}
+
+.face-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.face-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.face-theme {
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-dim);
+}
+
+.face-count {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* ── Header Select ─────────────────────────────────────── */
+
+.header-select {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.65rem;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  outline: none;
+  color-scheme: dark;
+}
+
+.header-select:focus {
+  border-color: var(--neon-green);
+}
+
+.header-select option {
+  background: var(--bg-panel, #0a1020);
+  color: var(--text-primary);
+}
+
+/* ── Notifications ─────────────────────────────────────── */
+
+.notification-container {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.notification-toast {
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.notification-error { border-left: 3px solid var(--neon-red); }
+.notification-warning { border-left: 3px solid var(--neon-yellow); }
+.notification-success { border-left: 3px solid var(--neon-green); }
+.notification-info { border-left: 3px solid var(--neon-cyan); }
+
+.notification-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.notification-icon { font-size: 0.8rem; }
+.notification-title { font-size: 0.75rem; font-weight: 600; color: var(--text-primary); flex: 1; }
+
+.notification-close {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.7rem;
+  padding: 2px;
+}
+
+.notification-close:hover { color: var(--text-primary); }
+
+.notification-message {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ── Widget Center ──────────────────────────────────────── */
+
+.widget-center {
+  padding: 20px;
+}
+
+.wc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.wc-header h2 {
+  font-family: 'Orbitron', sans-serif;
+  color: var(--neon-cyan);
+  font-size: 1.2rem;
+}
+
+.wc-close {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.wc-search {
+  margin-bottom: 12px;
+}
+
+.wc-search-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.wc-search-input:focus {
+  border-color: var(--neon-cyan);
+}
+
+.wc-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.wc-cat-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.65rem;
+  transition: all 0.15s;
+}
+
+.wc-cat-btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.wc-cat-btn.active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+.wc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.wc-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wc-item:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.05);
+  transform: translateY(-2px);
+}
+
+.wc-item-icon {
+  font-size: 1.5rem;
+}
+
+.wc-item-name {
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.wc-item-cat {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+}
+
+.wc-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 30px;
+  color: var(--text-dim);
+}
