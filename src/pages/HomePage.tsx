@@ -13,6 +13,7 @@ import {
 } from "../widgets";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { createWidgetWindow, closeWindow } from "../shared/windowManager";
+import { WidgetCenter } from "./WidgetCenter";
 import { getAppVersion, getMemoryInfo, listScenes, type MemoryInfo, type Scene } from "../shared/api/tauri";
 import { FaceSelector } from "./FaceSelector";
 import { SettingsPage } from "./SettingsPage";
@@ -31,7 +32,7 @@ export function HomePage() {
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [themeIdx, setThemeIdx] = useState(1);
   const [launchedWidgets, setLaunchedWidgets] = useState<Set<string>>(new Set());
-  const [overlay, setOverlay] = useState<"none" | "settings" | "diagnostics" | "faces" | "automation">("none");
+  const [overlay, setOverlay] = useState<"none" | "settings" | "diagnostics" | "faces" | "automation" | "widgets">("none");
   const [showWindowPanel, setShowWindowPanel] = useState(false);
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [frameless, setFrameless] = useState(false);
@@ -123,6 +124,7 @@ export function HomePage() {
           <button className="header-btn" onClick={() => setShowWindowPanel(!showWindowPanel)}>🖥 窗口</button>
           <button className="header-btn" onClick={() => setOverlay("faces")}>🎭 场景模板</button>
           <button className="header-btn" onClick={() => setOverlay("settings")}>⚙ 设置</button>
+          <button className="header-btn" onClick={() => setOverlay("widgets")}>🧩 组件</button>
           <button className="header-btn" onClick={() => setOverlay("automation")}>⚡ 规则</button>
           <button className="header-btn" onClick={() => setOverlay("diagnostics")}>🔍 诊断</button>
           <span className="app-version">v{version}</span>
@@ -201,6 +203,14 @@ export function HomePage() {
       {overlay === "settings" && (
         <div className="overlay-page">
           <SettingsPage onBack={() => setOverlay("none")} themeIdx={themeIdx} onThemeChange={setThemeIdx} />
+        </div>
+      )}
+      {overlay === "widgets" && (
+        <div className="overlay-page">
+          <WidgetCenter onSelect={(w) => {
+            toggleWidget(w.id, w.type);
+            setOverlay("none");
+          }} onClose={() => setOverlay("none")} />
         </div>
       )}
       {overlay === "automation" && (

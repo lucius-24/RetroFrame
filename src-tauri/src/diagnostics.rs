@@ -36,7 +36,7 @@ pub fn collect_diagnostics(schema_version: i32, db_path: String) -> Diagnostics 
         uptime_seconds: get_uptime(),
         memory_total_mb: mem.total / (1024 * 1024),
         memory_used_mb: mem.used / (1024 * 1024),
-        cpu_cores: crate::system::cpu_cores(),
+        cpu_cores: crate::system::get_cpu_cores() as usize,
         rust_version: "1.96.0".to_string(),
         collected_at: chrono::Utc::now().to_rfc3339(),
     }

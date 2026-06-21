@@ -1,6 +1,6 @@
 /**
  * Stock/Finance Widget (PRD Section 9.8).
- * Real Yahoo Finance API (no key needed).
+ * Real Yahoo Finance API with improved editing UI.
  */
 
 import { useState, useEffect } from "react";
@@ -117,16 +117,18 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
         <span className="stock-title">📈 行情</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {lastUpdate && <span className="stock-time">{lastUpdate}</span>}
-          <button className="stock-add-btn" onClick={() => setShowAdd(!showAdd)}>+</button>
+          <button className="stock-add-btn" onClick={() => setShowAdd(!showAdd)}
+            title="添加股票">+</button>
         </div>
       </div>
 
       {showAdd && (
         <div className="stock-add-form">
-          <input className="stock-input" placeholder="股票代码 (如 AAPL)" value={newSymbol}
+          <input className="stock-input" placeholder="输入股票代码 (如 AAPL, TSLA)" value={newSymbol}
             onChange={(e) => setNewSymbol(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && addSymbol()} />
+            onKeyDown={(e) => e.key === "Enter" && addSymbol()} autoFocus />
           <button className="stock-btn stock-btn-add" onClick={addSymbol}>添加</button>
+          <button className="stock-btn" onClick={() => setShowAdd(false)}>取消</button>
         </div>
       )}
 
@@ -153,7 +155,8 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
                   <span className="stock-arrow">{arrow}</span>
                   <span>{Math.abs(item.changePercent).toFixed(2)}%</span>
                 </div>
-                <button className="stock-remove" onClick={() => removeSymbol(item.symbol)}>✕</button>
+                <button className="stock-remove" onClick={() => removeSymbol(item.symbol)}
+                  title={`删除 ${item.symbol}`}>✕</button>
               </div>
             </div>
           );

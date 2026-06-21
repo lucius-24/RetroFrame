@@ -26,6 +26,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
   const [dbVersion, setDbVersion] = useState("—");
   const [cacheSize, setCacheSize] = useState("~2 MB");
   const [telemetry, setTelemetry] = useState(false);
+  const [hourFormat, setHourFormat] = useState("24h");
   const [crashReport, setCrashReport] = useState(true);
   const [networkLog, setNetworkLog] = useState(false);
 
@@ -35,6 +36,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
       const map: Record<string, string> = {};
       for (const [k, v] of pairs) map[k] = v;
       setDbVersion(map.schemaVersion || "—");
+      if (map.hour_format) setHourFormat(map.hour_format.replace(/"/g, ""));
       if (map.theme) {
         const idx = BUILTIN_THEMES.findIndex(t => t.id === map.theme.replace(/"/g, ""));
         if (idx >= 0) onThemeChange(idx);
@@ -89,7 +91,10 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
             onChange={v => {
               const idx = BUILTIN_THEMES.findIndex(t => t.id === v);
               if (idx >= 0) { onThemeChange(idx); applyTheme(BUILTIN_THEMES[idx]); }
-              save("theme", v);
+              save("theme", v); }} />
+          <SettingsSelect label="时间格式" value={hourFormat}
+            options={[{ value: "24h", label: "24 小时制" }, { value: "12h", label: "12 小时制" }]}
+            onChange={v => { setHourFormat(v); save("hour_format", v);
             }} />
         </div>
 

@@ -233,7 +233,7 @@ pub fn get_memory_info() -> MemoryInfo {
 
 #[tauri::command]
 pub fn get_cpu_cores() -> usize {
-    system::cpu_cores()
+    system::get_cpu_cores() as usize
 }
 
 // ── Data Source Commands ─────────────────────────────────────────
