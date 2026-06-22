@@ -192,12 +192,34 @@ async function loadCustomScenes() {
 }
 
 export async function initScene() {
-  await loadCustomScenes();
+  try {
+    await loadCustomScenes();
+  } catch (e) {
+    console.error("Failed to load custom scenes:", e);
+    allScenes = [...BUILTIN_SCENES];
+  }
+  
   try {
     const saved = await invoke<string>("get_setting", { key: "current_scene" });
-    if (saved) { const id = JSON.parse(saved); if (allScenes.some(s => s.id === id)) currentSceneId = id; }
-  } catch {}
+    if (saved) {
+      const id = JSON.parse(saved);
+      const found = allScenes.find((s: any) => s.id === id);
+      if (found && found.widgets.length > 0) {
+        currentSceneId = id;
+      } else {
+        currentSceneId = "default";
+      }
+    }
+  } catch (e) {
+    console.error("Failed to load current scene:", e);
+    currentSceneId = "default";
+  }
+  
   const scene = getCurrentScene();
-  const theme = BUILTIN_THEMES.find((t: any) => t.id === scene.theme);
+  if (!scene || scene.widgets.length === 0) {
+    currentSceneId = "default";
+  }
+  
+  const theme = BUILTIN_THEMES.find((t: any) => t.id === getCurrentScene().theme);
   if (theme) applyTheme(theme);
 }
