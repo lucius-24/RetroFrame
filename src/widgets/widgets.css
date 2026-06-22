@@ -1420,3 +1420,19 @@
   display: block;
   image-rendering: auto;
 }
+
+/* ── Flip Clock Center Fix ───────────────────────────────── */
+
+.flip-top, .flip-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.flip-top .flip-number,
+.flip-bottom .flip-number {
+  display: block;
+  text-align: center;
+  width: 100%;
+}
