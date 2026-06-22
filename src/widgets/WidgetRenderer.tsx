@@ -1,4 +1,9 @@
 import { VideoPlayer } from "./media/VideoPlayer";
+import { MusicSpectrum } from "./media/MusicSpectrum";
+import { PixelArtWidget } from "./pixel/PixelArtWidget";
+import { Anniversary } from "./time/Anniversary";
+import { StockWidget } from "./finance/StockWidget";
+import { RssWidget } from "./info/RssWidget";
 import { DigitalClock } from "./clock/DigitalClock";
 import { FlipClock } from "./clock/FlipClock";
 import { AnalogClock } from "./clock/AnalogClock";
@@ -78,6 +83,18 @@ export function WidgetRenderer({ widgetId, config = {}, className = "" }: Widget
       return <SubscriptionTracker className={className} />;
     case "com.retroframe.media.video":
       return <VideoPlayer src={config.source as string} className={className} />;
+    case "com.retroframe.music.spectrum":
+      return <MusicSpectrum className={className} />;
+    case "com.retroframe.pixel":
+      return <PixelArtWidget className={className} />;
+    case "com.retroframe.time.anniversary":
+      return <Anniversary className={className} />;
+    case "com.retroframe.time.stopwatch":
+      return <Stopwatch className={className} />;
+    case "com.retroframe.stock":
+      return <StockWidget className={className} />;
+    case "com.retroframe.rss":
+      return <RssWidget className={className} />;
     case "com.retroframe.http_monitor":
       return <HttpMonitor className={className} />;
     default:

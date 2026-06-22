@@ -32,8 +32,8 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
     if (!ctx) return;
 
     // Fixed size like pixel art - CSS will scale
-    const W = 256;
-    const H = 96;
+    const W = 384;
+    const H = 128;
     canvas.width = W;
     canvas.height = H;
 
