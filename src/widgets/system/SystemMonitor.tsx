@@ -18,7 +18,7 @@ interface MemoryInfo {
   used: number;
   total_display: string;
   used_display: string;
-  percent: number;
+  usage: number;
 }
 
 export function SystemMonitor({
@@ -37,9 +37,9 @@ export function SystemMonitor({
       try {
         if (type === "memory") {
           const info = await invoke<MemoryInfo>("get_memory_info");
-          setPercent(info.percent);
+          setPercent(info.usage);
           setDisplay(`${info.used_display} / ${info.total_display}`);
-          setHistory(prev => [...prev.slice(-29), info.percent]);
+          setHistory(prev => [...prev.slice(-29), info.usage]);
         } else {
           const result = await invoke<any>("get_system_metrics");
           const usage = result.cpu_usage || 0;
