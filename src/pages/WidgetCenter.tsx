@@ -93,7 +93,7 @@ function renderWidget(type: string) {
     "com.retroframe.github": <GithubWidget />,
     "com.retroframe.http_monitor": <HttpMonitor />,
     "com.retroframe.pixel": <PixelArtWidget />,
-    "com.retroframe.media.spectrum": <MusicSpectrum />,
+    "com.retroframe.music.spectrum": <MusicSpectrum />,
   };
   return map[type] || null;
 }

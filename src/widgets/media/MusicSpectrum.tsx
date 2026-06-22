@@ -38,6 +38,11 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
     canvas.height = H;
 
     const draw = () => {
+      if (!ctx) return;
+      if (frameRef.current === 0) {
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(0, 0, W, H);
+      }
       frameRef.current++;
       const frame = frameRef.current;
 

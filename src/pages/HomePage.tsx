@@ -40,7 +40,7 @@ const WIDGET_MAP: Record<string, () => any> = {
   "com.retroframe.album.image": () => <ImageAlbum />,
   "com.retroframe.album.gif": () => <GifPlayer />,
   "com.retroframe.media.video": () => <VideoPlayer />,
-  "com.retroframe.media.spectrum": () => <MusicSpectrum />,
+  "com.retroframe.music.spectrum": () => <MusicSpectrum />,
   "com.retroframe.pixel": () => <PixelArtWidget />,
   "com.retroframe.weather": () => <WeatherWidget />,
   "com.retroframe.stock": () => <StockWidget />,
