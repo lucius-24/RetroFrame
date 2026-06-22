@@ -1436,3 +1436,17 @@
   text-align: center;
   width: 100%;
 }
+
+/* ── Flip Clock CLEAN (overrides all above) ──────────────── */
+
+.flip-clock { display: flex; align-items: center; justify-content: center; height: 100%; gap: 4px; padding: 8px; }
+.flip-unit { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.flip-card { position: relative; width: 48px; height: 64px; border-radius: 6px; overflow: hidden; background: #0a0f1a; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+.flip-top { position: absolute; top: 0; left: 0; right: 0; height: 50%; background: linear-gradient(to bottom, #111827, #0d1321); overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; }
+.flip-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: linear-gradient(to bottom, #0d1321, #111827); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.flip-number { font-family: 'Orbitron', sans-serif; font-size: 2.4rem; font-weight: 700; color: var(--neon-cyan); text-shadow: 0 0 12px rgba(0,229,255,0.6); line-height: 64px; display: block; text-align: center; width: 100%; }
+.flip-top .flip-number { transform: translateY(30%); }
+.flip-bottom .flip-number { transform: translateY(-30%); }
+.flip-line { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(0,0,0,0.8); z-index: 10; pointer-events: none; }
+.flip-colon { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: var(--neon-cyan); opacity: 0.6; margin: 0 1px; align-self: center; margin-bottom: 12px; }
+.flip-label { font-size: 0.5rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
