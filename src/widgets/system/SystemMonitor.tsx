@@ -3,9 +3,8 @@
  * Professional gauge display with arc, glow, mini chart.
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { getMemoryInfo, getCpuCores, type MemoryInfo } from "../../shared/api/tauri";
 
 interface SystemMonitorProps {
   type: "cpu" | "memory";
@@ -14,117 +13,136 @@ interface SystemMonitorProps {
   className?: string;
 }
 
+interface MemoryInfo {
+  total: number;
+  used: number;
+  total_display: string;
+  used_display: string;
+  percent: number;
+}
+
 export function SystemMonitor({
   type,
-  color = type === "cpu" ? "var(--neon-green)" : "var(--neon-cyan)",
+  showChart = true,
+  color = "var(--neon-cyan)",
   className = "",
 }: SystemMonitorProps) {
-  const [memory, setMemory] = useState<MemoryInfo | null>(null);
-  const [cores, setCores] = useState<number>(0);
-  const [cpuPercent, setCpuPercent] = useState(0);
-  const [history, setHistory] = useState<number[]>([]);
+  const [percent, setPercent] = useState(0);
+  const [display, setDisplay] = useState("0%");
+  const [history, setHistory] = useState<number[]>(new Array(30).fill(0));
+  const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
-  // Memory polling
   useEffect(() => {
-    getMemoryInfo().then(setMemory);
-    getCpuCores().then(setCores);
-    const timer = setInterval(async () => {
-      const mem = await getMemoryInfo();
-      setMemory(mem);
-    }, 2000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // CPU polling
-  useEffect(() => {
-    if (type !== "cpu") return;
-    const timer = setInterval(async () => {
+    const fetch = async () => {
       try {
-        const result = await invoke<any>("get_system_metrics");
-        const usage = result.cpu_usage || 0;
-        setCpuPercent(Math.round(usage * 10) / 10);
-        setHistory(prev => [...prev.slice(-29), usage]);
-      } catch {}
-    }, 2000);
-    return () => clearInterval(timer);
+        if (type === "memory") {
+          const info = await invoke<MemoryInfo>("get_memory_info");
+          setPercent(info.percent);
+          setDisplay(`${info.used_display} / ${info.total_display}`);
+          setHistory(prev => [...prev.slice(-29), info.percent]);
+        } else {
+          const result = await invoke<any>("get_system_metrics");
+          const usage = result.cpu_usage || 0;
+          setPercent(Math.round(usage * 10) / 10);
+          setDisplay(`${(Math.round(usage * 10) / 10).toFixed(1)}%`);
+          setHistory(prev => [...prev.slice(-29), usage]);
+        }
+      } catch (e) {
+        console.error(`Failed to fetch ${type}:`, e);
+      }
+    };
+
+    fetch();
+    intervalRef.current = setInterval(fetch, 2000);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [type]);
 
-  // Memory history
-  useEffect(() => {
-    if (type !== "memory" || !memory) return;
-    const pct = (memory.used / memory.total) * 100;
-    setHistory(prev => [...prev.slice(-29), pct]);
-  }, [memory, type]);
-
-  const percent = type === "memory"
-    ? memory ? Math.round((memory.used / memory.total) * 1000) / 10 : 0
-    : Math.round(cpuPercent * 10) / 10;
-
-  const display = type === "memory"
-    ? memory ? `${memory.used_display} / ${memory.total_display}` : "—"
-    : `${percent.toFixed(1)}%`;
-
-  const sub = type === "memory" ? "内存" : `${cores} 核心`;
-
-  const getColor = (pct: number) => {
-    if (pct >= 90) return "var(--neon-red)";
-    if (pct >= 70) return "var(--neon-yellow)";
+  const getColor = (p: number) => {
+    if (p >= 90) return "var(--neon-red)";
+    if (p >= 70) return "var(--neon-yellow)";
     return color;
   };
 
   const activeColor = getColor(percent);
 
-  // SVG arc
-  const size = 120;
+  // SVG arc - 270 degree gauge
+  const size = 100;
   const strokeWidth = 8;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const startAngle = 135;
   const sweepAngle = 270;
-  const dashArray = `${(sweepAngle / 360) * circumference} ${circumference}`;
-  const dashOffset = circumference * (1 - (percent / 100) * (sweepAngle / 360));
+  const gaugeLength = (sweepAngle / 360) * circumference;
+  const filledLength = (percent / 100) * gaugeLength;
+  const gapLength = circumference - gaugeLength;
+  const dashArray = `${filledLength} ${gapLength + (gaugeLength - filledLength)}`;
+
+  // Mini chart
+  const chartW = 100;
+  const chartH = 24;
+  const maxVal = Math.max(...history, 1);
+  const chartPoints = history.map((v, i) => {
+    const x = (i / (history.length - 1)) * chartW;
+    const y = chartH - (v / maxVal) * chartH;
+    return `${x},${y}`;
+  }).join(" ");
+  const chartArea = `0,${chartH} ${chartPoints} ${chartW},${chartH}`;
 
   return (
-    <div className={`system-monitor gauge-monitor ${className}`}>
-      <div className="gauge-header">
-        <span className="gauge-title" style={{ color: activeColor }}>{type === "memory" ? "内存" : "CPU"}</span>
-        <span className="gauge-value" style={{ color: activeColor }}>{display}</span>
+    <div className={`system-monitor ${className}`}>
+      <div className="monitor-header">
+        <span className="monitor-title" style={{ color: activeColor }}>
+          {type === "memory" ? "内存" : "CPU"}
+        </span>
+        <span className="monitor-value" style={{ color: activeColor }}>
+          {type === "memory" ? display : `${percent.toFixed(1)}%`}
+        </span>
       </div>
 
-      <div className="gauge-body">
-        <svg viewBox={`0 0 ${size} ${size}`} className="gauge-svg">
+      <div className="monitor-gauge">
+        <svg viewBox={`0 0 ${size} ${size}`}>
+          {/* Background arc */}
           <circle cx={size / 2} cy={size / 2} r={radius}
-            fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth={strokeWidth}
-            strokeDasharray={dashArray} strokeLinecap="round"
-            transform={`rotate(${startAngle} ${size / 2} ${size / 2})`} />
+            fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={strokeWidth}
+            strokeDasharray={`${gaugeLength} ${gapLength}`}
+            strokeLinecap="round"
+            transform={`rotate(135 ${size / 2} ${size / 2})`} />
+          {/* Active arc */}
           <circle cx={size / 2} cy={size / 2} r={radius}
             fill="none" stroke={activeColor} strokeWidth={strokeWidth}
-            strokeDasharray={dashArray} strokeDashoffset={dashOffset}
+            strokeDasharray={dashArray}
             strokeLinecap="round"
-            transform={`rotate(${startAngle} ${size / 2} ${size / 2})`}
-            style={{ filter: `drop-shadow(0 0 6px ${activeColor}80)`, transition: "stroke-dashoffset 1s ease-out, stroke 0.5s" }} />
-          <text x={size / 2} y={size / 2 - 4} textAnchor="middle" className="gauge-percent" fill={activeColor}>
+            transform={`rotate(135 ${size / 2} ${size / 2})`}
+            style={{ filter: `drop-shadow(0 0 6px ${activeColor}80)`, transition: "stroke-dasharray 1s ease-out" }} />
+          {/* Center text */}
+          <text x={size / 2} y={size / 2 - 4} textAnchor="middle" fill={activeColor}
+            style={{ fontFamily: "'Orbitron', sans-serif", fontSize: "1.4rem", fontWeight: 700 }}>
             {percent.toFixed(1)}
           </text>
-          <text x={size / 2} y={size / 2 + 14} textAnchor="middle" className="gauge-unit">%</text>
+          <text x={size / 2} y={size / 2 + 12} textAnchor="middle" fill="var(--text-dim)"
+            style={{ fontFamily: "'Orbitron', sans-serif", fontSize: "0.5rem" }}>
+            %
+          </text>
         </svg>
       </div>
 
-      {history.length > 3 && (
-        <div className="gauge-chart">
-          <svg viewBox={`0 0 ${history.length * 4} 20`} preserveAspectRatio="none">
-            <polyline
-              points={history.map((v, i) => `${i * 4},${20 - (v / 100) * 20}`).join(" ")}
-              fill="none" stroke={activeColor} strokeWidth="1.5" strokeLinejoin="round"
-              style={{ filter: `drop-shadow(0 0 3px ${activeColor}60)` }} />
-            <polyline
-              points={`0,20 ${history.map((v, i) => `${i * 4},${20 - (v / 100) * 20}`).join(" ")} ${(history.length - 1) * 4},20`}
-              fill={`${activeColor}15`} stroke="none" />
+      {showChart && history.length > 3 && (
+        <div className="monitor-chart">
+          <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none">
+            <polygon points={chartArea} fill={`${activeColor}20`} />
+            <polyline points={chartPoints} fill="none" stroke={activeColor}
+              strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
         </div>
       )}
 
-      <div className="gauge-footer">{sub}</div>
+      <div className="monitor-footer">
+        <div className="monitor-bar">
+          <div className="monitor-bar-fill" style={{ width: `${percent}%`, background: activeColor }} />
+        </div>
+        <span className="monitor-label">
+          {type === "memory" ? "内存" : "16 核心"}
+        </span>
+      </div>
     </div>
   );
 }

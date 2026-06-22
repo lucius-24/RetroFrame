@@ -36,6 +36,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   const [newSymbol, setNewSymbol] = useState("");
   const [lastUpdate, setLastUpdate] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Load watchlist from DB
   useEffect(() => {
@@ -85,31 +86,83 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
     };
 
     fetchAll();
-    const timer = setInterval(fetchAll, 60000); // 1 min
+    const timer = setInterval(fetchAll, 60000);
     return () => clearInterval(timer);
   }, [watchlist]);
 
   const saveWatchlist = async (items: { symbol: string; name: string }[]) => {
     setWatchlist(items);
-    try { await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(items) }); }
-    catch (e) { console.error("Save failed:", e); }
+    try {
+      await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(items) });
+      setError(null);
+    } catch (e) {
+      console.error("Save failed:", e);
+      setError("保存失败");
+    }
   };
 
-  const addSymbol = () => {
-    if (!newSymbol.trim()) return;
+  const addSymbol = async () => {
+    if (!newSymbol.trim()) {
+      setError("请输入股票代码");
+      return;
+    }
     const symbol = newSymbol.trim().toUpperCase();
-    if (watchlist.some(s => s.symbol === symbol)) return;
-    saveWatchlist([...watchlist, { symbol, name: symbol }]);
-    setNewSymbol("");
-    setShowAdd(false);
+    if (watchlist.some(s => s.symbol === symbol)) {
+      setError("该股票已存在");
+      return;
+    }
+
+    // First try to fetch the quote to validate
+    try {
+      setLoading(true);
+      const data = await invoke<any>("fetch_stock_quote", { symbol });
+      const newItem = { symbol, name: symbol };
+
+      // Update watchlist
+      const newList = [...watchlist, newItem];
+      setWatchlist(newList);
+
+      // Update quotes
+      setQuotes(prev => ({
+        ...prev,
+        [symbol]: {
+          symbol,
+          name: symbol,
+          price: data.price || 0,
+          change: data.change || 0,
+          changePercent: data.change_percent || 0,
+          currency: data.currency || "USD",
+        }
+      }));
+
+      // Save to DB
+      try {
+        await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(newList) });
+      } catch (e) {
+        console.error("Save failed:", e);
+      }
+
+      setNewSymbol("");
+      setShowAdd(false);
+      setError(null);
+      setLoading(false);
+    } catch (e) {
+      console.error("Failed to fetch quote:", e);
+      setError(`无法获取 ${symbol} 的数据`);
+      setLoading(false);
+    }
   };
 
   const removeSymbol = (symbol: string) => {
-    saveWatchlist(watchlist.filter(s => s.symbol !== symbol));
+    const newList = watchlist.filter(s => s.symbol !== symbol);
+    saveWatchlist(newList);
     setQuotes(prev => { const n = { ...prev }; delete n[symbol]; return n; });
   };
 
-  const items = watchlist.slice(0, 5).map(w => quotes[w.symbol]).filter(Boolean);
+  const items = watchlist.slice(0, 5).map(w => ({
+    ...w,
+    ...(quotes[w.symbol] || { price: 0, change: 0, changePercent: 0, currency: "USD" }),
+  }));
 
   return (
     <div className={`stock-widget ${className}`}>
@@ -117,18 +170,20 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
         <span className="stock-title">📈 行情</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {lastUpdate && <span className="stock-time">{lastUpdate}</span>}
-          <button className="stock-add-btn" onClick={() => setShowAdd(!showAdd)}
+          <button className="stock-add-btn" onClick={() => { setShowAdd(!showAdd); setError(null); }}
             title="添加股票">+</button>
         </div>
       </div>
 
+      {error && <div className="stock-error">{error}</div>}
+
       {showAdd && (
         <div className="stock-add-form">
           <input className="stock-input" placeholder="输入股票代码 (如 AAPL, TSLA)" value={newSymbol}
-            onChange={(e) => setNewSymbol(e.target.value)}
+            onChange={(e) => { setNewSymbol(e.target.value); setError(null); }}
             onKeyDown={(e) => e.key === "Enter" && addSymbol()} autoFocus />
           <button className="stock-btn stock-btn-add" onClick={addSymbol}>添加</button>
-          <button className="stock-btn" onClick={() => setShowAdd(false)}>取消</button>
+          <button className="stock-btn" onClick={() => { setShowAdd(false); setError(null); }}>取消</button>
         </div>
       )}
 

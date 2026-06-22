@@ -526,3 +526,674 @@
   padding: 30px;
   color: var(--text-dim);
 }
+
+/* ── Scene Grid ──────────────────────────────────────────── */
+
+.scene-grid {
+  display: grid;
+  gap: 12px;
+  flex: 1;
+  padding: 4px;
+  min-height: 0;
+}
+
+.scene-widget {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scene-widget .widget-card {
+  height: 100%;
+  width: 100%;
+}
+
+/* ── Widget Center Mode Toggle ──────────────────────────── */
+
+.wc-mode-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.wc-mode-btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.wc-mode-btn.active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+/* ── Widget Center List View ─────────────────────────────── */
+
+.wc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wc-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wc-list-item:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.05);
+  transform: translateX(4px);
+}
+
+.wc-list-icon {
+  font-size: 1.8rem;
+  flex-shrink: 0;
+}
+
+.wc-list-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wc-list-name {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.wc-list-desc {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.wc-list-cat {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Scene Management Panel ──────────────────────────────── */
+
+.scene-panel {
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.scene-panel-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--neon-cyan);
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+
+.scene-panel-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.scene-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  outline: none;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.scene-input:focus {
+  border-color: var(--neon-cyan);
+}
+
+.scene-btn-create {
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: all 0.15s;
+}
+
+.scene-btn-create:hover {
+  background: rgba(0, 229, 255, 0.2);
+}
+
+.scene-btn-action {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: all 0.15s;
+}
+
+.scene-btn-action:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.scene-btn-delete {
+  background: transparent;
+  border: 1px solid rgba(255, 68, 102, 0.3);
+  color: var(--neon-red);
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: all 0.15s;
+}
+
+.scene-btn-delete:hover {
+  background: rgba(255, 68, 102, 0.1);
+}
+
+.scene-widget-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.scene-widget-option {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.65rem;
+  transition: all 0.15s;
+}
+
+.scene-widget-option:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.05);
+}
+
+.scene-widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scene-widget-list-title {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.scene-widget-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.scene-widget-remove {
+  background: transparent;
+  border: none;
+  color: var(--neon-red);
+  cursor: pointer;
+  font-size: 0.6rem;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+
+.scene-widget-remove:hover {
+  opacity: 1;
+}
+
+/* ── Widget Center Preview Mode ──────────────────────────── */
+
+.wc-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.wc-preview-card {
+  background: var(--bg-card, #0c1428);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wc-preview-card:hover {
+  border-color: var(--neon-cyan);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.1);
+}
+
+.wc-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.wc-preview-icon {
+  font-size: 1.2rem;
+}
+
+.wc-preview-name {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.wc-preview-cat {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.wc-preview-content {
+  padding: 16px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Scene Template Page ──────────────────────────────────── */
+
+.scene-create-btn {
+  background: rgba(0, 229, 255, 0.1);
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.scene-create-form {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.scene-create-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  outline: none;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.scene-create-input:focus {
+  border-color: var(--neon-cyan);
+}
+
+.scene-create-select {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  outline: none;
+  color-scheme: dark;
+}
+
+.scene-create-confirm {
+  background: var(--neon-cyan);
+  color: #000;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.scene-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.scene-template-card {
+  background: var(--bg-card, #0c1428);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+
+.scene-template-card:hover {
+  border-color: var(--neon-cyan);
+  transform: translateY(-2px);
+}
+
+.scene-template-card.active {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.15);
+}
+
+.scene-preview {
+  height: 160px;
+  border-bottom: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-preview-cell {
+  border: 1px solid;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+.scene-preview-icon {
+  opacity: 0.6;
+}
+
+.scene-info {
+  padding: 12px 14px 8px;
+}
+
+.scene-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scene-custom-badge {
+  font-size: 0.5rem;
+  background: var(--neon-purple);
+  color: white;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.scene-desc {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.scene-meta {
+  display: flex;
+  gap: 6px;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+.scene-actions {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px 14px;
+}
+
+.scene-action-btn {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: all 0.15s;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.scene-action-btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.scene-action-select {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.scene-action-select:hover {
+  background: rgba(0, 229, 255, 0.1);
+}
+
+.scene-action-add {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+}
+
+.scene-action-delete {
+  flex: 0;
+  padding: 6px 10px;
+  border-color: rgba(255, 68, 102, 0.3);
+  color: var(--neon-red);
+}
+
+.scene-add-widget-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid var(--border);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.scene-add-widget-option {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 3px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  transition: all 0.15s;
+}
+
+.scene-add-widget-option:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+/* ── Scene Grid Fix ──────────────────────────────────────── */
+
+.scene-grid {
+  display: grid;
+  gap: 10px;
+  flex: 1;
+  padding: 4px;
+  min-height: 0;
+  grid-auto-rows: 1fr;
+}
+
+.scene-widget {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-card, #0c1428);
+  border: 1px solid var(--border);
+}
+
+.scene-widget .widget-card,
+.scene-widget > div {
+  height: 100%;
+  width: 100%;
+}
+
+/* ── Widget Preview Placeholder ──────────────────────────── */
+
+.wc-preview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+/* ── Scene Grid Proper Layout ────────────────────────────── */
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.scene-widget {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-card, #0c1428);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.scene-widget > * {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Scene Widget Fill Fix ──────────────────────────────── */
+
+.scene-widget {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Force all direct children to fill the cell */
+.scene-widget > * {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Specific widget fixes */
+.scene-widget .digital-clock,
+.scene-widget .flip-clock,
+.scene-widget .analog-clock,
+.scene-widget .nixie-clock,
+.scene-widget .crt-clock,
+.scene-widget .world-clock,
+.scene-widget .lunar-calendar,
+.scene-widget .date-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.scene-widget .weather-widget,
+.scene-widget .stock-widget,
+.scene-widget .github-widget,
+.scene-widget .subscription-tracker,
+.scene-widget .http-monitor,
+.scene-widget .network-speed,
+.scene-widget .disk-space,
+.scene-widget .system-monitor,
+.scene-widget .system-uptime,
+.scene-widget .music-spectrum,
+.scene-widget .pixel-art-widget,
+.scene-widget .countdown-widget,
+.scene-widget .pomodoro-widget,
+.scene-widget .anniversary-widget,
+.scene-widget .stopwatch-widget {
+  height: 100%;
+  overflow: hidden;
+}
+
+.scene-widget .image-album {
+  height: 100%;
+  width: 100%;
+}

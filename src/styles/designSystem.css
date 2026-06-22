@@ -1,0 +1,440 @@
+/**
+ * RetroFrame Design System
+ * 
+ * 统一规范：
+ * - 组件内边距: 12px
+ * - 标题字号: 0.75rem
+ * - 数值字号: 1.2rem
+ * - 圆角: 8px
+ * - 间距: 8px
+ */
+
+/* ── Widget Design System ────────────────────────────────── */
+
+/* 所有组件容器统一规范 */
+.scene-widget > * {
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+/* 组件标题统一 */
+.widget-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 数值显示统一 */
+.widget-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 标签统一 */
+.widget-label {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+/* ── Clock Widgets ───────────────────────────────────────── */
+
+/* 数字时钟填满 */
+.digital-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-family: 'Orbitron', sans-serif;
+}
+
+.dc-digit-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dc-digit {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
+  line-height: 1;
+}
+
+.dc-label {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+.dc-separator {
+  font-size: 3rem;
+  color: var(--neon-cyan);
+  opacity: 0.6;
+  margin: 0 4px;
+  align-self: flex-start;
+}
+
+/* 翻页时钟填满 */
+.flip-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 4px;
+}
+
+.flip-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.flip-card {
+  width: 60px;
+  height: 80px;
+  position: relative;
+}
+
+.flip-digit-text {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+}
+
+.flip-label {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.flip-separator {
+  font-size: 2.5rem;
+  color: var(--neon-cyan);
+  opacity: 0.5;
+  margin: 0 2px;
+}
+
+/* ── System Monitor ──────────────────────────────────────── */
+
+.system-monitor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.monitor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.monitor-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--neon-cyan);
+  letter-spacing: 1px;
+}
+
+.monitor-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-primary);
+}
+
+.monitor-gauge {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.monitor-gauge svg {
+  width: 100%;
+  height: 100%;
+  max-width: 120px;
+  max-height: 120px;
+}
+
+.monitor-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.monitor-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.monitor-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.monitor-label {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+/* ── Network Widget ──────────────────────────────────────── */
+
+.network-speed {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.net-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.net-icon {
+  font-size: 1.2rem;
+}
+
+.net-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
+}
+
+.net-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.net-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.net-key {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
+.net-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--neon-cyan);
+}
+
+.net-ip {
+  font-size: 0.65rem;
+}
+
+/* ── Weather Widget ──────────────────────────────────────── */
+
+.weather-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.weather-icon {
+  font-size: 3.5rem;
+  filter: drop-shadow(0 0 12px rgba(255, 200, 60, 0.5));
+}
+
+.weather-temp {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: var(--neon-yellow);
+  text-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+}
+
+.weather-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.weather-desc {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.weather-city {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.weather-details {
+  display: flex;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.weather-extra {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-top: auto;
+}
+
+/* ── Music Spectrum ──────────────────────────────────────── */
+
+.music-spectrum {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ms-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.ms-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--neon-pink);
+}
+
+.ms-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.ms-mode-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+}
+
+.ms-mode-btn.active {
+  border-color: var(--neon-pink);
+  color: var(--neon-pink);
+}
+
+.ms-canvas-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #000;
+}
+
+.ms-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ms-status {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+
+/* ── Pixel Art Widget ────────────────────────────────────── */
+
+.pixel-art-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.pa-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--neon-pink);
+}
+
+.pa-canvas-container {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #000;
+}
+
+.pa-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pa-controls {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pa-effect-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+}
+
+.pa-effect-btn.active {
+  border-color: var(--neon-pink);
+  color: var(--neon-pink);
+}

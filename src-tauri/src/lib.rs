@@ -133,7 +133,9 @@ fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .item(&quit_item)
         .build()?;
 
+    let icon = app.default_window_icon().cloned().unwrap();
     let _tray = TrayIconBuilder::new()
+        .icon(icon)
         .menu(&menu)
         .tooltip("RetroFrame")
         .on_menu_event(move |app, event| {

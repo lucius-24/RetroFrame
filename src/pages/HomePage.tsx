@@ -1,35 +1,66 @@
 /**
- * Home page (PRD Section 9.1).
- * Main content persists when navigating to settings/diagnostics (overlay pages).
+ * Home page — scene-driven layout with theme switcher.
  */
 
 import { useState, useEffect } from "react";
 import {
-  DigitalClock, FlipClock, DateDisplay,
-  SystemMonitor, WeatherWidget, GithubWidget,
-  Countdown, ImageAlbum, NetworkSpeed, DiskSpace,
-  SubscriptionTracker, HttpMonitor,
-  NixieClock, CrtClock, LunarCalendar, MusicSpectrum, PixelArtWidget, Anniversary, Pomodoro, StockWidget
+  DigitalClock, FlipClock, AnalogClock, DateDisplay, NixieClock, CrtClock,
+  WorldClock, LunarCalendar, Countdown, Anniversary, Pomodoro, Stopwatch,
+  ImageAlbum, GifPlayer, VideoPlayer, MusicSpectrum, PixelArtWidget,
+  SystemMonitor, WeatherWidget, GithubWidget, NetworkSpeed, DiskSpace,
+  SystemUptime, SubscriptionTracker, HttpMonitor, StockWidget
 } from "../widgets";
-import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { createWidgetWindow, closeWindow } from "../shared/windowManager";
 import { WidgetCenter } from "./WidgetCenter";
-import { getAppVersion, getMemoryInfo, listScenes, type MemoryInfo, type Scene } from "../shared/api/tauri";
-import { FaceSelector } from "./FaceSelector";
+import { SceneTemplate } from "./SceneTemplate";
 import { SettingsPage } from "./SettingsPage";
 import { AutomationPage } from "./AutomationPage";
 import { DiagnosticsPage } from "./DiagnosticsPage";
-import { invoke } from "@tauri-apps/api/core";
-import { NotificationToast } from "../shared/notifications.tsx";
-import { save, open } from "@tauri-apps/plugin-dialog";
+import { NotificationToast } from "../shared/notifications";
+import { getCurrentScene, initScene, onSceneChange, type SceneConfig } from "../features/scene/sceneStore";
+import { BUILTIN_THEMES, applyTheme } from "../features/themes/themeEngine";
+import { getAppVersion, getMemoryInfo, type MemoryInfo } from "../shared/api/tauri";
 import "../widgets/widgets.css";
 import "../App.css";
 import "../styles/pages.css";
 
+function resolveWidget(widgetId: string) {
+  const map: Record<string, any> = {
+    "com.retroframe.clock.digital": <DigitalClock />,
+    "com.retroframe.clock.flip": <FlipClock />,
+    "com.retroframe.clock.analog": <AnalogClock />,
+    "com.retroframe.clock.nixie": <NixieClock />,
+    "com.retroframe.clock.crt": <CrtClock />,
+    "com.retroframe.clock.world": <WorldClock />,
+    "com.retroframe.clock.lunar": <LunarCalendar />,
+    "com.retroframe.date": <DateDisplay />,
+    "com.retroframe.time.countdown": <Countdown />,
+    "com.retroframe.time.anniversary": <Anniversary />,
+    "com.retroframe.time.pomodoro": <Pomodoro />,
+    "com.retroframe.time.stopwatch": <Stopwatch />,
+    "com.retroframe.album.image": <ImageAlbum />,
+    "com.retroframe.album.gif": <GifPlayer />,
+    "com.retroframe.media.video": <VideoPlayer />,
+    "com.retroframe.media.spectrum": <MusicSpectrum />,
+    "com.retroframe.pixel": <PixelArtWidget />,
+    "com.retroframe.weather": <WeatherWidget />,
+    "com.retroframe.stock": <StockWidget />,
+    "com.retroframe.system.cpu": <SystemMonitor type="cpu" showChart color="var(--neon-green)" />,
+    "com.retroframe.system.memory": <SystemMonitor type="memory" showChart color="var(--neon-cyan)" />,
+    "com.retroframe.system.disk": <DiskSpace />,
+    "com.retroframe.system.network": <NetworkSpeed />,
+    "com.retroframe.system.uptime": <SystemUptime />,
+    "com.retroframe.github": <GithubWidget />,
+    "com.retroframe.http_monitor": <HttpMonitor />,
+    "com.retroframe.subscription": <SubscriptionTracker />,
+  };
+  return map[widgetId] || <div className="widget-unknown">{widgetId}</div>;
+}
+
 export function HomePage() {
   const [version, setVersion] = useState("");
   const [memory, setMemory] = useState<MemoryInfo | null>(null);
-  const [scenes, setScenes] = useState<Scene[]>([]);
+  const [scene, setScene] = useState<SceneConfig>(getCurrentScene());
   const [themeIdx, setThemeIdx] = useState(1);
   const [launchedWidgets, setLaunchedWidgets] = useState<Set<string>>(new Set());
   const [overlay, setOverlay] = useState<"none" | "settings" | "diagnostics" | "faces" | "automation" | "widgets">("none");
@@ -42,11 +73,17 @@ export function HomePage() {
   useEffect(() => {
     getAppVersion().then(setVersion);
     getMemoryInfo().then(setMemory);
-    listScenes().then(setScenes);
+    initScene().then(() => setScene(getCurrentScene())).catch(e => console.error("Scene init failed:", e));
     applyTheme(BUILTIN_THEMES[themeIdx]);
     const timer = setInterval(() => getMemoryInfo().then(setMemory), 1000);
-    return () => clearInterval(timer);
+    const unsub = onSceneChange((s) => setScene(s));
+    return () => { clearInterval(timer); unsub(); };
   }, []);
+
+  const handleThemeChange = (idx: number) => {
+    setThemeIdx(idx);
+    applyTheme(BUILTIN_THEMES[idx]);
+  };
 
   const toggleWidget = async (id: string, type: string) => {
     const winId = `widget-${id}`;
@@ -59,26 +96,6 @@ export function HomePage() {
         if (win) setLaunchedWidgets(prev => new Set(prev).add(winId));
       } catch (e) { console.error("Launch failed:", e); }
     }
-  };
-
-  const handleExportScene = async (sceneId: string) => {
-    try {
-      const data = await invoke("export_scene", { sceneId });
-      const json = JSON.stringify(data, null, 2);
-      const filePath = await save({ title: "导出场景", defaultPath: "scene.json", filters: [{ name: "JSON", extensions: ["json"] }] });
-      if (filePath) await invoke("write_file_content", { path: filePath, content: json });
-    } catch (err) { console.error("Export failed:", err); }
-  };
-
-  const handleImportScene = async () => {
-    try {
-      const filePath = await open({ title: "导入场景", filters: [{ name: "JSON", extensions: ["json"] }], multiple: false });
-      if (!filePath) return;
-      const content = await invoke<string>("read_file_content", { path: filePath as string });
-      const data = JSON.parse(content);
-      await invoke("import_scene", { data });
-      listScenes().then(setScenes);
-    } catch (err) { console.error("Import failed:", err); }
   };
 
   const applyWindowState = async (key: string, value: boolean) => {
@@ -94,39 +111,27 @@ export function HomePage() {
     } catch (err) { console.error("Window control failed:", err); }
   };
 
-  const widgetLauncher = [
-    { id: "digital-clock", type: "com.retroframe.clock.digital", icon: "⏰", label: "数字时钟" },
-    { id: "flip-clock", type: "com.retroframe.clock.flip", icon: "🔄", label: "翻页时钟" },
-    { id: "weather", type: "com.retroframe.weather", icon: "🌤", label: "天气" },
-    { id: "memory", type: "com.retroframe.system.memory", icon: "💾", label: "内存" },
-    { id: "cpu", type: "com.retroframe.system.cpu", icon: "⚡", label: "CPU" },
-    { id: "github", type: "com.retroframe.github", icon: "🐙", label: "GitHub" },
-    { id: "countdown", type: "com.retroframe.time.countdown", icon: "⏱", label: "倒计时" },
-    { id: "album", type: "com.retroframe.album.image", icon: "📷", label: "相册" },
-    { id: "network", type: "com.retroframe.system.network", icon: "📡", label: "网络" },
-  ];
+  const maxCol = Math.max(...scene.widgets.map((w: any) => w.x + w.w), 4);
+  const maxRow = Math.max(...scene.widgets.map((w: any) => w.y + w.h), 3);
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>RetroFrame</h1>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select
-            className="header-select"
-            value={BUILTIN_THEMES[themeIdx].id}
+          {/* Theme selector */}
+          <select className="header-select" value={BUILTIN_THEMES[themeIdx].id}
             onChange={(e) => {
-              const idx = BUILTIN_THEMES.findIndex(t => t.id === e.target.value);
-              if (idx >= 0) { setThemeIdx(idx); applyTheme(BUILTIN_THEMES[idx]); }
-            }}
-          >
-            {BUILTIN_THEMES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              const idx = BUILTIN_THEMES.findIndex((t: any) => t.id === e.target.value);
+              if (idx >= 0) handleThemeChange(idx);
+            }}>
+            {BUILTIN_THEMES.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <button className="header-btn" onClick={() => setShowWindowPanel(!showWindowPanel)}>🖥 窗口</button>
           <button className="header-btn" onClick={() => setOverlay("faces")}>🎭 场景模板</button>
-          <button className="header-btn" onClick={() => setOverlay("settings")}>⚙ 设置</button>
           <button className="header-btn" onClick={() => setOverlay("widgets")}>🧩 组件</button>
+          <button className="header-btn" onClick={() => setOverlay("settings")}>⚙ 设置</button>
           <button className="header-btn" onClick={() => setOverlay("automation")}>⚡ 规则</button>
-          <button className="header-btn" onClick={() => setOverlay("diagnostics")}>🔍 诊断</button>
           <span className="app-version">v{version}</span>
         </div>
       </header>
@@ -144,52 +149,25 @@ export function HomePage() {
           </div>
         )}
 
-        <div className="launcher-bar">
-          {widgetLauncher.map(w => (
-            <button key={w.id} className={`launcher-btn ${launchedWidgets.has(`widget-${w.id}`) ? "active" : ""}`}
-              onClick={() => toggleWidget(w.id, w.type)}>
-              <span className="launcher-icon">{w.icon}</span>
-              <span className="launcher-label">{w.label}</span>
-            </button>
+        <div className="scene-grid" style={{
+          gridTemplateColumns: `repeat(${maxCol}, 1fr)`,
+          gridTemplateRows: `repeat(${maxRow}, 1fr)`,
+        }}>
+          {scene.widgets.map((slot: any) => (
+            <div key={slot.id} className="scene-widget" style={{
+              gridColumn: `${slot.x + 1} / span ${slot.w}`,
+              gridRow: `${slot.y + 1} / span ${slot.h}`,
+            }}>
+              {resolveWidget(slot.widgetId)}
+            </div>
           ))}
         </div>
 
-        <div className="scene-bar">
-          <span className="scene-label">场景</span>
-          {scenes.map(s => <button key={s.id} className="scene-btn" onClick={() => invoke("load_scene", { sceneId: s.id })}>{s.name}</button>)}
-          <button className="scene-btn scene-import" onClick={handleImportScene}>📥 导入</button>
-          {scenes.length > 0 && <button className="scene-btn scene-export" onClick={() => handleExportScene(scenes[0].id)}>📤 导出</button>}
-        </div>
-
-        <div className="widget-grid">
-          <div className="widget-card"><DigitalClock /></div>
-          <div className="widget-card"><FlipClock /></div>
-          <div className="widget-card"><DateDisplay /></div>
-          <div className="widget-card"><WeatherWidget /></div>
-          <div className="widget-card"><SystemMonitor type="memory" showChart color="var(--neon-cyan)" /></div>
-          <div className="widget-card"><SystemMonitor type="cpu" showChart color="var(--neon-green)" /></div>
-          <div className="widget-card"><GithubWidget owner="lucius-24" repo="RetroFrame" /></div>
-          <div className="widget-card"><Countdown label="" /></div>
-          <div className="widget-card"><NetworkSpeed /></div>
-          <div className="widget-card"><DiskSpace /></div>
-          <div className="widget-card"><SubscriptionTracker /></div>
-          <div className="widget-card"><HttpMonitor /></div>
-          <div className="widget-card"><ImageAlbum /></div>
-          <div className="widget-card"><StockWidget /></div>
-          <div className="widget-card"><PixelArtWidget /></div>
-          <div className="widget-card"><Anniversary /></div>
-          <div className="widget-card"><CrtClock /></div>
-          <div className="widget-card"><NixieClock /></div>
-          <div className="widget-card"><LunarCalendar /></div>
-          <div className="widget-card"><MusicSpectrum /></div>
-          <div className="widget-card"><Pomodoro /></div>
-        </div>
-
         <div className="status-bar">
-          <span className="status-dot" /> MEMORY {memory?.used_display || "—"} / {memory?.total_display || "—"}
+          <span className="status-dot" /> {scene.name}
           <span className="status-sep">│</span> THEME {BUILTIN_THEMES[themeIdx].name.toUpperCase()}
-          <span className="status-sep">│</span> WIDGETS {launchedWidgets.size}
-          <span className="status-sep">│</span> SCENES {scenes.length}
+          <span className="status-sep">│</span> MEMORY {memory?.used_display || "—"} / {memory?.total_display || "—"}
+          <span className="status-sep">│</span> WIDGETS {scene.widgets.length}
           <span className="status-sep">│</span>
           <span className="status-brand">RETROFRAME v{version}</span>
         </div>
@@ -197,20 +175,17 @@ export function HomePage() {
 
       {overlay === "faces" && (
         <div className="overlay-page">
-          <FaceSelector onBack={() => setOverlay("none")} onThemeChange={setThemeIdx} />
-        </div>
-      )}
-      {overlay === "settings" && (
-        <div className="overlay-page">
-          <SettingsPage onBack={() => setOverlay("none")} themeIdx={themeIdx} onThemeChange={setThemeIdx} />
+          <SceneTemplate onBack={() => setOverlay("none")} />
         </div>
       )}
       {overlay === "widgets" && (
         <div className="overlay-page">
-          <WidgetCenter onSelect={(w) => {
-            toggleWidget(w.id, w.type);
-            setOverlay("none");
-          }} onClose={() => setOverlay("none")} />
+          <WidgetCenter onSelect={(w) => { toggleWidget(w.id, w.type); setOverlay("none"); }} onClose={() => setOverlay("none")} />
+        </div>
+      )}
+      {overlay === "settings" && (
+        <div className="overlay-page">
+          <SettingsPage onBack={() => setOverlay("none")} themeIdx={themeIdx} onThemeChange={handleThemeChange} />
         </div>
       )}
       {overlay === "automation" && (

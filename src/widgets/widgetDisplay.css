@@ -20,37 +20,108 @@ html, body {
   flex-direction: column;
   background: var(--bg-card, #0c1428);
   overflow: hidden;
+  position: relative;
 }
 
-/* Drag handle bar — user grabs here to move window */
+/* Drag bar */
 .widget-drag-bar {
   height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: grab;
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid var(--border, rgba(255,255,255,0.06));
-}
-
-.widget-drag-bar:active {
-  cursor: grabbing;
-}
-
-.widget-drag-dots {
-  font-size: 12px;
-  letter-spacing: 4px;
-  color: var(--text-dim, rgba(255,255,255,0.2));
   user-select: none;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-/* Widget content area */
-.widget-content {
-  flex: 1;
+.widget-display-container:hover .widget-drag-bar {
+  opacity: 1;
+}
+
+.drag-dots {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+/* Hover controls */
+.widget-hover-controls {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  z-index: 100;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.widget-ctrl-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.15s;
+}
+
+.widget-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Size picker */
+.widget-size-picker {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  z-index: 200;
+}
+
+.widget-size-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.widget-size-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+/* Widget content */
+.widget-content {
+  flex: 1;
   padding: 16px 24px;
   overflow: hidden;
+  min-height: 0;
 }

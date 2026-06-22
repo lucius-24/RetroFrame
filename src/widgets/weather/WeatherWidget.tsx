@@ -74,7 +74,10 @@ export function WeatherWidget({
       setWeather(result);
       setError(null);
     } catch (err) {
-      setError(String(err));
+      const msg = typeof err === "object" && err !== null && "message" in err
+        ? (err as any).message
+        : typeof err === "string" ? err : "天气数据获取失败";
+      setError(msg);
     }
   }, [lat, lon, selectedCity]);
 

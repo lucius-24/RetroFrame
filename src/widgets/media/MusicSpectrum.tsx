@@ -33,8 +33,8 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const w = 200;
-    const h = 100;
+    const w = canvas.parentElement?.clientWidth || 200;
+    const h = canvas.parentElement?.clientHeight || 100;
     canvas.width = w;
     canvas.height = h;
 

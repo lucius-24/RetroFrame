@@ -39,6 +39,8 @@ export function GithubWidget({
   const [editing, setEditing] = useState(false);
   const [editOwner, setEditOwner] = useState(owner);
   const [editRepo, setEditRepo] = useState(repo);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // Load saved repo from DB
   useEffect(() => {
@@ -60,12 +62,16 @@ export function GithubWidget({
   // Fetch repo data
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
+      setError(null);
       try {
         const result = await invoke<GithubData>("fetch_github_repo", { owner, repo });
         setData(result);
       } catch (e) {
         console.error("GitHub fetch failed:", e);
+        setError(String(e));
       }
+      setLoading(false);
     };
 
     const fetchStats = async () => {
@@ -113,7 +119,11 @@ export function GithubWidget({
         )}
       </div>
 
-      {data ? (
+      {loading ? (
+        <div className="gh-loading">加载中...</div>
+      ) : error ? (
+        <div className="gh-error">{error}</div>
+      ) : data ? (
         <>
           <div className="gh-stats">
             <div className="gh-stat"><span className="gh-stat-value">☆ {data.stargazers_count}</span><span className="gh-stat-label">Stars</span></div>
@@ -134,7 +144,7 @@ export function GithubWidget({
           )}
         </>
       ) : (
-        <div className="gh-loading">加载中...</div>
+        <div className="gh-error">无法获取数据</div>
       )}
     </div>
   );
