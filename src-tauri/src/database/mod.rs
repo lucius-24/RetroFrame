@@ -8,6 +8,7 @@
 //! - Config JSON must have schemaVersion
 
 pub mod album_repo;
+pub mod data_source_repo;
 pub mod media_repo;
 pub mod migration;
 pub mod models;

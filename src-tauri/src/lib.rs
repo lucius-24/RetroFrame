@@ -4,6 +4,7 @@
 //! Modules follow the PRD Section 21.7 layered architecture.
 
 pub mod automation;
+pub mod automation_runner;
 pub mod autostart;
 pub mod commands;
 pub mod crash_recovery;
@@ -23,7 +24,7 @@ pub mod widget;
 pub mod windows;
 
 use database::Database;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Application entry point.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -36,17 +37,53 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(db)
         .setup(|app| {
             setup_tray(app)?;
+            // 崩溃恢复：检测上次是否正常退出（PRD 9.16, 20.3）
+            let was_clean = crash_recovery::was_clean_shutdown();
+            if !was_clean {
+                tracing::warn!("检测到上次非正常退出，前端将提示恢复未保存内容");
+                // 通过 Tauri 事件通知前端（前端监听后弹出恢复提示）
+                let _ = app.emit("crash-detected", ());
+            }
+            // 标记当前为运行中（下次启动若此标志仍为 false 说明上次崩溃）
+            crash_recovery::mark_running();
+            // 启动自动化规则运行器（后台每 30s 检查一次规则）
+            automation_runner::start_runner(app.handle().clone());
+            // 启动后台 metrics 采样器（避免每次 IPC 都 sleep 200ms 测 CPU）
+            system::start_metrics_sampler();
+            // 恢复已保存的小组件窗口位置
+            restore_widget_windows(app.handle())?;
+
+            // 注册全局快捷键 Ctrl+Shift+M：恢复鼠标控制
+            // 解决"忽略鼠标后无法点击恢复按钮"的死锁问题
+            // 必须用全局快捷键（系统级），因为窗口忽略鼠标后无法接收任何点击
+            use tauri_plugin_global_shortcut::GlobalShortcutExt;
+            let app_handle = app.handle().clone();
+            app.global_shortcut().on_shortcut("Ctrl+Shift+M", move |_app, _shortcut, event| {
+                if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                    // 恢复所有窗口的鼠标控制
+                    for (_, window) in app_handle.webview_windows() {
+                        let _ = window.set_ignore_cursor_events(false);
+                    }
+                    let _ = app_handle.emit("cursor-control-restored", ());
+                    tracing::info!("鼠标控制已通过全局快捷键 Ctrl+Shift+M 恢复");
+                }
+            })?;
+
             Ok(())
         })
-        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             // App info
             commands::greet,
             commands::get_app_version,
             commands::get_diagnostics,
+            commands::export_diagnostic_package,
             // Scenes
             commands::list_scenes,
             commands::get_scene,
@@ -84,6 +121,12 @@ pub fn run() {
             commands::fetch_weather,
             commands::fetch_rss,
             commands::fetch_github_repo,
+            // Data source center (P1-4, PRD 6.4)
+            commands::list_data_sources,
+            commands::create_data_source,
+            commands::update_data_source,
+            commands::delete_data_source,
+            commands::test_data_source,
             // Scene import/export
             commands::export_scene,
             commands::import_scene,
@@ -112,9 +155,136 @@ pub fn run() {
             commands::fetch_github_stats,
             commands::export_config,
             commands::import_config,
+            // Updater (P0-3)
+            commands::check_for_updates,
+            commands::install_update,
         ])
-        .run(tauri::generate_context!())
-        .expect("Failed to start RetroFrame");
+        .build(tauri::generate_context!())
+        .expect("Failed to build RetroFrame")
+        .run(|app_handle, event| {
+            // 退出时标记为正常关闭（PRD 9.16 崩溃恢复）
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                tracing::info!("应用退出，标记为正常关闭");
+                crash_recovery::mark_clean_shutdown();
+                let _ = app_handle;
+            }
+        });
+}
+
+/// 启动时恢复已保存的小组件窗口位置（PRD Section 13.3: 多窗口管理）。
+///
+/// 仅恢复 `window_type = "widget"` 且 `visible = true` 的窗口；
+/// 主窗口由 Tauri 默认配置创建，无需恢复。
+///
+/// 显示器拔插保护（PRD 20.1: "显示器拔插后不丢失窗口"）：
+/// 若保存的 (x,y) 不在任何一个可用显示器的工作区内，
+/// 则夹回到主显示器的可见区域，避免窗口创建在不可见位置。
+fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::database::window_repo;
+    use tauri::Manager;
+
+    let db = app.state::<Database>();
+    let states = db.with_conn(|c| window_repo::list_by_type(c, "widget"))?;
+
+    // 收集所有可用显示器的工作区，用于校验保存的位置是否仍可见
+    let monitors = crate::system::list_monitors();
+    let monitor_rects: Vec<(i32, i32, i32, i32)> = monitors
+        .iter()
+        .filter_map(|m| {
+            // 每个 monitor: { x, y, width, height }
+            let x = m.get("x")?.as_i64()? as i32;
+            let y = m.get("y")?.as_i64()? as i32;
+            let w = m.get("width")?.as_i64()? as i32;
+            let h = m.get("height")?.as_i64()? as i32;
+            Some((x, y, x + w, y + h))
+        })
+        .collect();
+    // 主显示器 = 左上角 (0,0) 的那个；若没有则取第一个
+    let primary_rect = monitor_rects
+        .iter()
+        .find(|(x, y, _, _)| *x == 0 && *y == 0)
+        .or_else(|| monitor_rects.first())
+        .copied();
+
+    for ws in states {
+        if ws.window_id == "main" || !ws.visible {
+            continue;
+        }
+        // 从 config JSON 解析 widget 类型，决定要加载的 URL
+        let widget_type: Option<String> = serde_json::from_str::<serde_json::Value>(&ws.config)
+            .ok()
+            .and_then(|v| v.get("widget_type").and_then(|t| t.as_str()).map(|s| s.to_string()));
+
+        let url_path = match widget_type.as_deref() {
+            Some(t) => format!("index.html?widget={}", t),
+            None => continue,
+        };
+
+        // ws.window_id 已是完整标签（前端保存时为 `widget-<id>`），直接使用
+        let window_label = ws.window_id.clone();
+        // 已存在的窗口跳过
+        if app.get_webview_window(&window_label).is_some() {
+            continue;
+        }
+
+        // 显示器拔插保护：校验保存的 (x,y) 是否仍在某个可用显示器内
+        // 判定标准：窗口左上角至少有 50px 在某个显示器的工作区内
+        let mut final_x = ws.x;
+        let mut final_y = ws.y;
+        let still_visible = monitor_rects.iter().any(|(mx, my, mx2, my2)| {
+            // 窗口左上角是否在该显示器内（留 50px 容差，避免完全卡在边缘）
+            let (mx, my, mx2, my2) = (*mx as f64, *my as f64, *mx2 as f64, *my2 as f64);
+            ws.x + 50.0 > mx && ws.x < mx2 - 50.0 && ws.y + 50.0 > my && ws.y < my2 - 50.0
+        });
+        if !still_visible {
+            if let Some((px, py, px2, py2)) = primary_rect {
+                // 夹回到主显示器，留 32px 边距，避免标题栏出屏
+                final_x = (px + 32) as f64;
+                final_y = (py + 32) as f64;
+                // 若窗口比主显示器还大，进一步压缩
+                let max_w = (px2 - px - 64).max(200) as f64;
+                let max_h = (py2 - py - 64).max(150) as f64;
+                let w = ws.width.min(max_w);
+                let h = ws.height.min(max_h);
+                tracing::info!(
+                    window_id = %ws.window_id,
+                    saved_x = ws.x, saved_y = ws.y,
+                    new_x = final_x, new_y = final_y,
+                    "窗口保存位置不在可用显示器内，已夹回到主显示器"
+                );
+                let _ = tauri::WebviewWindowBuilder::new(
+                    app,
+                    &window_label,
+                    tauri::WebviewUrl::App(url_path.into()),
+                )
+                .title("RetroFrame Widget")
+                .decorations(false)
+                .always_on_top(ws.always_on_top)
+                .skip_taskbar(ws.skip_taskbar)
+                .resizable(true)
+                .inner_size(w, h)
+                .position(final_x as f64, final_y as f64)
+                .build();
+                continue;
+            }
+        }
+
+        let _ = tauri::WebviewWindowBuilder::new(
+            app,
+            &window_label,
+            tauri::WebviewUrl::App(url_path.into()),
+        )
+        .title("RetroFrame Widget")
+        .decorations(false)
+        .always_on_top(ws.always_on_top)
+        .skip_taskbar(ws.skip_taskbar)
+        .resizable(true)
+        .inner_size(ws.width, ws.height)
+        .position(final_x as f64, final_y as f64)
+        .build();
+    }
+
+    Ok(())
 }
 
 /// Set up the system tray icon and menu (PRD Section 7, 10).
@@ -124,11 +294,14 @@ fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let show_item = MenuItemBuilder::with_id("show", "显示主窗口").build(app)?;
     let hide_item = MenuItemBuilder::with_id("hide", "隐藏所有窗口").build(app)?;
+    let restore_cursor_item = MenuItemBuilder::with_id("restore_cursor", "恢复鼠标控制 (Ctrl+Shift+M)").build(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", "退出").build(app)?;
 
     let menu = MenuBuilder::new(app)
         .item(&show_item)
         .item(&hide_item)
+        .separator()
+        .item(&restore_cursor_item)
         .separator()
         .item(&quit_item)
         .build()?;
@@ -151,6 +324,14 @@ fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                     for (_, window) in app.webview_windows() {
                         let _ = window.hide();
                     }
+                }
+                "restore_cursor" => {
+                    // 恢复所有窗口的鼠标控制（解决忽略鼠标后无法点击的死锁）
+                    for (_, window) in app.webview_windows() {
+                        let _ = window.set_ignore_cursor_events(false);
+                    }
+                    let _ = app.emit("cursor-control-restored", ());
+                    tracing::info!("鼠标控制已通过托盘菜单恢复");
                 }
                 "quit" => {
                     app.exit(0);

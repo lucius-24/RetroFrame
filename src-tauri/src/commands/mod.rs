@@ -29,13 +29,91 @@ pub fn get_app_version() -> String {
 #[tauri::command]
 pub fn get_diagnostics(db: State<'_, Database>) -> AppResult<serde_json::Value> {
     let schema_version: i32 = db.with_conn(crate::database::settings_repo::schema_version)?;
+    let diag = crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
+
+    // 显示器信息
+    let monitors = crate::system::list_monitors();
+
+    // 最近错误（从 app_settings 取最近 20 条日志记录的错误，若未实现则空数组）
+    let recent_errors: serde_json::Value = db
+        .with_conn(|c| crate::database::settings_repo::get(c, "recent_errors"))
+        .unwrap_or(None)
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(serde_json::json!([]));
+
     Ok(serde_json::json!({
-        "app_version": env!("CARGO_PKG_VERSION"),
-        "platform": std::env::consts::OS,
-        "arch": std::env::consts::ARCH,
-        "schema_version": schema_version,
-        "db_path": db.path().display().to_string(),
+        "app_version": diag.app_version,
+        "platform": diag.platform,
+        "arch": diag.arch,
+        "schema_version": diag.schema_version,
+        "db_path": diag.db_path,
+        "log_directory": diag.log_directory,
+        "uptime_seconds": diag.uptime_seconds,
+        "memory_total_mb": diag.memory_total_mb,
+        "memory_used_mb": diag.memory_used_mb,
+        "cpu_cores": diag.cpu_cores,
+        "rust_version": diag.rust_version,
+        "collected_at": diag.collected_at,
+        "webview2_version": crate::diagnostics::get_webview2_version(),
+        "monitors": monitors,
+        "recent_errors": recent_errors,
+        "plugin_status": crate::diagnostics::get_plugin_status(),
+        "data_source_status": crate::diagnostics::get_data_source_status(),
     }))
+}
+
+/// 导出诊断包：把诊断 JSON + 日志文件打包到用户选择的路径，强制过 redact_sensitive 脱敏。
+#[tauri::command]
+pub fn export_diagnostic_package(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let schema_version: i32 = db.with_conn(crate::database::settings_repo::schema_version)?;
+    let diag = crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
+
+    // 收集诊断 JSON（脱敏）
+    let diag_json = serde_json::to_string_pretty(&diag).unwrap_or_default();
+    let diag_redacted = crate::diagnostics::redact_sensitive(&diag_json);
+
+    // 收集日志文件内容（脱敏）
+    let log_dir = std::path::PathBuf::from(&diag.log_directory);
+    let mut logs_redacted = String::new();
+    if log_dir.exists() {
+        if let Ok(entries) = std::fs::read_dir(&log_dir) {
+            for entry in entries.flatten() {
+                if let Ok(content) = std::fs::read_to_string(entry.path()) {
+                    logs_redacted.push_str(&format!(
+                        "\n===== {} =====\n",
+                        entry.path().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+                    ));
+                    logs_redacted.push_str(&crate::diagnostics::redact_sensitive(&content));
+                }
+            }
+        }
+    }
+
+    let bundle = format!(
+        "# RetroFrame Diagnostic Bundle\n# Collected: {}\n# App Version: {}\n\n\
+         ===== DIAGNOSTICS =====\n{}\n\n===== LOGS =====\n{}\n",
+        diag.collected_at, diag.app_version, diag_redacted, logs_redacted
+    );
+
+    // 通过 dialog 让用户选择保存路径
+    let file_path = app
+        .dialog()
+        .file()
+        .add_filter("Text", &["txt"])
+        .set_file_name(&format!("retroframe-diagnostic-{}.txt", chrono::Local::now().format("%Y%m%d-%H%M%S")))
+        .blocking_save_file();
+
+    match file_path {
+        Some(path) => {
+            let path_str = path.to_string();
+            std::fs::write(&path_str, &bundle)
+                .map_err(|e| crate::error::AppError::IoError(e))?;
+            Ok(path_str)
+        }
+        None => Err(crate::error::AppError::InvalidConfig("用户取消保存".into())),
+    }
 }
 
 // ── Scene Commands ────────────────────────────────────────────────
@@ -149,14 +227,22 @@ pub fn toggle_media_favorite(db: State<'_, Database>, id: String) -> AppResult<b
 }
 
 /// Scan a directory for media files and add them to an album.
+///
+/// 异步 + 批量插入：目录扫描放 spawn_blocking，DB 写入用事务批量 insert
+/// （PRD 21.9: "Batch operations, no per-row commits"）。
 #[tauri::command]
-pub fn scan_album_directory(
+pub async fn scan_album_directory(
     db: State<'_, Database>,
     album_id: String,
     directory: String,
 ) -> AppResult<Vec<MediaItem>> {
-    let dir = std::path::PathBuf::from(&directory);
-    let scanned = media::scan_directory(&dir);
+    // 扫描目录放 spawn_blocking（同步 I/O）
+    let scanned = tokio::task::spawn_blocking(move || {
+        let dir = std::path::PathBuf::from(&directory);
+        media::scan_directory(&dir)
+    })
+    .await
+    .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?;
 
     let items: Vec<MediaItem> = scanned
         .iter()
@@ -177,10 +263,9 @@ pub fn scan_album_directory(
         })
         .collect();
 
+    // 批量插入（单事务，DB Mutex 持有时间最短）
     db.with_conn(|c| {
-        for item in &items {
-            crate::database::media_repo::insert(c, item)?;
-        }
+        crate::database::media_repo::insert_batch(c, &items)?;
         crate::database::media_repo::list_by_album(c, &album_id)
     })
 }
@@ -222,8 +307,8 @@ pub fn delete_window_state(db: State<'_, Database>, window_id: String) -> AppRes
 // ── System Commands ───────────────────────────────────────────────
 
 #[tauri::command]
-pub fn get_system_metrics() -> SystemMetrics {
-    system::collect_metrics()
+pub async fn get_system_metrics() -> SystemMetrics {
+    system::collect_metrics().await
 }
 
 #[tauri::command]
@@ -239,28 +324,140 @@ pub fn get_cpu_cores() -> usize {
 // ── Data Source Commands ─────────────────────────────────────────
 
 /// Fetch weather data via the weather adapter.
+///
+/// 异步 + spawn_blocking：weather adapter 内部用 reqwest::blocking，
+/// 直接在 IPC worker 上调用会阻塞 worker 整个超时周期（最长 10s）。
+/// 通过 spawn_blocking 把阻塞调用丢到 tokio 阻塞线程池，IPC worker
+/// 立即释放，可继续处理其他命令（PRD 21.13: 不阻塞主线程）。
 #[tauri::command]
-pub fn fetch_weather(config: crate::datasource::DataSourceConfig) -> AppResult<serde_json::Value> {
+pub async fn fetch_weather(config: crate::datasource::DataSourceConfig) -> AppResult<serde_json::Value> {
     let adapter = crate::datasource::weather::WeatherAdapter;
-    let result = adapter
-        .fetch(&config)
-        .map_err(|e| crate::error::AppError::DataSourceError(e.message))?;
+    let result = tokio::task::spawn_blocking(move || {
+        adapter.fetch(&config)
+    })
+    .await
+    .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
+    .map_err(|e| crate::error::AppError::DataSourceError(e.message))?;
     Ok(result.data)
+}
+
+// ── Data Source Center (P1-4, PRD 6.4) ────────────────────────────
+
+#[tauri::command]
+pub fn list_data_sources(db: State<'_, Database>) -> AppResult<Vec<crate::database::data_source_repo::DataSource>> {
+    db.with_conn(crate::database::data_source_repo::list)
+}
+
+#[tauri::command]
+pub fn create_data_source(
+    db: State<'_, Database>,
+    input: crate::database::data_source_repo::CreateDataSourceInput,
+) -> AppResult<crate::database::data_source_repo::DataSource> {
+    db.with_conn(|c| crate::database::data_source_repo::create(c, input))
+}
+
+#[tauri::command]
+pub fn update_data_source(
+    db: State<'_, Database>,
+    id: String,
+    input: crate::database::data_source_repo::UpdateDataSourceInput,
+) -> AppResult<crate::database::data_source_repo::DataSource> {
+    db.with_conn(|c| crate::database::data_source_repo::update(c, &id, input))
+}
+
+#[tauri::command]
+pub fn delete_data_source(db: State<'_, Database>, id: String) -> AppResult<()> {
+    db.with_conn(|c| crate::database::data_source_repo::delete(c, &id))
+}
+
+/// 测试数据源连接（PRD 20.4: "支持连接测试"、"请求有超时"、"请求失败有错误信息"）。
+///
+/// 根据 type 字段选择适配器，执行一次 fetch，返回成功/失败与延迟。
+#[tauri::command]
+pub async fn test_data_source(
+    db: State<'_, Database>,
+    id: String,
+) -> AppResult<serde_json::Value> {
+    let ds = db.with_conn(|c| crate::database::data_source_repo::get_by_id(c, &id))?;
+
+    // 解析 config JSON 到 DataSourceConfig
+    let config: crate::datasource::DataSourceConfig = serde_json::from_str(&ds.config)
+        .map_err(|e| crate::error::AppError::InvalidConfig(format!("Parse data source config: {}", e)))?;
+
+    let start = std::time::Instant::now();
+    let source_type = ds.source_type.clone();
+    let result = match source_type.as_str() {
+        "http" | "weather" => {
+            // http/weather adapter 内部用 reqwest::blocking，必须用 spawn_blocking
+            // 避免阻塞 IPC worker。
+            let st = source_type.clone();
+            tokio::task::spawn_blocking(move || {
+                if st == "http" {
+                    let adapter = crate::datasource::http_adapter::HttpAdapter;
+                    adapter.test(&config)
+                } else {
+                    let adapter = crate::datasource::weather::WeatherAdapter;
+                    adapter.test(&config)
+                }
+            })
+            .await
+            .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
+            .map_err(|e| e)
+        }
+        _ => {
+            // 未知类型：直接尝试异步 HTTP GET（如果 config 有 url）
+            let url = config.url.as_deref().ok_or_else(|| {
+                crate::error::AppError::InvalidConfig(format!("Unknown data source type '{}' and no url in config", ds.source_type))
+            })?;
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_millis(config.timeout_ms.unwrap_or(5000) as u64))
+                .build()
+                .map_err(|e| crate::error::AppError::DataSourceError(format!("Client build: {}", e)))?;
+            let resp = client.get(url).send().await
+                .map_err(|e| crate::error::AppError::DataSourceError(format!("Request: {}", e)))?;
+            let status = resp.status().as_u16();
+            return Ok(serde_json::json!({
+                "success": (200..400).contains(&status),
+                "message": format!("HTTP {} - {}ms", status, start.elapsed().as_millis()),
+                "latency_ms": start.elapsed().as_millis(),
+                "status_code": status,
+            }));
+        }
+    };
+
+    match result {
+        Ok(test_result) => {
+            // 测试成功，记录 last_success_at
+            let _ = db.with_conn(|c| crate::database::data_source_repo::record_success(c, &id));
+            Ok(serde_json::json!({
+                "success": test_result.success,
+                "message": test_result.message,
+                "latency_ms": test_result.latency_ms,
+            }))
+        }
+        Err(e) => {
+            // 测试失败，记录 last_error
+            let _ = db.with_conn(|c| crate::database::data_source_repo::record_error(c, &id, &e.message));
+            Err(crate::error::AppError::DataSourceError(format!("{}: {}", e.code, e.message)))
+        }
+    }
 }
 
 /// Fetch and parse an RSS feed.
 #[tauri::command]
-pub fn fetch_rss(url: String, max_items: Option<usize>) -> AppResult<serde_json::Value> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+pub async fn fetch_rss(url: String, max_items: Option<usize>) -> AppResult<serde_json::Value> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
     let body = client
         .get(&url)
         .send()
+        .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?
         .text()
+        .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
     let max = max_items.unwrap_or(10);
@@ -310,11 +507,11 @@ fn sanitize_html(input: &str) -> String {
 
 /// Fetch GitHub repo stats via public API (no token required for public repos).
 #[tauri::command]
-pub fn fetch_github_repo(owner: String, repo: String) -> AppResult<serde_json::Value> {
+pub async fn fetch_github_repo(owner: String, repo: String) -> AppResult<serde_json::Value> {
     let url = format!("https://api.github.com/repos/{}/{}", owner, repo);
 
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
@@ -322,8 +519,10 @@ pub fn fetch_github_repo(owner: String, repo: String) -> AppResult<serde_json::V
         .get(&url)
         .header("User-Agent", "RetroFrame/0.1.0")
         .send()
+        .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?
         .text()
+        .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
     let data: serde_json::Value = serde_json::from_str(&body)
@@ -447,35 +646,46 @@ pub fn list_settings(db: State<'_, Database>) -> AppResult<Vec<(String, String)>
 
 /// List image files in a directory (for album playback).
 /// Returns file paths as asset:// URLs for Tauri to load.
+///
+/// 异步 + spawn_blocking：walkdir 是同步阻塞 I/O，对大目录（数千文件）
+/// 可能阻塞 IPC worker 数秒。丢到 spawn_blocking 线程池执行，IPC worker
+/// 立即释放（PRD 21.13: 不阻塞主线程）。
 #[tauri::command]
-pub fn list_images_in_dir(directory: String) -> AppResult<Vec<String>> {
-    let dir = std::path::PathBuf::from(&directory);
-    if !dir.is_dir() {
-        return Err(crate::error::AppError::FileNotAccessible(format!(
-            "Not a directory: {}",
-            directory
-        )));
-    }
+pub async fn list_images_in_dir(directory: String) -> AppResult<Vec<String>> {
+    tokio::task::spawn_blocking(move || -> AppResult<Vec<String>> {
+        let dir = std::path::PathBuf::from(&directory);
+        if !dir.is_dir() {
+            return Err(crate::error::AppError::FileNotAccessible(format!(
+                "Not a directory: {}",
+                directory
+            )));
+        }
 
-    let image_exts = ["jpg", "jpeg", "png", "gif", "webp", "apng", "bmp"];
-    let mut images: Vec<String> = Vec::new();
+        // 支持图片 + 视频混播（PRD 9.5, 20.2: "可扫描图片和视频"）
+        let image_exts = ["jpg", "jpeg", "png", "gif", "webp", "apng", "bmp"];
+        let video_exts = ["mp4", "webm", "mov", "mkv", "avi", "m4v"];
+        let mut images: Vec<String> = Vec::new();
 
-    for entry in walkdir::WalkDir::new(&dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        let path = entry.path();
-        if path.is_file() {
-            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                if image_exts.contains(&ext.to_lowercase().as_str()) {
-                    images.push(path.to_string_lossy().to_string());
+        for entry in walkdir::WalkDir::new(&dir)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+            if path.is_file() {
+                if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                    let ext_lower = ext.to_lowercase();
+                    if image_exts.contains(&ext_lower.as_str()) || video_exts.contains(&ext_lower.as_str()) {
+                        images.push(path.to_string_lossy().to_string());
+                    }
                 }
             }
         }
-    }
 
-    images.sort();
-    Ok(images)
+        images.sort();
+        Ok(images)
+    })
+    .await
+    .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
 }
 
 /// Convert a local file path to a Tauri asset URL.
@@ -558,9 +768,9 @@ pub fn get_network_speed() -> crate::network::NetworkSpeed {
 
 /// Check HTTP endpoint status. Returns status code and response time.
 #[tauri::command]
-pub fn check_http_status(url: String) -> AppResult<serde_json::Value> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+pub async fn check_http_status(url: String) -> AppResult<serde_json::Value> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
@@ -568,6 +778,7 @@ pub fn check_http_status(url: String) -> AppResult<serde_json::Value> {
     let response = client
         .head(&url)
         .send()
+        .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
     let elapsed = start.elapsed().as_millis() as u64;
 
@@ -684,9 +895,9 @@ pub fn set_default_scene(db: State<'_, Database>, scene_id: String) -> AppResult
 
 /// Get public IP from cip.cc (plain text API).
 #[tauri::command]
-pub fn get_public_ip() -> AppResult<String> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(8))
+pub async fn get_public_ip() -> AppResult<String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
@@ -694,10 +905,12 @@ pub fn get_public_ip() -> AppResult<String> {
         .get("https://cip.cc")
         .header("User-Agent", "curl/7.0")
         .send()
+        .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
     let text = resp
         .text()
+        .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
     // Parse: "IP\t: xxx.xxx.xxx.xxx"
@@ -720,14 +933,14 @@ pub fn get_public_ip() -> AppResult<String> {
 
 /// Fetch stock quote from Yahoo Finance (no API key needed).
 #[tauri::command]
-pub fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
+pub async fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
     let url = format!(
         "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1d&range=1d",
         symbol
     );
 
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
@@ -735,10 +948,12 @@ pub fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
         .get(&url)
         .header("User-Agent", "Mozilla/5.0")
         .send()
+        .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
     let body: serde_json::Value = resp
         .json()
+        .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
     let result = body
@@ -770,15 +985,15 @@ pub fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
 
 /// Fetch GitHub repo PR and commit stats.
 #[tauri::command]
-pub fn fetch_github_stats(owner: String, repo: String) -> AppResult<serde_json::Value> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+pub async fn fetch_github_stats(owner: String, repo: String) -> AppResult<serde_json::Value> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
     // Fetch PRs
     let prs_url = format!("https://api.github.com/repos/{}/{}/pulls?state=open&per_page=1", owner, repo);
-    let prs_resp = client.get(&prs_url).header("User-Agent", "RetroFrame").send();
+    let prs_resp = client.get(&prs_url).header("User-Agent", "RetroFrame").send().await;
     let open_prs = prs_resp
         .ok()
         .and_then(|r| r.headers().get("link").and_then(|l| l.to_str().ok()).map(|l| parse_link_last(l)))
@@ -786,11 +1001,11 @@ pub fn fetch_github_stats(owner: String, repo: String) -> AppResult<serde_json::
 
     // Fetch recent commits
     let commits_url = format!("https://api.github.com/repos/{}/{}/commits?per_page=5", owner, repo);
-    let commits_resp = client.get(&commits_url).header("User-Agent", "RetroFrame").send();
-    let commits: Vec<serde_json::Value> = commits_resp
-        .ok()
-        .and_then(|r| r.json().ok())
-        .unwrap_or_default();
+    let commits_resp = client.get(&commits_url).header("User-Agent", "RetroFrame").send().await;
+    let commits: Vec<serde_json::Value> = match commits_resp {
+        Ok(r) => r.json::<Vec<serde_json::Value>>().await.unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
 
     let recent_commits: Vec<serde_json::Value> = commits.iter().take(5).map(|c| {
         serde_json::json!({
@@ -860,5 +1075,77 @@ pub fn import_config(db: State<'_, Database>, data: serde_json::Value) -> AppRes
             Ok(())
         })?;
     }
+    Ok(())
+}
+
+// ── Updater (P0-3, PRD Section 16) ──────────────────────────────────
+
+/// 检查应用更新。
+///
+/// 当 `tauri.conf.json` 中 `updater.pubkey` 或 `endpoints` 为空时，
+/// 返回 `configured: false`，前端据此显示"未配置更新源"。
+#[tauri::command]
+pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::Value> {
+    // PluginConfig 是 newtype 包裹 serde_json::Value，访问 .0 取内部 JSON
+    let plugins_json = &app.config().plugins.0;
+    let updater_cfg = plugins_json.get("updater");
+    let pubkey = updater_cfg
+        .and_then(|v| v.get("pubkey"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let endpoints_empty = updater_cfg
+        .and_then(|v| v.get("endpoints"))
+        .and_then(|v| v.as_array())
+        .map(|a| a.is_empty())
+        .unwrap_or(true);
+
+    if pubkey.is_empty() || endpoints_empty {
+        return Ok(serde_json::json!({
+            "available": false,
+            "configured": false,
+            "current_version": env!("CARGO_PKG_VERSION"),
+            "message": "未配置更新源（pubkey/endpoints 为空）"
+        }));
+    }
+
+    let updater = tauri_plugin_updater::UpdaterExt::updater(&app)
+        .map_err(|e| crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e)))?;
+
+    match updater.check().await {
+        Ok(Some(update)) => Ok(serde_json::json!({
+            "available": true,
+            "configured": true,
+            "version": update.version,
+            "current_version": env!("CARGO_PKG_VERSION"),
+            "date": update.date.map(|d| d.to_string()).unwrap_or_default(),
+            "body": update.body,
+        })),
+        Ok(None) => Ok(serde_json::json!({
+            "available": false,
+            "configured": true,
+            "current_version": env!("CARGO_PKG_VERSION"),
+            "message": "已是最新版本"
+        })),
+        Err(e) => Err(crate::error::AppError::DataSourceError(format!(
+            "Update check failed: {}", e
+        ))),
+    }
+}
+
+/// 下载并安装已检查到的更新。安装完成后应用会自动重启。
+#[tauri::command]
+pub async fn install_update(app: tauri::AppHandle) -> AppResult<()> {
+    let updater = tauri_plugin_updater::UpdaterExt::updater(&app)
+        .map_err(|e| crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e)))?;
+
+    let update = updater.check().await
+        .map_err(|e| crate::error::AppError::DataSourceError(format!("Update check failed: {}", e)))?
+        .ok_or_else(|| crate::error::AppError::InvalidConfig("没有可安装的更新".into()))?;
+
+    // download_and_install 需要两个回调：on_chunk (下载进度) 与 on_download_finish
+    update.download_and_install(|_chunk_len, _total| {}, || {})
+        .await
+        .map_err(|e| crate::error::AppError::DataSourceError(format!("Install failed: {}", e)))?;
+
     Ok(())
 }

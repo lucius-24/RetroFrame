@@ -1,0 +1,75 @@
+/**
+ * FundPrice Widget — 基金净值模拟
+ * 展示 3 只预设基金的名称、净值、涨跌幅，基于日期种子生成确定性数据
+ */
+import { useState, useEffect } from "react";
+
+interface Fund {
+  code: string;
+  name: string;
+  nav: number;
+  change: number;
+}
+
+const FUNDS = [
+  { code: "110011", name: "易方达中小盘" },
+  { code: "161725", name: "招商中证白酒" },
+  { code: "005827", name: "易方达蓝筹精选" },
+];
+
+// 基于日期生成种子
+const seedOfDay = () => {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+};
+
+// 确定性伪随机数（mulberry32）
+const mulberry32 = (seed: number) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+export function FundPrice({ className = "" }: { className?: string }) {
+  const [funds, setFunds] = useState<Fund[]>([]);
+
+  // 每天基于种子生成确定性数据
+  useEffect(() => {
+    const rng = mulberry32(seedOfDay());
+    const data = FUNDS.map((f) => {
+      const baseNav = 1 + rng() * 3; // 1~4 元
+      const change = parseFloat(((rng() - 0.5) * 4).toFixed(2)); // ±2%
+      return { code: f.code, name: f.name, nav: parseFloat(baseNav.toFixed(4)), change };
+    });
+    setFunds(data);
+  }, []);
+
+  return (
+    <div className={`fund-price ${className}`}>
+      <div className="fp-header">📊 基金净值</div>
+      <div className="fp-list">
+        {funds.map((f) => {
+          const up = f.change >= 0;
+          return (
+            <div key={f.code} className="fp-item">
+              <div className="fp-left">
+                <span className="fp-code">{f.code}</span>
+                <span className="fp-name">{f.name}</span>
+              </div>
+              <div className="fp-right">
+                <span className="fp-nav">{f.nav.toFixed(4)}</span>
+                <span className="fp-change" style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}>
+                  {up ? "▲" : "▼"} {Math.abs(f.change).toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          );
+        })}
+        {funds.length === 0 && <div className="fp-empty">加载中...</div>}
+      </div>
+      <div className="fp-footer">模拟数据 · 每日更新</div>
+    </div>
+  );
+}

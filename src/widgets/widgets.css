@@ -40,119 +40,154 @@
   50% { opacity: 1; }
 }
 
-/* ── Flip Clock ────────────────────────────────────────── */
+/* ── Flip Clock ──────────────────────────────────────────
+ * 参考 macOS 翻页时钟：深色卡片 + 白色数字 + 清晰中间分隔线
+ * 上下两半独立渲染，翻页时上半向下翻落、下半从下方翻上
+ * 动画总时长 600ms（flipDown 300ms + flipUp 延迟 300ms + 300ms）
+ */
 
 .flip-clock {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 20px;
+  align-items: center;
+  gap: clamp(4px, 1cqmin, 10px);
+  padding: clamp(6px, 2cqmin, 16px);
 }
 
 .flip-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 /* ── Flip Card ── */
 .flip-card {
   position: relative;
-  width: 80px;
-  height: 100px;
+  width: clamp(36px, 16cqmin, 90px);
+  height: clamp(48px, 20cqmin, 120px);
+  perspective: 400px;
 }
 
-/* Shared digit text style */
-.flip-digit-text {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 2.6rem;
+/* Shared digit text style — macOS 风格：白色数字、无发光 */
+.flip-digit-text,
+.flip-number {
+  font-family: 'Orbitron', 'Helvetica Neue', sans-serif;
+  font-size: clamp(1.8rem, 8cqmin, 4.5rem);
   font-weight: 700;
-  color: var(--neon-cyan);
-  text-shadow:
-    0 0 8px rgba(0, 229, 255, 0.4),
-    0 0 16px rgba(0, 229, 255, 0.15);
+  color: #f5f5f5;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 100px;
+  height: clamp(48px, 20cqmin, 120px);
+  line-height: 1;
 }
 
-/* Top half — clip to upper half */
+/* Top half — 上半：深色背景，数字底部对齐中间线 */
 .flip-top {
   position: absolute;
   top: 0;
   left: 0;
-  width: 80px;
-  height: 50px;
+  width: 100%;
+  height: 50%;
   overflow: hidden;
-  background: linear-gradient(180deg, #121a30 0%, #0c1428 100%);
-  border: 1px solid rgba(0, 229, 255, 0.12);
+  background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+  border: 1px solid rgba(0, 0, 0, 0.5);
   border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: clamp(4px, 1cqmin, 8px) clamp(4px, 1cqmin, 8px) 0 0;
   z-index: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Bottom half — clip to lower half */
+.flip-top .flip-number {
+  /* .flip-top height 50%，.flip-number height = 卡片全高
+   * 默认从顶部开始，下半部分被 overflow:hidden 裁掉，显示数字上半 ✓ */
+  align-items: flex-start;
+}
+
+/* Bottom half — 下半：稍亮背景（模拟 macOS 下半卡片反光） */
 .flip-bottom {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 80px;
-  height: 50px;
+  width: 100%;
+  height: 50%;
   overflow: hidden;
-  background: linear-gradient(180deg, #0c1428 0%, #101830 100%);
-  border: 1px solid rgba(0, 229, 255, 0.12);
+  background: linear-gradient(180deg, #1a1a1a 0%, #242424 100%);
+  border: 1px solid rgba(0, 0, 0, 0.5);
   border-top: none;
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 clamp(4px, 1cqmin, 8px) clamp(4px, 1cqmin, 8px);
   z-index: 1;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Bottom half text — shift up so bottom portion is visible */
-.flip-bottom .flip-digit-text {
-  margin-top: -50px;
+.flip-bottom .flip-number {
+  /* 向上移半个卡片高度，让数字上半被裁掉，显示数字下半 ✓ */
+  align-items: flex-start;
+  transform: translateY(-50%);
 }
 
-/* Center dividing line */
+/* Center dividing line — 中间分隔线，macOS 风格的明显黑线 */
 .flip-line {
   position: absolute;
-  top: 50px;
+  top: 50%;
   left: 0;
   right: 0;
-  height: 1px;
-  background: rgba(0, 0, 0, 0.6);
+  height: 2px;
+  background: rgba(0, 0, 0, 0.85);
+  transform: translateY(-1px);
   z-index: 10;
   pointer-events: none;
 }
 
-/* ── Flip Animation ── */
+/* ── Flip Animation ──
+ * 上半：旧值顶部从 0° 翻到 -90°（向下翻落），300ms
+ * 下半：新值底部从 90° 翻到 0°（向上翻起），延迟 300ms 后开始，300ms 完成
+ * 总时长 600ms，与 JS setTimeout 一致
+ */
 .flip-anim-top {
   z-index: 5 !important;
   transform-origin: bottom center;
-  animation: flipDown 0.3s ease-in forwards;
+  animation: flipDown 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+  backface-visibility: hidden;
 }
 
 .flip-anim-bottom {
   z-index: 4 !important;
   transform-origin: top center;
-  animation: flipUp 0.3s 0.15s ease-out forwards;
+  animation: flipUp 0.3s 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+  backface-visibility: hidden;
   opacity: 0;
 }
 
 @keyframes flipDown {
-  0% { transform: perspective(200px) rotateX(0deg); }
-  100% { transform: perspective(200px) rotateX(-90deg); opacity: 0; }
+  0% {
+    transform: rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+  100% {
+    transform: rotateX(-90deg);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    opacity: 0.6;
+  }
 }
 
 @keyframes flipUp {
-  0% { transform: perspective(200px) rotateX(90deg); opacity: 0; }
-  100% { transform: perspective(200px) rotateX(0deg); opacity: 1; }
+  0% {
+    transform: rotateX(90deg);
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+  }
+  100% {
+    transform: rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    opacity: 1;
+  }
 }
 
 .flip-label {
   font-family: 'Orbitron', sans-serif;
-  font-size: 0.55rem;
+  font-size: clamp(0.5rem, 1.5cqmin, 0.6rem);
   text-transform: uppercase;
   color: var(--text-dim);
   letter-spacing: 2px;
@@ -160,12 +195,13 @@
 
 .flip-colon {
   font-family: 'Orbitron', sans-serif;
-  font-size: clamp(1.5rem, 3vw, 3rem);
+  font-size: clamp(1.2rem, 5cqmin, 2.5rem);
   font-weight: 700;
-  color: var(--neon-cyan);
-  opacity: 0.3;
-  margin-top: 10px;
+  color: #f5f5f5;
+  opacity: 0.85;
   animation: pulse 1s ease-in-out infinite;
+  align-self: center;
+  margin-bottom: clamp(6px, 2cqmin, 14px);
 }
 
 /* ── Date Display ──────────────────────────────────────── */
@@ -671,56 +707,6 @@
   font-size: 0.8rem;
   text-align: center;
   padding: 16px;
-}
-
-/* ── Enhanced Flip Animation ───────────────────────────── */
-
-.flip-anim-top {
-  z-index: 5 !important;
-  transform-origin: bottom center;
-  animation: flipDownEnhanced 0.4s ease-in forwards;
-  backface-visibility: hidden;
-}
-
-.flip-anim-bottom {
-  z-index: 4 !important;
-  transform-origin: top center;
-  animation: flipUpEnhanced 0.4s 0.2s ease-out forwards;
-  backface-visibility: hidden;
-  opacity: 0;
-}
-
-@keyframes flipDownEnhanced {
-  0% {
-    transform: perspective(300px) rotateX(0deg);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-  }
-  50% {
-    transform: perspective(300px) rotateX(-45deg);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-  }
-  100% {
-    transform: perspective(300px) rotateX(-90deg);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    opacity: 0;
-  }
-}
-
-@keyframes flipUpEnhanced {
-  0% {
-    transform: perspective(300px) rotateX(90deg);
-    box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
-    opacity: 0;
-  }
-  50% {
-    transform: perspective(300px) rotateX(45deg);
-    box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
-  }
-  100% {
-    transform: perspective(300px) rotateX(0deg);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-    opacity: 1;
-  }
 }
 
 /* ── Album Controls ────────────────────────────────────── */
@@ -1422,31 +1408,5 @@
 }
 
 /* ── Flip Clock Center Fix ───────────────────────────────── */
-
-.flip-top, .flip-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.flip-top .flip-number,
-.flip-bottom .flip-number {
-  display: block;
-  text-align: center;
-  width: 100%;
-}
-
-/* ── Flip Clock CLEAN (overrides all above) ──────────────── */
-
-.flip-clock { display: flex; align-items: center; justify-content: center; height: 100%; gap: 4px; padding: 8px; }
-.flip-unit { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.flip-card { position: relative; width: 48px; height: 64px; border-radius: 6px; overflow: hidden; background: #0a0f1a; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
-.flip-top { position: absolute; top: 0; left: 0; right: 0; height: 50%; background: linear-gradient(to bottom, #111827, #0d1321); overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; }
-.flip-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: linear-gradient(to bottom, #0d1321, #111827); overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.flip-number { font-family: 'Orbitron', sans-serif; font-size: 2.4rem; font-weight: 700; color: var(--neon-cyan); text-shadow: 0 0 12px rgba(0,229,255,0.6); line-height: 64px; display: block; text-align: center; width: 100%; }
-.flip-top .flip-number { transform: translateY(30%); }
-.flip-bottom .flip-number { transform: translateY(-30%); }
-.flip-line { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(0,0,0,0.8); z-index: 10; pointer-events: none; }
-.flip-colon { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: var(--neon-cyan); opacity: 0.6; margin: 0 1px; align-self: center; margin-bottom: 12px; }
-.flip-label { font-size: 0.5rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+/* 已迁移到 pages.css 统一管理，使用 height:200% + flex 居中方案 */
+/* 此处保留空占位，避免 widgets.css 其他部分引用断裂 */

@@ -71,14 +71,19 @@ pub fn mark_clean_shutdown() {
 }
 
 /// Mark shutdown as dirty (call on startup to detect unclean shutdown next time).
+///
+/// 注意：必须保留上次保存的 window_positions 和 active_scene_id，
+/// 仅翻转 `last_clean_shutdown` 标志，否则会丢失上次保存的恢复数据。
 pub fn mark_running() {
-    let state = RecoveryState {
+    let mut state = load_state().unwrap_or_else(|| RecoveryState {
         version: 1,
-        last_clean_shutdown: false,
+        last_clean_shutdown: true,
         active_scene_id: None,
         window_positions: Vec::new(),
         saved_at: chrono::Utc::now().to_rfc3339(),
-    };
+    });
+    state.last_clean_shutdown = false;
+    state.saved_at = chrono::Utc::now().to_rfc3339();
     let _ = save_state(&state);
 }
 

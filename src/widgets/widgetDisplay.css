@@ -21,11 +21,14 @@ html, body {
   background: var(--bg-card, #0c1428);
   overflow: hidden;
   position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--border-bright, rgba(0, 255, 170, 0.15));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
 }
 
 /* Drag bar */
 .widget-drag-bar {
-  height: 28px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,6 +38,7 @@ html, body {
   background: rgba(0, 0, 0, 0.2);
   opacity: 0;
   transition: opacity 0.2s;
+  border-radius: 12px 12px 0 0;
 }
 
 .widget-display-container:hover .widget-drag-bar {
@@ -64,8 +68,8 @@ html, body {
 }
 
 .widget-ctrl-btn {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
@@ -84,10 +88,16 @@ html, body {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
+.widget-ctrl-btn.active {
+  background: rgba(0, 255, 170, 0.2);
+  border-color: var(--neon-green, #00ffaa);
+  color: var(--neon-green, #00ffaa);
+}
+
 /* Size picker */
 .widget-size-picker {
   position: absolute;
-  top: 28px;
+  top: 30px;
   right: 0;
   display: flex;
   flex-direction: column;
@@ -121,7 +131,40 @@ html, body {
 /* Widget content */
 .widget-content {
   flex: 1;
-  padding: 16px 24px;
+  padding: 12px 16px;
   overflow: hidden;
   min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.widget-content > * {
+  flex: 0 1 auto;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* FitScaler — 通用缩放容器，组件自然尺寸大于容器时等比缩小 */
+.fit-scaler {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.fit-scaler-content {
+  transform-origin: center center;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useRef, useCallback, useEffect, useMemo, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Stage, Layer, Rect, Text, Group, Transformer } from "react-konva";
 import Konva from "konva";
 import { useEditorStore } from "./editorStore";
@@ -95,34 +95,37 @@ export function Canvas({ width, height }: CanvasProps) {
     [snapPosition, updateWidget, pushHistory],
   );
 
-  // Grid lines
-  const gridLines = [];
-  if (showGrid) {
-    for (let i = 0; i <= width / gridSize; i++) {
-      gridLines.push(
-        <Rect
-          key={`gv-${i}`}
-          x={i * gridSize}
-          y={0}
-          width={1}
-          height={height}
-          fill="rgba(255,255,255,0.03)"
-        />,
-      );
+  // Grid lines — useMemo 避免每次 selectedId/widgets/zoom 变化都重建数百个 Rect
+  const gridLines = useMemo(() => {
+    const lines: any[] = [];
+    if (showGrid) {
+      for (let i = 0; i <= width / gridSize; i++) {
+        lines.push(
+          <Rect
+            key={`gv-${i}`}
+            x={i * gridSize}
+            y={0}
+            width={1}
+            height={height}
+            fill="rgba(255,255,255,0.03)"
+          />,
+        );
+      }
+      for (let i = 0; i <= height / gridSize; i++) {
+        lines.push(
+          <Rect
+            key={`gh-${i}`}
+            x={0}
+            y={i * gridSize}
+            width={width}
+            height={1}
+            fill="rgba(255,255,255,0.03)"
+          />,
+        );
+      }
     }
-    for (let i = 0; i <= height / gridSize; i++) {
-      gridLines.push(
-        <Rect
-          key={`gh-${i}`}
-          x={0}
-          y={i * gridSize}
-          width={width}
-          height={1}
-          fill="rgba(255,255,255,0.03)"
-        />,
-      );
-    }
-  }
+    return lines;
+  }, [showGrid, width, height, gridSize]);
 
   return (
     <div

@@ -3,8 +3,9 @@
  * Professional gauge display with arc, glow, mini chart.
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface SystemMonitorProps {
   type: "cpu" | "memory";
@@ -30,32 +31,29 @@ export function SystemMonitor({
   const [percent, setPercent] = useState(0);
   const [display, setDisplay] = useState("0%");
   const [history, setHistory] = useState<number[]>(new Array(30).fill(0));
-  const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
-  useEffect(() => {
-    const fetch = async () => {
-      try {
-        if (type === "memory") {
-          const info = await invoke<MemoryInfo>("get_memory_info");
-          setPercent(info.usage);
-          setDisplay(`${info.used_display} / ${info.total_display}`);
-          setHistory(prev => [...prev.slice(-29), info.usage]);
-        } else {
-          const result = await invoke<any>("get_system_metrics");
-          const usage = result.cpu_usage || 0;
-          setPercent(Math.round(usage * 10) / 10);
-          setDisplay(`${(Math.round(usage * 10) / 10).toFixed(1)}%`);
-          setHistory(prev => [...prev.slice(-29), usage]);
-        }
-      } catch (e) {
-        console.error(`Failed to fetch ${type}:`, e);
+  // 通过 useScheduler 统一调度：窗口不可见时自动暂停，可见时恢复并立即刷新
+  // （PRD 21.13）。5s 间隔：后端已有 2s 缓存，无需高频拉取。
+  const fetch = useCallback(async () => {
+    try {
+      if (type === "memory") {
+        const info = await invoke<MemoryInfo>("get_memory_info");
+        setPercent(info.usage);
+        setDisplay(`${info.used_display} / ${info.total_display}`);
+        setHistory(prev => [...prev.slice(-29), info.usage]);
+      } else {
+        const result = await invoke<any>("get_system_metrics");
+        const usage = result.cpu_usage || 0;
+        setPercent(Math.round(usage * 10) / 10);
+        setDisplay(`${(Math.round(usage * 10) / 10).toFixed(1)}%`);
+        setHistory(prev => [...prev.slice(-29), usage]);
       }
-    };
-
-    fetch();
-    intervalRef.current = setInterval(fetch, 2000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    } catch (e) {
+      console.error(`Failed to fetch ${type}:`, e);
+    }
   }, [type]);
+
+  useScheduler(fetch, 5000, { immediate: true });
 
   const getColor = (p: number) => {
     if (p >= 90) return "var(--neon-red)";

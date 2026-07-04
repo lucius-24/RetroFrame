@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useEditorStore } from "./editorStore";
 import { Canvas } from "./Canvas";
 import { WidgetLibrary } from "./WidgetLibrary";
@@ -27,7 +27,12 @@ export function SceneEditor({ sceneId: _sceneId, onClose }: SceneEditorProps) {
     toggleSnap,
   } = useEditorStore();
 
-  // Keyboard shortcuts
+  // 用 useRef 持有最新 zoom，避免 handleKeyDown 依赖 zoom 导致
+  // 每次缩放都重建 keydown listener（listener 重建会短暂漏掉按键）
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+
+  // Keyboard shortcuts — 依赖数组只放稳定回调，zoom 通过 ref 读取
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
@@ -46,18 +51,18 @@ export function SceneEditor({ sceneId: _sceneId, onClose }: SceneEditorProps) {
       }
       if (ctrl && e.key === "=") {
         e.preventDefault();
-        setZoom(zoom + 0.1);
+        setZoom(zoomRef.current + 0.1);
       }
       if (ctrl && e.key === "-") {
         e.preventDefault();
-        setZoom(zoom - 0.1);
+        setZoom(zoomRef.current - 0.1);
       }
       if (ctrl && e.key === "0") {
         e.preventDefault();
         setZoom(1);
       }
     },
-    [undo, redo, saveScene, zoom, setZoom],
+    [undo, redo, saveScene, setZoom],
   );
 
   useEffect(() => {
@@ -66,12 +71,15 @@ export function SceneEditor({ sceneId: _sceneId, onClose }: SceneEditorProps) {
   }, [handleKeyDown]);
 
   // Auto-save every 30s if dirty
+  // 用 useRef 持有 isDirty，避免每次 dirty 状态变化都重建 interval
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
   useEffect(() => {
     const timer = setInterval(() => {
-      if (isDirty) saveScene();
+      if (isDirtyRef.current) saveScene();
     }, 30000);
     return () => clearInterval(timer);
-  }, [isDirty, saveScene]);
+  }, [saveScene]);
 
   return (
     <div className="scene-editor">

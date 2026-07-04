@@ -47,6 +47,7 @@ export function ImageAlbum({
   const [paused, setPaused] = useState(false);
   const [effect, setEffect] = useState(transition);
   const [showEffectPicker, setShowEffectPicker] = useState(false);
+  const [corruptCount, setCorruptCount] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const initialized = useRef(false);
 
@@ -100,7 +101,7 @@ export function ImageAlbum({
     try {
       const files = await invoke<string[]>("list_images_in_dir", { directory: dir });
       if (files.length === 0) {
-        setError("目录中没有找到图片");
+        setError("目录中没有找到图片或视频");
         setImages([]);
         return;
       }
@@ -111,8 +112,16 @@ export function ImageAlbum({
       setImages(urls);
       setError(null);
       setCurrentIndex(0);
-    } catch (err) {
-      setError(String(err));
+    } catch (err: any) {
+      // 区分错误类型，提供明确提示（PRD 20.2: "目录失效时有明确提示"）
+      const msg = String(err?.message || err);
+      if (msg.includes("Not a directory") || msg.includes("FileNotAccessible")) {
+        setError("目录失效或不可访问，请重新选择目录");
+      } else if (msg.includes("permission") || msg.includes("denied")) {
+        setError("目录无访问权限");
+      } else {
+        setError(`加载失败: ${msg}`);
+      }
       setImages([]);
     }
   }, []);
@@ -167,18 +176,44 @@ export function ImageAlbum({
 
   const currentImage = images[currentIndex];
   const fileName = currentImage.split("/").pop()?.split("?")[0] || "";
+  // 判断当前文件是否为视频（PRD 9.5, 20.2: 图片+视频混播）
+  const videoExt = ["mp4", "webm", "mov", "mkv", "avi", "m4v"];
+  const ext = fileName.split(".").pop()?.toLowerCase() || "";
+  const isVideo = videoExt.includes(ext);
+
+  // 损坏文件处理：onError 时跳过当前文件并累计损坏计数（PRD 20.2: "文件损坏不会导致应用崩溃"）
+  const handleMediaError = useCallback(() => {
+    setCorruptCount((c) => c + 1);
+    // 若剩余可播放文件充足，自动跳到下一个；否则停止
+    if (images.length - 1 > 0) {
+      setCurrentIndex((prev) => prev % (images.length - 1));
+    }
+  }, [images.length]);
 
   return (
     <div className={`image-album ${className}`} data-effect={effect}>
       {/* Image with effect */}
       <div className={`album-image-wrapper album-effect-${effect}`}>
-        <img
-          key={`cur-${currentIndex}`}
-          src={currentImage}
-          alt={fileName}
-          className="album-image"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-        />
+        {isVideo ? (
+          <video
+            key={`cur-${currentIndex}`}
+            src={currentImage}
+            className="album-image"
+            autoPlay
+            loop
+            muted
+            playsInline
+            onError={handleMediaError}
+          />
+        ) : (
+          <img
+            key={`cur-${currentIndex}`}
+            src={currentImage}
+            alt={fileName}
+            className="album-image"
+            onError={handleMediaError}
+          />
+        )}
         {/* VHS overlay */}
         {effect === "vhs" && <div className="album-vhs-overlay" />}
         {/* CRT scanlines */}
@@ -214,8 +249,11 @@ export function ImageAlbum({
       {showInfo && (
         <div className="album-info">
           <span className="album-counter">{currentIndex + 1} / {images.length}</span>
-          <span className="album-filename">{fileName}</span>
-          <span className="album-mode">{paused ? "已暂停" : mode === "random" ? "随机" : "顺序"}</span>
+          <span className="album-filename">{fileName}{isVideo ? " 🎬" : ""}</span>
+          <span className="album-mode">
+            {paused ? "已暂停" : mode === "random" ? "随机" : "顺序"}
+            {corruptCount > 0 && ` · ⚠${corruptCount}损坏`}
+          </span>
         </div>
       )}
     </div>

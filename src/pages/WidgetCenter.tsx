@@ -14,7 +14,12 @@ import {
   WorldClock, LunarCalendar, Countdown, Anniversary, Pomodoro, Stopwatch,
   MusicSpectrum, PixelArtWidget,
   SystemMonitor, WeatherWidget, GithubWidget, NetworkSpeed, DiskSpace,
-  SystemUptime, SubscriptionTracker, HttpMonitor, StockWidget
+  SystemUptime, SubscriptionTracker, HttpMonitor, StockWidget,
+  // 新增组件
+  PhotoWall, ColorPalette, JsonFormatter, RegexTester, TimestampConverter,
+  Snake, GameOfLife, ParticleField, MonthCalendar, TodoList, HabitTracker,
+  WaterReminder, QuickNote, Calculator, QrCode, UnitConverter,
+  ExchangeRate, CryptoPrice, FundPrice, GoldPrice
 } from "../widgets";
 
 interface WidgetInfo {
@@ -44,12 +49,26 @@ const WIDGET_CATALOG: WidgetInfo[] = [
   { id: "album", type: "com.retroframe.album.image", name: "图片相册", icon: "📷", category: "相册媒体", canPreview: false },
   { id: "gif", type: "com.retroframe.album.gif", name: "GIF 播放", icon: "🎞", category: "相册媒体", canPreview: false },
   { id: "video", type: "com.retroframe.media.video", name: "视频播放", icon: "🎬", category: "相册媒体", canPreview: false },
+  { id: "photo-wall", type: "com.retroframe.album.photowall", name: "照片墙", icon: "🖼", category: "相册媒体", canPreview: true },
+  { id: "color-palette", type: "com.retroframe.media.palette", name: "调色板", icon: "🎨", category: "相册媒体", canPreview: true },
   // 天气生活 — can preview (loads own data)
   { id: "weather", type: "com.retroframe.weather", name: "天气", icon: "🌤", category: "天气生活", canPreview: true },
+  { id: "month-calendar", type: "com.retroframe.date.calendar.month", name: "月历", icon: "📅", category: "天气生活", canPreview: true },
+  { id: "todo-list", type: "com.retroframe.productivity.todo", name: "待办清单", icon: "✅", category: "天气生活", canPreview: true },
+  { id: "habit-tracker", type: "com.retroframe.productivity.habit", name: "习惯打卡", icon: "🔥", category: "天气生活", canPreview: true },
+  { id: "water-reminder", type: "com.retroframe.productivity.water", name: "喝水提醒", icon: "💧", category: "天气生活", canPreview: true },
   // 效率工具
   { id: "subscription", type: "com.retroframe.subscription", name: "订阅管理", icon: "💳", category: "效率工具", canPreview: true },
+  { id: "quick-note", type: "com.retroframe.productivity.note", name: "快速笔记", icon: "📝", category: "效率工具", canPreview: true },
+  { id: "calculator", type: "com.retroframe.productivity.calculator", name: "计算器", icon: "🧮", category: "效率工具", canPreview: true },
+  { id: "qr-code", type: "com.retroframe.dev.qrcode", name: "二维码", icon: "📱", category: "效率工具", canPreview: true },
+  { id: "unit-converter", type: "com.retroframe.dev.unit", name: "单位转换", icon: "📏", category: "效率工具", canPreview: true },
   // 金融行情
   { id: "stock", type: "com.retroframe.stock", name: "股票行情", icon: "📈", category: "金融行情", canPreview: true },
+  { id: "exchange-rate", type: "com.retroframe.finance.exchange", name: "汇率", icon: "💱", category: "金融行情", canPreview: true },
+  { id: "crypto-price", type: "com.retroframe.finance.crypto", name: "加密货币", icon: "₿", category: "金融行情", canPreview: true },
+  { id: "fund-price", type: "com.retroframe.finance.fund", name: "基金净值", icon: "🏦", category: "金融行情", canPreview: true },
+  { id: "gold-price", type: "com.retroframe.finance.gold", name: "贵金属", icon: "🪙", category: "金融行情", canPreview: true },
   // 系统监控 — all can preview
   { id: "cpu", type: "com.retroframe.system.cpu", name: "CPU", icon: "⚡", category: "系统监控", canPreview: true },
   { id: "memory", type: "com.retroframe.system.memory", name: "内存", icon: "💾", category: "系统监控", canPreview: true },
@@ -60,9 +79,15 @@ const WIDGET_CATALOG: WidgetInfo[] = [
   { id: "github", type: "com.retroframe.github", name: "GitHub", icon: "🐙", category: "开发者工具", canPreview: true },
   { id: "http-monitor", type: "com.retroframe.http_monitor", name: "服务监测", icon: "🔍", category: "开发者工具", canPreview: true },
   { id: "rss", type: "com.retroframe.rss", name: "RSS", icon: "📰", category: "开发者工具", canPreview: false },
+  { id: "json-formatter", type: "com.retroframe.dev.json", name: "JSON 格式化", icon: "{}", category: "开发者工具", canPreview: true },
+  { id: "regex-tester", type: "com.retroframe.dev.regex", name: "正则测试", icon: "🔍", category: "开发者工具", canPreview: true },
+  { id: "timestamp-converter", type: "com.retroframe.dev.timestamp", name: "时间戳转换", icon: "🕐", category: "开发者工具", canPreview: true },
   // 娱乐与像素
   { id: "pixel-art", type: "com.retroframe.pixel", name: "像素动画", icon: "🎨", category: "娱乐与像素", canPreview: true },
   { id: "music-spectrum", type: "com.retroframe.music.spectrum", name: "音乐频谱", icon: "🎵", category: "娱乐与像素", canPreview: true },
+  { id: "snake", type: "com.retroframe.game.snake", name: "贪吃蛇", icon: "🐍", category: "娱乐与像素", canPreview: true },
+  { id: "game-of-life", type: "com.retroframe.game.life", name: "生命游戏", icon: "🧬", category: "娱乐与像素", canPreview: true },
+  { id: "particle-field", type: "com.retroframe.game.particle", name: "粒子动画", icon: "✨", category: "娱乐与像素", canPreview: true },
 ];
 
 const CATEGORIES = [...new Set(WIDGET_CATALOG.map(w => w.category))];
@@ -94,6 +119,27 @@ function renderWidget(type: string) {
     "com.retroframe.http_monitor": <HttpMonitor />,
     "com.retroframe.pixel": <PixelArtWidget />,
     "com.retroframe.music.spectrum": <MusicSpectrum />,
+    // 新增组件
+    "com.retroframe.album.photowall": <PhotoWall />,
+    "com.retroframe.media.palette": <ColorPalette />,
+    "com.retroframe.dev.json": <JsonFormatter />,
+    "com.retroframe.dev.regex": <RegexTester />,
+    "com.retroframe.dev.timestamp": <TimestampConverter />,
+    "com.retroframe.game.snake": <Snake />,
+    "com.retroframe.game.life": <GameOfLife />,
+    "com.retroframe.game.particle": <ParticleField />,
+    "com.retroframe.date.calendar.month": <MonthCalendar />,
+    "com.retroframe.productivity.todo": <TodoList />,
+    "com.retroframe.productivity.habit": <HabitTracker />,
+    "com.retroframe.productivity.water": <WaterReminder />,
+    "com.retroframe.productivity.note": <QuickNote />,
+    "com.retroframe.productivity.calculator": <Calculator />,
+    "com.retroframe.dev.qrcode": <QrCode />,
+    "com.retroframe.dev.unit": <UnitConverter />,
+    "com.retroframe.finance.exchange": <ExchangeRate />,
+    "com.retroframe.finance.crypto": <CryptoPrice />,
+    "com.retroframe.finance.fund": <FundPrice />,
+    "com.retroframe.finance.gold": <GoldPrice />,
   };
   return map[type] || null;
 }
@@ -144,17 +190,26 @@ export function WidgetCenter({ onSelect, onClose }: WidgetCenterProps) {
       {viewMode === "grid" ? (
         <div className="wc-grid">
           {filtered.map(w => (
-            <div key={w.id} className="wc-item" onClick={() => onSelect(w)}>
-              <span className="wc-item-icon">{w.icon}</span>
-              <span className="wc-item-name">{w.name}</span>
-              <span className="wc-item-cat">{w.category}</span>
+            <div key={w.id} className="wc-item">
+              <div className="wc-item-body">
+                <span className="wc-item-icon">{w.icon}</span>
+                <span className="wc-item-name">{w.name}</span>
+                <span className="wc-item-cat">{w.category}</span>
+              </div>
+              <button
+                className="wc-add-btn"
+                onClick={(e) => { e.stopPropagation(); onSelect(w); }}
+                title="添加到桌面"
+              >
+                ＋ 添加到桌面
+              </button>
             </div>
           ))}
         </div>
       ) : (
         <div className="wc-preview-grid">
           {filtered.map(w => (
-            <div key={w.id} className="wc-preview-card" onClick={() => onSelect(w)}>
+            <div key={w.id} className="wc-preview-card">
               <div className="wc-preview-header">
                 <span className="wc-preview-icon">{w.icon}</span>
                 <span className="wc-preview-name">{w.name}</span>
@@ -169,6 +224,15 @@ export function WidgetCenter({ onSelect, onClose }: WidgetCenterProps) {
                     <span>请在主界面或独立窗口中使用</span>
                   </div>
                 )}
+              </div>
+              <div className="wc-preview-footer">
+                <button
+                  className="wc-add-btn"
+                  onClick={(e) => { e.stopPropagation(); onSelect(w); }}
+                  title="添加到桌面"
+                >
+                  ＋ 添加到桌面
+                </button>
               </div>
             </div>
           ))}

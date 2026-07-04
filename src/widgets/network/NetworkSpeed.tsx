@@ -26,6 +26,7 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
   const [latency, setLatency] = useState("—");
 
   // Network speed via sysinfo
+  // 5s 轮询：网络速率不需要秒级精度，降低 IPC 频率减少 worker 占用（PRD 21.13）
   useEffect(() => {
     invoke<NetworkSpeedData>("get_network_speed").catch(() => {});
     const initTimer = setTimeout(() => {
@@ -33,7 +34,7 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
     }, 1000);
     const timer = setInterval(() => {
       invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {});
-    }, 3000);
+    }, 5000);
     return () => { clearTimeout(initTimer); clearInterval(timer); };
   }, []);
 

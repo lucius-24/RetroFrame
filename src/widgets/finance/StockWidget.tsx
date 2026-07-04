@@ -3,7 +3,7 @@
  * Real Yahoo Finance API with improved editing UI.
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface StockItem {
@@ -57,30 +57,46 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   }, []);
 
   // Fetch quotes
+  // 用 useRef 持有最新 watchlist，避免 watchlist 引用变化导致 interval 反复重建，
+  // 同时确保 fetchAll 总是用最新列表（PRD 21.13: 不重建定时器）。
+  const watchlistRef = useRef(watchlist);
+  watchlistRef.current = watchlist;
+
   useEffect(() => {
     if (watchlist.length === 0) return;
 
     const fetchAll = async () => {
+      const current = watchlistRef.current.slice(0, 5);
+      if (current.length === 0) return;
       setLoading(true);
+      // Promise.allSettled 并发请求所有股票，避免串行 5s × N 卡顿。
+      // 5 个股票串行最长 25s 无响应，并发后降到单次最长 5s。
+      const results = await Promise.allSettled(
+        current.map(item =>
+          invoke<any>("fetch_stock_quote", { symbol: item.symbol })
+            .then(data => ({ symbol: item.symbol, name: item.name, data }))
+        )
+      );
       const newQuotes: Record<string, StockItem> = {};
-
-      for (const item of watchlist.slice(0, 5)) {
-        try {
-          const data = await invoke<any>("fetch_stock_quote", { symbol: item.symbol });
-          newQuotes[item.symbol] = {
-            symbol: item.symbol,
-            name: item.name,
+      for (const r of results) {
+        if (r.status === "fulfilled") {
+          const { symbol, name, data } = r.value;
+          newQuotes[symbol] = {
+            symbol,
+            name,
             price: data.price || 0,
             change: data.change || 0,
             changePercent: data.change_percent || 0,
             currency: data.currency || "USD",
           };
-        } catch (e) {
-          console.error(`Failed to fetch ${item.symbol}:`, e);
+        } else {
+          // 失败的股票跳过，保留旧值（不在 newQuotes 中就不会覆盖）
         }
       }
-
-      setQuotes(newQuotes);
+      // 只合并成功的，保留之前已有的旧 quotes
+      if (Object.keys(newQuotes).length > 0) {
+        setQuotes(prev => ({ ...prev, ...newQuotes }));
+      }
       setLastUpdate(new Date().toLocaleTimeString("zh-CN", { hour12: false }));
       setLoading(false);
     };
@@ -88,7 +104,8 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
     fetchAll();
     const timer = setInterval(fetchAll, 60000);
     return () => clearInterval(timer);
-  }, [watchlist]);
+    // 依赖只看 length，避免每次状态更新都重建 interval
+  }, [watchlist.length]);
 
   const saveWatchlist = async (items: { symbol: string; name: string }[]) => {
     setWatchlist(items);
@@ -190,6 +207,11 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
       <div className="stock-list">
         {loading && items.length === 0 && (
           <div style={{ textAlign: "center", padding: 12, color: "var(--text-dim)", fontSize: "0.7rem" }}>加载中...</div>
+        )}
+        {!loading && items.length === 0 && (
+          <div style={{ textAlign: "center", padding: 12, color: "var(--text-dim)", fontSize: "0.7rem" }}>
+            暂无关注股票，点击右上角 + 添加
+          </div>
         )}
         {items.map(item => {
           const isUp = item.change >= 0;

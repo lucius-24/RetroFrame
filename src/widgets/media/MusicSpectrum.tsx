@@ -11,10 +11,10 @@ interface MusicSpectrumProps {
 
 type VisualMode = "bars" | "wave" | "circular";
 
-const MODES: { id: VisualMode; label: string }[] = [
-  { id: "bars", label: "频谱条" },
-  { id: "wave", label: "波形" },
-  { id: "circular", label: "圆形" },
+const MODES: { id: VisualMode; label: string; icon: string }[] = [
+  { id: "bars", label: "频谱条", icon: "▮" },
+  { id: "wave", label: "波形", icon: "〜" },
+  { id: "circular", label: "圆形", icon: "◯" },
 ];
 
 export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
@@ -108,24 +108,17 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
 
   return (
     <div className={`music-spectrum ${className}`}>
-      <div className="ms-header">
-        <span className="ms-title">🎵 音乐频谱</span>
-        <div className="ms-controls">
-          <button className="ms-mode-btn" onClick={() => setIsActive(!isActive)}>
+      <div className="ms-canvas-wrapper">
+        <canvas ref={canvasRef} className="ms-canvas" />
+        <div className="ms-controls-overlay">
+          <button className="ms-mode-btn" onClick={() => setIsActive(!isActive)} title={isActive ? "暂停" : "播放"}>
             {isActive ? "⏸" : "▶"}
           </button>
           {MODES.map(m => (
             <button key={m.id} className={`ms-mode-btn ${mode === m.id ? "active" : ""}`}
-              onClick={() => setMode(m.id)}>{m.label}</button>
+              onClick={() => setMode(m.id)} title={m.label}>{m.icon}</button>
           ))}
         </div>
-      </div>
-      <div className="ms-canvas-wrapper">
-        <canvas ref={canvasRef} className="ms-canvas" />
-      </div>
-      <div className="ms-status">
-        <span>{isActive ? "可视化中" : "已暂停"}</span>
-        <span>{MODES.find(m => m.id === mode)?.label}</span>
       </div>
     </div>
   );

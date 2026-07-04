@@ -114,6 +114,49 @@ pub fn insert(conn: &Connection, item: &MediaItem) -> AppResult<()> {
     Ok(())
 }
 
+/// 批量插入 media items（PRD 21.9: "Batch operations, no per-row commits"）。
+///
+/// 用单次事务 + prepared statement 循环 execute，比逐条 insert 快 10-100 倍，
+/// 且 DB Mutex 持有时间最短，避免阻塞其他 IPC 命令。
+pub fn insert_batch(conn: &Connection, items: &[MediaItem]) -> AppResult<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|e| AppError::DatabaseError(format!("Begin tx: {}", e)))?;
+    {
+        let mut stmt = tx
+            .prepare(
+                "INSERT OR IGNORE INTO media_items
+                 (id, album_id, file_path, media_type, file_hash, width, height,
+                  duration, captured_at, metadata, favorite, hidden)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            )
+            .map_err(|e| AppError::DatabaseError(format!("Prepare insert_batch: {}", e)))?;
+        for item in items {
+            stmt.execute(params![
+                item.id,
+                item.album_id,
+                item.file_path,
+                item.media_type,
+                item.file_hash,
+                item.width,
+                item.height,
+                item.duration,
+                item.captured_at,
+                item.metadata,
+                item.favorite as i32,
+                item.hidden as i32,
+            ])
+            .map_err(|e| AppError::DatabaseError(format!("Insert_batch execute: {}", e)))?;
+        }
+    }
+    tx.commit()
+        .map_err(|e| AppError::DatabaseError(format!("Commit insert_batch: {}", e)))?;
+    Ok(())
+}
+
 /// Toggle favorite status.
 pub fn toggle_favorite(conn: &Connection, id: &str) -> AppResult<bool> {
     let current = get_by_id(conn, id)?;

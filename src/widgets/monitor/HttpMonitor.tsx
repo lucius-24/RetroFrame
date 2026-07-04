@@ -4,7 +4,7 @@
  * Customizable endpoint monitoring with CRUD.
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface HttpEndpoint {
@@ -65,29 +65,43 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
   };
 
   // Check all endpoints
+  // 用 useRef 持有最新 endpoints，避免依赖数组变化导致 interval 反复重建，
+  // 同时确保 checkAll 总是用最新的 URL 列表（修复编辑 endpoint 不生效的 bug）。
+  const endpointsRef = useRef(endpoints);
+  endpointsRef.current = endpoints;
+
   useEffect(() => {
     if (endpoints.length === 0) return;
 
     const checkAll = async () => {
-      for (const ep of endpoints) {
-        try {
-          const result = await invoke<any>("check_http_status", { url: ep.url });
-          setEndpoints(prev => prev.map(e =>
-            e.id === ep.id
-              ? { ...e, status: result.status < 400 ? "up" as const : "down" as const, statusCode: result.status, responseTime: result.response_time_ms }
-              : e
-          ));
-        } catch {
-          setEndpoints(prev => prev.map(e =>
-            e.id === ep.id ? { ...e, status: "down" as const, statusCode: 0, responseTime: 0 } : e
-          ));
+      const current = endpointsRef.current;
+      // Promise.allSettled 并发请求所有 endpoint，避免串行 5s × N 的卡顿。
+      const results = await Promise.allSettled(
+        current.map(ep => invoke<any>("check_http_status", { url: ep.url }).then(r => ({ id: ep.id, result: r })))
+      );
+      // 单次 setEndpoints 减少 re-render 次数（N 次 → 1 次）
+      setEndpoints(prev => prev.map(e => {
+        const r = results.find((res): res is PromiseFulfilledResult<{ id: string; result: any }> =>
+          res.status === "fulfilled" && res.value.id === e.id
+        );
+        if (r) {
+          const { result } = r.value;
+          return {
+            ...e,
+            status: result.status < 400 ? "up" as const : "down" as const,
+            statusCode: result.status,
+            responseTime: result.response_time_ms,
+          };
         }
-      }
+        // rejected = 该 endpoint 请求失败，标记为 down
+        return { ...e, status: "down" as const, statusCode: 0, responseTime: 0 };
+      }));
     };
 
     checkAll();
     const timer = setInterval(checkAll, 60000);
     return () => clearInterval(timer);
+    // 依赖只看 length，避免每次状态更新都重建 interval
   }, [endpoints.length]);
 
   const addEndpoint = () => {
@@ -146,6 +160,11 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
 
       {/* Endpoint List */}
       <div className="http-list">
+        {endpoints.length === 0 && (
+          <div className="http-empty" style={{ textAlign: "center", padding: 16, color: "var(--text-dim)", fontSize: "0.7rem" }}>
+            暂无监测站点，点击右上角 + 添加
+          </div>
+        )}
         {endpoints.map(ep => {
           if (editing === ep.id) {
             return (

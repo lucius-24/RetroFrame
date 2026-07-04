@@ -24,11 +24,20 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
   const [lowPower, setLowPower] = useState(false);
   const [transparency, setTransparency] = useState(true);
   const [dbVersion, setDbVersion] = useState("—");
-  const [cacheSize, setCacheSize] = useState("~2 MB");
+  const [appVersion, setAppVersion] = useState("—");
   const [telemetry, setTelemetry] = useState(false);
   const [hourFormat, setHourFormat] = useState("24h");
   const [crashReport, setCrashReport] = useState(true);
   const [networkLog, setNetworkLog] = useState(false);
+  const [updateState, setUpdateState] = useState<{
+    checking: boolean;
+    available: boolean;
+    configured: boolean;
+    message: string;
+    version?: string;
+    body?: string;
+    installing: boolean;
+  }>({ checking: false, available: false, configured: true, message: "", installing: false });
 
   useEffect(() => {
     // Load settings from DB
@@ -45,6 +54,8 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
 
     // Check actual auto-start state from Windows registry
     invoke<boolean>("is_auto_start_enabled").then(setAutoStart).catch(() => {});
+    // 拉取应用版本
+    invoke<string>("get_app_version").then(setAppVersion).catch(() => {});
   }, []);
 
   const save = async (key: string, value: string) => {
@@ -62,8 +73,53 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
   };
 
   const clearCache = async () => {
-    setCacheSize("清理中...");
-    setTimeout(() => setCacheSize("~0 MB"), 1000);
+    // 当前未实现缓存层，此处仅提示用户
+    alert("当前版本未使用本地缓存，无需清理。");
+  };
+
+  const checkForUpdates = async () => {
+    setUpdateState(s => ({ ...s, checking: true, message: "" }));
+    try {
+      const result = await invoke<{
+        available: boolean;
+        configured: boolean;
+        message?: string;
+        version?: string;
+        current_version?: string;
+        body?: string;
+      }>("check_for_updates");
+      setUpdateState({
+        checking: false,
+        available: result.available,
+        configured: result.configured,
+        message: result.message || (result.available ? `发现新版本 v${result.version}` : "已是最新版本"),
+        version: result.version,
+        body: result.body,
+        installing: false,
+      });
+    } catch (e: any) {
+      setUpdateState({
+        checking: false,
+        available: false,
+        configured: true,
+        message: `检查失败: ${e?.message || String(e)}`,
+        installing: false,
+      });
+    }
+  };
+
+  const installUpdate = async () => {
+    setUpdateState(s => ({ ...s, installing: true, message: "正在下载并安装..." }));
+    try {
+      await invoke("install_update");
+      setUpdateState(s => ({ ...s, installing: false, message: "安装完成，应用即将重启" }));
+    } catch (e: any) {
+      setUpdateState(s => ({
+        ...s,
+        installing: false,
+        message: `安装失败: ${e?.message || String(e)}`,
+      }));
+    }
   };
 
   return (
@@ -114,7 +170,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
           <SettingsToggle label="低功耗模式" value={lowPower}
             desc="降低刷新频率，减少动画，节省电量"
             onChange={v => { setLowPower(v); save("low_power", String(v)); }} />
-          <SettingsInfo label="默认显示器" value="主显示器" />
+          <SettingsInfo label="默认显示器" value="主显示器（暂不支持切换）" />
           <SettingsInfo label="DPI 缩放" value="跟随系统" />
         </div>
 
@@ -122,13 +178,13 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
         <div className="settings-section">
           <div className="settings-title">数据</div>
           <SettingsInfo label="数据库版本" value={`v${dbVersion}`} />
-          <SettingsInfo label="缓存大小" value={cacheSize} />
+          <SettingsInfo label="缓存" value="未使用本地缓存" />
           <div className="settings-row">
             <span>清理缓存</span>
             <button className="settings-action-btn" onClick={clearCache}>清理</button>
           </div>
-          <SettingsInfo label="缓存目录" value="%APPDATA%\RetroFrame" />
-          <SettingsInfo label="配置备份" value="自动（每次修改前）" />
+          <SettingsInfo label="数据目录" value="%APPDATA%\RetroFrame" />
+          <SettingsInfo label="配置备份" value="未启用（请使用导出功能手动备份）" />
           <div className="settings-row">
             <span>配置导出</span>
             <button className="settings-action-btn" onClick={async () => {
@@ -169,7 +225,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
           <SettingsToggle label="网络请求日志" value={networkLog}
             desc="记录所有 HTTP 请求（调试用）"
             onChange={v => { setNetworkLog(v); save("network_log", String(v)); }} />
-          <SettingsInfo label="API Key 存储" value="Windows Credential Manager" />
+          <SettingsInfo label="API Key 存储" value="未实现（数据源暂不使用密钥）" />
           <SettingsInfo label="本地数据加密" value="未启用" />
         </div>
 
@@ -187,11 +243,47 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
         <div className="settings-section">
           <div className="settings-title">关于</div>
           <SettingsInfo label="应用" value="RetroFrame" />
-          <SettingsInfo label="版本" value="0.1.0" />
+          <SettingsInfo label="版本" value={appVersion} />
           <SettingsInfo label="平台" value="Windows 10/11 x64" />
           <SettingsInfo label="框架" value="Tauri 2 + React 19 + Rust" />
           <SettingsInfo label="数据库" value="SQLite (rusqlite)" />
           <SettingsInfo label="许可证" value="MIT" />
+          <div className="settings-row">
+            <span>检查更新</span>
+            <button
+              className="settings-action-btn"
+              onClick={checkForUpdates}
+              disabled={updateState.checking || updateState.installing}
+            >
+              {updateState.checking ? "检查中..." : "检查"}
+            </button>
+          </div>
+          {updateState.message && (
+            <div className="settings-row">
+              <span />
+              <span className="settings-value">{updateState.message}</span>
+            </div>
+          )}
+          {updateState.available && updateState.version && (
+            <div className="settings-row">
+              <span>新版本 v{updateState.version}</span>
+              <button
+                className="settings-action-btn"
+                onClick={installUpdate}
+                disabled={updateState.installing}
+              >
+                {updateState.installing ? "安装中..." : "立即安装"}
+              </button>
+            </div>
+          )}
+          {updateState.available && updateState.body && (
+            <div className="settings-row">
+              <span />
+              <span className="settings-value" style={{ maxWidth: "360px", whiteSpace: "pre-wrap" }}>
+                {updateState.body.slice(0, 200)}
+              </span>
+            </div>
+          )}
         </div>
       </main>
     </div>

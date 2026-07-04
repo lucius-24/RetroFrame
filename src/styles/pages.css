@@ -135,7 +135,7 @@
   padding: 8px 0;
   font-size: 0.8rem;
   color: var(--text-primary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-row:last-child {
@@ -161,7 +161,7 @@
 }
 
 .settings-action-btn:hover {
-  background: rgba(255, 136, 68, 0.1);
+  background: color-mix(in srgb, var(--neon-orange) 15%, transparent);
 }
 
 .settings-value {
@@ -174,8 +174,8 @@
 .toggle-btn {
   width: 40px;
   height: 22px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border-bright);
   border-radius: 11px;
   cursor: pointer;
   position: relative;
@@ -184,7 +184,7 @@
 }
 
 .toggle-btn.on {
-  background: rgba(0, 255, 170, 0.2);
+  background: color-mix(in srgb, var(--neon-green) 25%, transparent);
   border-color: var(--neon-green);
 }
 
@@ -202,12 +202,12 @@
 .toggle-btn.on .toggle-thumb {
   left: 20px;
   background: var(--neon-green);
-  box-shadow: 0 0 6px rgba(0, 255, 170, 0.4);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--neon-green) 50%, transparent);
 }
 
 /* ── Select Dropdown ── */
 .settings-select {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-secondary);
@@ -355,6 +355,43 @@
   max-width: 320px;
 }
 
+.notification-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-panel, #0a1020);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.65rem;
+}
+
+.notification-dnd-btn,
+.notification-clear-all {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.notification-dnd-btn:hover,
+.notification-clear-all:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.notification-dnd-btn.active {
+  border-color: var(--neon-yellow);
+  color: var(--neon-yellow);
+  background: rgba(255, 200, 0, 0.1);
+}
+
 .notification-toast {
   background: var(--bg-panel, #0a1020);
   border: 1px solid var(--border);
@@ -399,6 +436,37 @@
   font-size: 0.65rem;
   color: var(--text-secondary);
   line-height: 1.4;
+}
+
+.notification-count {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--neon-pink);
+  background: rgba(255, 80, 120, 0.15);
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin-right: 4px;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.notification-action-btn {
+  background: rgba(0, 255, 200, 0.1);
+  border: 1px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.notification-action-btn:hover {
+  background: rgba(0, 255, 200, 0.2);
 }
 
 /* ── Widget Center ──────────────────────────────────────── */
@@ -1217,3 +1285,1941 @@ select option:checked {
   background-color: #1a2744;
   color: #00e5ff;
 }
+
+/* ═══════════════════════════════════════════════════════
+   Widget Center — Add-to-Desktop Button + Layout Fixes
+   ═══════════════════════════════════════════════════════ */
+
+/* Grid mode card */
+.wc-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.wc-item-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  flex: 1;
+}
+
+.wc-add-btn {
+  width: 100%;
+  background: rgba(0, 255, 170, 0.08);
+  border: none;
+  border-top: 1px solid var(--border);
+  color: var(--neon-green);
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+
+.wc-add-btn:hover {
+  background: rgba(0, 255, 170, 0.2);
+  color: #fff;
+}
+
+/* Preview mode card */
+.wc-preview-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.wc-preview-content {
+  height: 200px;
+  flex-shrink: 0;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.wc-preview-footer {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.wc-preview-footer .wc-add-btn {
+  width: 100%;
+  border-top: none;
+  border: 1px solid var(--neon-green);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Widget Layout Consolidated Fixes
+   (loaded last — overrides all conflicting definitions)
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Flip Clock — macOS 风格，大尺寸响应式，使用经典定位方案 ── */
+/* 定位原理（已验证的经典方案）：
+   - flip-top / flip-bottom: 各占卡片上/下半，overflow:hidden 裁切
+   - flip-number: 正常流子元素，width:100%, height:200% (=卡片全高H)
+   - flip-top 中 flip-number 从顶部开始，居中数字 → 上半可见 ✓
+   - flip-bottom 中 flip-number translateY(-50%) 上移半高 → 覆盖全卡，下半可见 ✓ */
+.flip-clock {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(2px, 0.5cqw, 8px) !important;
+  padding: clamp(4px, 1cqw, 14px) !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.flip-unit {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: clamp(2px, 0.8cqw, 8px) !important;
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+}
+
+.flip-card {
+  position: relative !important;
+  width: clamp(28px, 14cqw, 120px) !important;
+  height: auto !important;
+  aspect-ratio: 3 / 4 !important;
+  border-radius: clamp(4px, 0.9cqw, 10px) !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 50%, #242424 100%) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+  perspective: 400px !important;
+}
+
+.flip-top,
+.flip-bottom {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 50% !important;
+  overflow: hidden !important;
+  backface-visibility: hidden !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.flip-top {
+  top: 0 !important;
+  bottom: auto !important;
+  background: linear-gradient(180deg, #2e2e2e 0%, #1c1c1c 100%) !important;
+  border-radius: clamp(4px, 0.9cqw, 10px) clamp(4px, 0.9cqw, 10px) 0 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  z-index: 2 !important;
+}
+
+.flip-bottom {
+  bottom: 0 !important;
+  top: auto !important;
+  background: linear-gradient(180deg, #1a1a1a 0%, #252525 100%) !important;
+  border-radius: 0 0 clamp(4px, 0.9cqw, 10px) clamp(4px, 0.9cqw, 10px) !important;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06) !important;
+  z-index: 2 !important;
+}
+
+.flip-number {
+  width: 100% !important;
+  height: 200% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: 'Orbitron', 'Helvetica Neue', sans-serif !important;
+  font-size: clamp(1rem, 8.5cqw, 4.5rem) !important;
+  font-weight: 700 !important;
+  color: #f5f5f5 !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  position: static !important;
+  transform: none !important;
+  -webkit-text-stroke: 0 !important;
+  letter-spacing: 0 !important;
+}
+
+.flip-top .flip-number {
+  transform: none !important;
+}
+
+.flip-bottom .flip-number {
+  transform: translateY(-50%) !important;
+}
+
+.flip-line {
+  position: absolute !important;
+  top: 50% !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 2px !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  transform: translateY(-1px) !important;
+  z-index: 10 !important;
+  pointer-events: none !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+.flip-anim-top {
+  z-index: 20 !important;
+  transform-origin: bottom center !important;
+  animation: flipDownFinal 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards !important;
+  backface-visibility: hidden !important;
+}
+
+.flip-anim-bottom {
+  z-index: 19 !important;
+  transform-origin: top center !important;
+  opacity: 0;
+  animation: flipUpFinal 0.3s 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards !important;
+  backface-visibility: hidden !important;
+}
+
+@keyframes flipDownFinal {
+  0% {
+    transform: rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(-90deg);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    opacity: 0.6;
+  }
+}
+
+@keyframes flipUpFinal {
+  0% {
+    transform: rotateX(90deg);
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+  }
+  100% {
+    transform: rotateX(0deg);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.flip-colon {
+  font-family: 'Orbitron', sans-serif !important;
+  font-size: clamp(0.9rem, 5cqw, 4.5rem) !important;
+  font-weight: 700 !important;
+  color: #f5f5f5 !important;
+  opacity: 0.5 !important;
+  margin: 0 clamp(1px, 0.3cqw, 5px) !important;
+  align-self: center !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+  animation: none !important;
+  text-shadow: none !important;
+  margin-bottom: clamp(3px, 1.2cqw, 14px) !important;
+}
+
+.flip-label {
+  font-family: 'Orbitron', sans-serif !important;
+  font-size: clamp(0.4rem, 1.4cqw, 0.85rem) !important;
+  color: var(--text-dim) !important;
+  letter-spacing: 1px !important;
+  text-transform: uppercase !important;
+  text-shadow: none !important;
+  line-height: 1 !important;
+}
+
+/* ── Stopwatch — vertically centered ── */
+.stopwatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 12px;
+  padding: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sw-display {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+  letter-spacing: 2px;
+}
+
+.sw-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.sw-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.sw-btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+.sw-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.sw-laps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 80px;
+  overflow-y: auto;
+  width: 100%;
+}
+
+.sw-lap {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  padding: 2px 4px;
+}
+
+.sw-lap-num { width: 30px; }
+.sw-lap-time { color: var(--text-secondary); }
+
+/* ── Music Spectrum — canvas fills entire widget, controls overlay on hover ── */
+.music-spectrum {
+  display: block;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  position: relative;
+}
+
+.ms-canvas-wrapper {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #000;
+  position: relative;
+}
+
+.ms-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ms-controls-overlay {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 10;
+}
+
+.music-spectrum:hover .ms-controls-overlay {
+  opacity: 1;
+}
+
+.ms-mode-btn {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 2px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  transition: all 0.15s;
+  backdrop-filter: blur(4px);
+}
+
+.ms-mode-btn:hover,
+.ms-mode-btn.active {
+  border-color: var(--neon-purple);
+  color: var(--neon-purple);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+/* ── Digital Clock — centered ── */
+.digital-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  padding: 8px 12px;
+  font-family: 'Orbitron', monospace;
+}
+
+/* ── Analog Clock — centered ── */
+.analog-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+}
+
+.analog-svg {
+  width: 140px;
+  height: 140px;
+  max-width: 90%;
+  max-height: 90%;
+}
+
+/* ── Nixie Clock — centered ── */
+.nixie-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+}
+
+/* ── CRT Clock — centered ── */
+.crt-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 6px;
+  font-family: 'VT323', 'Courier New', monospace;
+}
+
+/* ── Lunar Calendar — centered ── */
+.lunar-calendar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Date Display — centered ── */
+.date-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 8px;
+}
+
+/* ── World Clock — centered, fills container ── */
+.world-clock {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Countdown — centered ── */
+.countdown-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 12px;
+}
+
+/* ── Pomodoro — centered ── */
+.pomodoro-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 10px;
+}
+
+.pomodoro-ring {
+  width: 130px;
+  height: 130px;
+  max-width: 80%;
+  max-height: 60%;
+}
+
+/* ── Pixel Art — fills container ── */
+.pixel-art-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  gap: 8px;
+}
+
+.pa-canvas-container {
+  flex: 1;
+  min-height: 60px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+
+.pa-canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ── System Monitor — fills container ── */
+.system-monitor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  justify-content: center;
+}
+
+/* ── Gauge Monitor — centered ── */
+.gauge-monitor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Weather Widget — fills container ── */
+.weather-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  padding: 12px;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── GitHub Widget — fills container ── */
+.github-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Stock Widget — fills container ── */
+.stock-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  padding: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Network Speed — fills container ── */
+.network-speed {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Disk Space — fills container ── */
+.disk-space {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── System Uptime — centered ── */
+.system-uptime {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Subscription Tracker — fills container ── */
+.sub-tracker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── HTTP Monitor — fills container ── */
+.http-monitor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Anniversary Widget — fills container ── */
+.anniversary-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── RSS Widget — fills container ── */
+.rss-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── Widget Display (standalone desktop card) ── */
+.widget-display-container {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card, #0c1428);
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid var(--border-bright, rgba(0, 255, 170, 0.15));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+.widget-content {
+  flex: 1;
+  padding: 12px 16px;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.widget-content > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Responsive Widgets — Container Queries
+   组件内容随卡片尺寸自适应：大卡片放大、小卡片缩小、
+   永不溢出、永不截断、始终居中。
+   使用 cqmin (容器短边的 1%) 作为基准单位，配合 clamp()
+   限定上下限，保证可读性与美观。
+   ═══════════════════════════════════════════════════════ */
+
+/* 容器声明：让 .fit-scaler (桌面卡片) 与 .scene-widget (主页网格) 成为查询容器 */
+.fit-scaler,
+.scene-widget {
+  container-type: size;
+  container-name: widget;
+}
+
+/* ── Flip Clock 响应式已合并到上方 Widget Layout Consolidated Fixes 区域 ── */
+
+/* ── Digital Clock 响应式 ── */
+.digital-clock .dc-time,
+.digital-clock .dc-time-main {
+  font-size: clamp(1.2rem, 9cqmin, 3.5rem) !important;
+}
+.digital-clock .dc-date,
+.digital-clock .dc-secondary {
+  font-size: clamp(0.55rem, 2.5cqmin, 0.95rem) !important;
+}
+
+/* ── Nixie Clock 响应式 ── */
+.nixie-clock {
+  font-size: clamp(1.2rem, 9cqmin, 3.5rem);
+}
+.nixie-clock .nixie-digit {
+  font-size: clamp(1.4rem, 10cqmin, 4rem) !important;
+}
+
+/* ── CRT Clock 响应式 ── */
+.crt-clock {
+  font-size: clamp(1.1rem, 8cqmin, 3rem);
+  gap: clamp(2px, 1cqmin, 6px);
+}
+
+/* ── Analog Clock 响应式 (SVG 自适应，仅约束尺寸) ── */
+.analog-clock svg,
+.analog-clock {
+  width: 100%;
+  height: 100%;
+  max-width: min(100%, 100cqmin);
+  max-height: min(100%, 100cqmin);
+}
+
+/* ── Date Display 响应式 ── */
+.date-display {
+  font-size: clamp(0.7rem, 3.5cqmin, 1.3rem);
+}
+.date-display .date-day {
+  font-size: clamp(1.4rem, 11cqmin, 4rem) !important;
+}
+.date-display .date-weekday {
+  font-size: clamp(0.6rem, 2.5cqmin, 1rem) !important;
+}
+
+/* ── Lunar Calendar 响应式 ── */
+.lunar-calendar {
+  gap: clamp(3px, 1.5cqmin, 8px);
+}
+.lunar-calendar .lunar-day {
+  font-size: clamp(1.2rem, 9cqmin, 3rem) !important;
+}
+.lunar-calendar .lunar-month,
+.lunar-calendar .lunar-ganzhi {
+  font-size: clamp(0.55rem, 2.5cqmin, 0.9rem) !important;
+}
+
+/* ── World Clock 响应式 ── */
+.world-clock {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.95rem);
+  gap: clamp(3px, 1.5cqmin, 8px);
+}
+.world-clock .wc-time {
+  font-size: clamp(0.9rem, 6cqmin, 2rem) !important;
+}
+
+/* ── Stopwatch 响应式 ── */
+.stopwatch {
+  gap: clamp(4px, 2cqmin, 12px);
+  padding: clamp(4px, 2cqmin, 10px);
+}
+.sw-display {
+  font-size: clamp(1.1rem, 8cqmin, 2.6rem);
+}
+.sw-btn {
+  width: clamp(24px, 10cqmin, 40px);
+  height: clamp(24px, 10cqmin, 40px);
+  font-size: clamp(10px, 4cqmin, 16px);
+}
+.sw-lap {
+  font-size: clamp(0.55rem, 2.2cqmin, 0.75rem);
+}
+
+/* ── Countdown 响应式 ── */
+.countdown-widget {
+  gap: clamp(4px, 2cqmin, 10px);
+}
+.countdown-widget .countdown-label {
+  font-size: clamp(0.6rem, 2.5cqmin, 1rem) !important;
+}
+.countdown-widget .countdown-num {
+  font-size: clamp(1.1rem, 8cqmin, 2.8rem) !important;
+}
+.countdown-widget .countdown-unit-label {
+  font-size: clamp(0.5rem, 1.8cqmin, 0.7rem) !important;
+}
+
+/* ── Pomodoro 响应式 (SVG 自适应) ── */
+.pomodoro-widget {
+  gap: clamp(4px, 2cqmin, 10px);
+}
+.pomodoro-ring {
+  width: min(130px, 60cqmin);
+  height: min(130px, 60cqmin);
+  max-width: min(80%, 60cqmin);
+  max-height: min(60%, 60cqmin);
+}
+.pomodoro-time {
+  font-size: clamp(0.8rem, 5cqmin, 1.4rem) !important;
+}
+.pomodoro-state {
+  font-size: clamp(0.4rem, 1.8cqmin, 0.65rem) !important;
+}
+.pomodoro-btn {
+  width: clamp(22px, 8cqmin, 36px) !important;
+  height: clamp(22px, 8cqmin, 36px) !important;
+  font-size: clamp(10px, 4cqmin, 16px) !important;
+}
+
+/* ── Music Spectrum 响应式 ── */
+.music-spectrum {
+  padding: 0;
+}
+.ms-mode-btn {
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  padding: clamp(1px, 0.8cqmin, 3px) clamp(3px, 2cqmin, 6px);
+}
+
+/* ── Pixel Art 响应式 ── */
+.pixel-art-widget {
+  gap: clamp(4px, 2cqmin, 8px);
+}
+.pa-canvas-container {
+  min-height: clamp(40px, 30cqmin, 200px);
+}
+
+/* ── System Monitor 响应式 ── */
+.system-monitor {
+  gap: clamp(4px, 2cqmin, 10px);
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+}
+
+/* ── Weather 响应式 ── */
+.weather-widget {
+  padding: clamp(6px, 3cqmin, 14px);
+  gap: clamp(4px, 2cqmin, 10px);
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+}
+.weather-widget .weather-temp {
+  font-size: clamp(1.4rem, 11cqmin, 3.5rem) !important;
+}
+.weather-widget .weather-city {
+  font-size: clamp(0.7rem, 3cqmin, 1.1rem) !important;
+}
+
+/* ── Stock 响应式 ── */
+.stock-widget {
+  padding: clamp(4px, 2cqmin, 10px);
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+}
+.stock-widget .stock-price {
+  font-size: clamp(1.1rem, 8cqmin, 2.4rem) !important;
+}
+
+/* ── GitHub 响应式 ── */
+.github-widget {
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(4px, 2cqmin, 12px);
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+}
+
+/* ── Network / Disk / Uptime / Subscription / HTTP / Anniversary / RSS 响应式 ── */
+.network-speed,
+.disk-space,
+.system-uptime,
+.sub-tracker,
+.http-monitor,
+.anniversary-widget,
+.rss-widget {
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+  gap: clamp(4px, 2cqmin, 10px);
+  padding: clamp(4px, 2cqmin, 10px);
+}
+
+/* ── 通用：组件根容器不溢出 ── */
+.fit-scaler-content > *,
+.scene-widget > * {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* ── 桌面卡片拖动条：始终可见，便于抓取 ── */
+.widget-drag-bar {
+  opacity: 0.55 !important;
+  gap: 6px !important;
+}
+.widget-display-container:hover .widget-drag-bar {
+  opacity: 1 !important;
+}
+.drag-dots {
+  color: rgba(255, 255, 255, 0.4) !important;
+  font-size: 12px !important;
+}
+.drag-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 1px;
+  user-select: none;
+}
+
+/* ═══════════════════════════════════════════════════════
+   自动化规则页面样式
+   ═══════════════════════════════════════════════════════ */
+.auto-section-desc {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+
+.auto-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.auto-tpl-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  color: inherit;
+}
+
+.auto-tpl-card:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.05);
+  transform: translateY(-2px);
+}
+
+.auto-tpl-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.auto-tpl-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.auto-tpl-name {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.auto-tpl-desc {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+
+.auto-tpl-back {
+  float: right;
+  font-size: 0.6rem;
+}
+
+/* 规则列表卡片 */
+.auto-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auto-rule-card {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: opacity 0.2s;
+}
+
+.auto-rule-card.disabled {
+  opacity: 0.45;
+}
+
+.auto-rule-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.auto-rule-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.auto-rule-trigger {
+  border-left: 3px solid var(--neon-cyan);
+}
+
+.auto-rule-action {
+  border-left: 3px solid var(--neon-green);
+}
+
+.auto-rule-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.auto-rule-node-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.auto-rule-node-label {
+  font-size: 0.7rem;
+  color: var(--text-primary);
+}
+
+.auto-rule-node-detail {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auto-rule-arrow {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.auto-rule-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.auto-rule-name {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.auto-rule-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auto-rule-delete {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auto-rule-delete:hover {
+  border-color: var(--neon-red);
+  color: var(--neon-red);
+}
+
+/* 创建表单 */
+.auto-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.auto-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auto-field-label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.auto-field-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.auto-create-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   新增组件样式
+   PhotoWall / ColorPalette / JsonFormatter / RegexTester
+   TimestampConverter / Snake / GameOfLife / ParticleField
+   统一使用 container query clamp() 做响应式
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Photo Wall 照片墙 ── */
+.photo-wall {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: clamp(2px, 1cqmin, 6px);
+  width: 100%;
+  height: 100%;
+  min-height: clamp(60px, 40cqmin, 260px);
+  box-sizing: border-box;
+}
+.pw-tile {
+  border-radius: clamp(4px, 2cqmin, 10px);
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  cursor: pointer;
+  min-height: 0;
+  min-width: 0;
+}
+.pw-tile:hover {
+  transform: scale(1.08);
+  z-index: 2;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+}
+
+/* 照片墙管理工具条（悬停显示） */
+.photo-wall {
+  position: relative;
+}
+.pw-manage-bar {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.6rem;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+.pw-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.pw-btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+.pw-btn-clear:hover {
+  border-color: var(--neon-red);
+  color: var(--neon-red);
+}
+.pw-count {
+  color: var(--text-dim);
+  font-size: 0.55rem;
+}
+
+/* ── Color Palette 调色板 ── */
+.color-palette {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 2cqmin, 10px);
+  width: 100%;
+  min-height: clamp(50px, 30cqmin, 200px);
+  box-sizing: border-box;
+}
+.cp-swatches {
+  display: flex;
+  gap: clamp(2px, 1.2cqmin, 6px);
+  flex: 1;
+  min-height: 0;
+}
+.cp-swatch {
+  flex: 1;
+  border: none;
+  border-radius: clamp(3px, 1.5cqmin, 8px);
+  cursor: pointer;
+  color: #fff;
+  font-size: clamp(0.5rem, 2cqmin, 0.8rem);
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  transition: transform 0.2s;
+  min-height: 0;
+  min-width: 0;
+}
+.cp-swatch:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.cp-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  color: var(--text-dim);
+}
+
+/* ── JSON Formatter ── */
+.json-formatter {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 1.5cqmin, 8px);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  width: 100%;
+  min-height: clamp(80px, 50cqmin, 320px);
+  box-sizing: border-box;
+}
+.jf-input,
+.jf-output {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: clamp(3px, 1.5cqmin, 8px);
+  font-family: inherit;
+  font-size: inherit;
+  resize: none;
+}
+.jf-input:focus {
+  border-color: var(--neon-cyan);
+  outline: none;
+}
+.jf-actions {
+  display: flex;
+  gap: 6px;
+}
+.jf-btn {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--neon-cyan);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: clamp(2px, 1cqmin, 6px);
+  font-size: inherit;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.jf-btn:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.08);
+}
+.jf-output {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: clamp(40px, 30cqmin, 220px);
+  overflow: auto;
+  color: var(--neon-green);
+}
+.jf-error {
+  color: var(--neon-red);
+  font-size: inherit;
+  word-break: break-all;
+}
+
+/* ── Regex Tester ── */
+.regex-tester {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 1.5cqmin, 8px);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  width: 100%;
+  min-height: clamp(80px, 50cqmin, 320px);
+  box-sizing: border-box;
+}
+.rt-pattern,
+.rt-text {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: clamp(3px, 1.5cqmin, 8px);
+  font-family: inherit;
+  font-size: inherit;
+  resize: none;
+}
+.rt-pattern:focus,
+.rt-text:focus {
+  border-color: var(--neon-cyan);
+  outline: none;
+}
+.rt-highlight {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: clamp(3px, 1.5cqmin, 8px);
+  color: var(--text-secondary);
+  word-break: break-all;
+  min-height: clamp(20px, 8cqmin, 50px);
+  line-height: 1.5;
+}
+.rt-match {
+  background: rgba(0, 255, 170, 0.25);
+  color: var(--neon-green);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.rt-count {
+  font-size: inherit;
+  color: var(--text-dim);
+}
+.rt-error {
+  color: var(--neon-red);
+  font-size: inherit;
+  word-break: break-all;
+}
+
+/* ── Timestamp Converter ── */
+.timestamp-converter {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 3cqmin, 14px);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  width: 100%;
+  min-height: clamp(80px, 45cqmin, 280px);
+  box-sizing: border-box;
+}
+.ts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ts-label {
+  font-size: clamp(0.5rem, 1.8cqmin, 0.65rem);
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.ts-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: clamp(3px, 1.5cqmin, 8px);
+  font-family: inherit;
+  font-size: inherit;
+}
+.ts-input:focus {
+  border-color: var(--neon-cyan);
+  outline: none;
+}
+.ts-result {
+  color: var(--neon-green);
+  font-size: clamp(0.55rem, 2.2cqmin, 0.85rem);
+  word-break: break-all;
+}
+
+/* ── Snake Game ── */
+.snake-game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 2cqmin, 10px);
+  width: 100%;
+  min-height: clamp(80px, 50cqmin, 320px);
+  box-sizing: border-box;
+}
+.sg-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+  color: var(--neon-green);
+}
+.sg-canvas {
+  width: 100%;
+  max-width: min(100%, 70cqmin);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0a0e1a;
+}
+.sg-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--neon-cyan);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: clamp(2px, 1cqmin, 6px) clamp(8px, 4cqmin, 16px);
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.2s;
+}
+.sg-btn:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.08);
+}
+
+/* ── Game of Life ── */
+.game-of-life {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 2cqmin, 10px);
+  width: 100%;
+  min-height: clamp(60px, 40cqmin, 260px);
+  box-sizing: border-box;
+}
+.gol-gen {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
+  color: var(--neon-cyan);
+}
+.gol-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0a0e1a;
+}
+
+/* ── Particle Field ── */
+.particle-field {
+  width: 100%;
+  min-height: clamp(60px, 40cqmin, 260px);
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+}
+.pf-canvas {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 3 / 2;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0a0e1a;
+}
+
+/* ═══════════════════════════════════════════════════════
+   组2新增组件样式（天气生活/效率工具/金融行情）
+   ═══════════════════════════════════════════════════════ */
+
+/* ── 月历 ── */
+.month-calendar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 6px);
+}
+.mc-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(0.7rem, 3cqmin, 1.1rem);
+  color: var(--neon-cyan);
+  text-align: center;
+  letter-spacing: 1px;
+}
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: clamp(1px, 0.5cqmin, 3px);
+  flex: 1;
+}
+.mc-day-header {
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+  color: var(--text-dim);
+  text-align: center;
+}
+.mc-day {
+  font-size: clamp(0.5rem, 2cqmin, 0.8rem);
+  color: var(--text-secondary);
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  aspect-ratio: 1;
+}
+.mc-day.today {
+  background: var(--neon-green);
+  color: #000;
+  font-weight: 700;
+}
+.mc-day.other { opacity: 0.3; }
+
+/* ── 待办清单 ── */
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(3px, 1.5cqmin, 8px);
+}
+.tl-header { display: flex; gap: clamp(2px, 1cqmin, 6px); }
+.tl-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: clamp(2px, 1cqmin, 6px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  outline: none;
+}
+.tl-add-btn {
+  background: var(--neon-green);
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  padding: clamp(2px, 1cqmin, 6px) clamp(6px, 3cqmin, 12px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  cursor: pointer;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.tl-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.tl-item {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 1.5cqmin, 6px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  color: var(--text-primary);
+  padding: clamp(2px, 1cqmin, 4px);
+}
+.tl-item.done { text-decoration: line-through; opacity: 0.5; }
+.tl-checkbox {
+  width: clamp(10px, 4cqmin, 16px);
+  height: clamp(10px, 4cqmin, 16px);
+  cursor: pointer;
+  accent-color: var(--neon-green);
+  flex-shrink: 0;
+}
+.tl-delete {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+}
+.tl-count {
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* ── 习惯打卡 ── */
+.habit-tracker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(3px, 1.5cqmin, 8px);
+}
+.ht-title {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  color: var(--neon-green);
+  text-align: center;
+}
+.ht-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.ht-day {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+  color: var(--text-dim);
+}
+.ht-day.done {
+  background: rgba(0,255,170,0.2);
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+}
+.ht-streak {
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ── 喝水提醒 ── */
+.water-reminder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(4px, 2cqmin, 10px);
+}
+.wr-count {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(2rem, 14cqmin, 4rem);
+  color: var(--neon-cyan);
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(0,229,255,0.4);
+}
+.wr-label {
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  color: var(--text-dim);
+}
+.wr-progress {
+  width: 80%;
+  height: clamp(4px, 2cqmin, 8px);
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wr-progress-bar {
+  height: 100%;
+  background: var(--neon-cyan);
+  transition: width 0.3s;
+}
+.wr-buttons { display: flex; gap: clamp(4px, 2cqmin, 10px); }
+.wr-btn {
+  background: rgba(0,229,255,0.1);
+  border: 1px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  border-radius: 4px;
+  padding: clamp(3px, 1.5cqmin, 8px) clamp(8px, 4cqmin, 16px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  cursor: pointer;
+}
+
+/* ── 快速笔记 ── */
+.quick-note {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.qn-count {
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+  color: var(--text-dim);
+  text-align: right;
+}
+.qn-textarea {
+  flex: 1;
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: clamp(4px, 2cqmin, 8px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  font-family: 'JetBrains Mono', monospace;
+  resize: none;
+  outline: none;
+}
+
+/* ── 计算器 ── */
+.calculator {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(3px, 1.5cqmin, 6px);
+}
+.calc-display {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: clamp(4px, 2cqmin, 10px);
+  text-align: right;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(0.9rem, 5cqmin, 1.8rem);
+  color: var(--neon-green);
+  min-height: clamp(20px, 8cqmin, 40px);
+  overflow: hidden;
+}
+.calc-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.calc-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: clamp(0.6rem, 3cqmin, 1rem);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.calc-btn:hover { background: rgba(255,255,255,0.1); }
+.calc-btn.op { color: var(--neon-cyan); }
+.calc-btn.eq { background: rgba(0,255,170,0.15); color: var(--neon-green); }
+.calc-btn.clr { color: var(--neon-red); }
+
+/* ── 二维码 ── */
+.qr-code {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(4px, 2cqmin, 8px);
+  align-items: center;
+}
+.qr-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: clamp(3px, 1.5cqmin, 6px);
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  outline: none;
+}
+.qr-canvas {
+  width: clamp(80px, 40cqmin, 200px);
+  height: clamp(80px, 40cqmin, 200px);
+  background: #fff;
+  border-radius: 4px;
+}
+
+/* ── 单位转换 ── */
+.unit-converter {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(4px, 2cqmin, 10px);
+  justify-content: center;
+}
+.uc-tabs { display: flex; gap: clamp(2px, 1cqmin, 6px); justify-content: center; }
+.uc-tab {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: clamp(2px, 1cqmin, 4px) clamp(6px, 3cqmin, 12px);
+  border-radius: 4px;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  cursor: pointer;
+}
+.uc-tab.active { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+.uc-row { display: flex; gap: clamp(3px, 1.5cqmin, 6px); align-items: center; }
+.uc-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  padding: clamp(3px, 1.5cqmin, 6px);
+  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  outline: none;
+}
+.uc-select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  padding: clamp(2px, 1cqmin, 4px);
+  font-size: clamp(0.45rem, 1.8cqmin, 0.65rem);
+  outline: none;
+}
+
+/* ── 汇率 ── */
+.exchange-rate {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.er-title {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  color: var(--neon-cyan);
+  text-align: center;
+}
+.er-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(2px, 1cqmin, 4px) 0;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.er-currency { color: var(--text-secondary); }
+.er-value { font-family: 'JetBrains Mono', monospace; color: var(--neon-green); }
+.er-change.up { color: var(--neon-green); }
+.er-change.down { color: var(--neon-red); }
+
+/* ── 加密货币 ── */
+.crypto-price {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.cp-title {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  color: var(--neon-yellow);
+  text-align: center;
+}
+.cp-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(2px, 1cqmin, 4px) 0;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.cp-name { color: var(--text-secondary); }
+.cp-price { font-family: 'JetBrains Mono', monospace; color: var(--text-primary); }
+.cp-change.up { color: var(--neon-green); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
+.cp-change.down { color: var(--neon-red); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
+
+/* ── 基金净值 ── */
+.fund-price {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.fp-title {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  color: var(--neon-purple);
+  text-align: center;
+}
+.fp-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(2px, 1cqmin, 4px) 0;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.fp-name { color: var(--text-secondary); }
+.fp-nav { font-family: 'JetBrains Mono', monospace; color: var(--text-primary); }
+.fp-change.up { color: var(--neon-green); }
+.fp-change.down { color: var(--neon-red); }
+
+/* ── 贵金属 ── */
+.gold-price {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: clamp(4px, 2cqmin, 10px);
+  gap: clamp(2px, 1cqmin, 4px);
+}
+.gp-title {
+  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  color: var(--neon-yellow);
+  text-align: center;
+}
+.gp-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(2px, 1cqmin, 4px) 0;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.gp-name { color: var(--text-secondary); }
+.gp-price { font-family: 'JetBrains Mono', monospace; color: var(--neon-yellow); }
+.gp-change.up { color: var(--neon-green); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
+.gp-change.down { color: var(--neon-red); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }

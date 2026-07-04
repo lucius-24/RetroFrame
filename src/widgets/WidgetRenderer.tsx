@@ -26,6 +26,27 @@ import { NetworkSpeed } from "./network/NetworkSpeed";
 import { NetworkInfo } from "./network/NetworkInfo";
 import { SubscriptionTracker } from "./subscription/SubscriptionTracker";
 import { HttpMonitor } from "./monitor/HttpMonitor";
+// 新增组件
+import { PhotoWall } from "./album/PhotoWall";
+import { ColorPalette } from "./media/ColorPalette";
+import { JsonFormatter } from "./dev/JsonFormatter";
+import { RegexTester } from "./dev/RegexTester";
+import { TimestampConverter } from "./dev/TimestampConverter";
+import { Snake } from "./game/Snake";
+import { GameOfLife } from "./game/GameOfLife";
+import { ParticleField } from "./game/ParticleField";
+import { MonthCalendar } from "./date/MonthCalendar";
+import { TodoList } from "./productivity/TodoList";
+import { HabitTracker } from "./productivity/HabitTracker";
+import { WaterReminder } from "./productivity/WaterReminder";
+import { QuickNote } from "./productivity/QuickNote";
+import { Calculator } from "./productivity/Calculator";
+import { QrCode } from "./dev/QrCode";
+import { UnitConverter } from "./dev/UnitConverter";
+import { ExchangeRate } from "./finance/ExchangeRate";
+import { CryptoPrice } from "./finance/CryptoPrice";
+import { FundPrice } from "./finance/FundPrice";
+import { GoldPrice } from "./finance/GoldPrice";
 
 interface WidgetRendererProps {
   widgetId: string;
@@ -97,6 +118,47 @@ export function WidgetRenderer({ widgetId, config = {}, className = "" }: Widget
       return <RssWidget className={className} />;
     case "com.retroframe.http_monitor":
       return <HttpMonitor className={className} />;
+    // 新增组件
+    case "com.retroframe.album.photowall":
+      return <PhotoWall className={className} />;
+    case "com.retroframe.media.palette":
+      return <ColorPalette className={className} />;
+    case "com.retroframe.dev.json":
+      return <JsonFormatter className={className} />;
+    case "com.retroframe.dev.regex":
+      return <RegexTester className={className} />;
+    case "com.retroframe.dev.timestamp":
+      return <TimestampConverter className={className} />;
+    case "com.retroframe.game.snake":
+      return <Snake className={className} />;
+    case "com.retroframe.game.life":
+      return <GameOfLife className={className} />;
+    case "com.retroframe.game.particle":
+      return <ParticleField className={className} />;
+    case "com.retroframe.date.calendar.month":
+      return <MonthCalendar className={className} />;
+    case "com.retroframe.productivity.todo":
+      return <TodoList className={className} />;
+    case "com.retroframe.productivity.habit":
+      return <HabitTracker className={className} />;
+    case "com.retroframe.productivity.water":
+      return <WaterReminder className={className} />;
+    case "com.retroframe.productivity.note":
+      return <QuickNote className={className} />;
+    case "com.retroframe.productivity.calculator":
+      return <Calculator className={className} />;
+    case "com.retroframe.dev.qrcode":
+      return <QrCode className={className} />;
+    case "com.retroframe.dev.unit":
+      return <UnitConverter className={className} />;
+    case "com.retroframe.finance.exchange":
+      return <ExchangeRate className={className} />;
+    case "com.retroframe.finance.crypto":
+      return <CryptoPrice className={className} />;
+    case "com.retroframe.finance.fund":
+      return <FundPrice className={className} />;
+    case "com.retroframe.finance.gold":
+      return <GoldPrice className={className} />;
     default:
       return <div className={`widget-unknown ${className}`}><span>未知组件: {widgetId}</span></div>;
   }

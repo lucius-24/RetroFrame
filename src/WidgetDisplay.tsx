@@ -10,29 +10,119 @@
 import { useEffect, useState, useRef } from "react";
 import { WidgetRenderer } from "./widgets";
 import { getWidgetDefinition } from "./shared/api/tauri";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
+import { FitScaler } from "./shared/FitScaler";
 import "./widgets/widgetDisplay.css";
+
+interface MonitorInfo {
+  name: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export function WidgetDisplay() {
   const [widgetType, setWidgetType] = useState<string | null>(null);
   const [definition, setDefinition] = useState<any>(null);
   const [hovered, setHovered] = useState(false);
   const [showSizePicker, setShowSizePicker] = useState(false);
+  const [showMonitorPicker, setShowMonitorPicker] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(true);
+  const [locked, setLocked] = useState(false);
+  const [ignoreCursor, setIgnoreCursor] = useState(false);
+  const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // 用 ref 跟踪最新状态，供卸载时读取（避免闭包捕获旧值）
+  const stateRef = useRef({ locked, ignoreCursor, alwaysOnTop, widgetType: null as string | null });
+  stateRef.current = { locked, ignoreCursor, alwaysOnTop, widgetType };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const type = params.get("widget");
     // setWidgetId removed
     setWidgetType(type);
+    stateRef.current.widgetType = type;
 
     if (type) {
       getWidgetDefinition(type).then(setDefinition).catch(() => {});
     }
+
+    // 恢复已保存的窗口状态（locked / ignoreCursor / alwaysOnTop）
+    const win = getCurrentWindow();
+    const windowId = win.label;
+    invoke<any>("get_window_state", { windowId })
+      .then((ws) => {
+        if (!ws) return;
+        try {
+          const cfg = JSON.parse(ws.config || "{}");
+          if (typeof cfg.locked === "boolean") setLocked(cfg.locked);
+          if (typeof cfg.ignoreCursor === "boolean") {
+            setIgnoreCursor(cfg.ignoreCursor);
+            win.setIgnoreCursorEvents(cfg.ignoreCursor).catch(() => {});
+          }
+          if (typeof cfg.alwaysOnTop === "boolean") {
+            setAlwaysOnTop(cfg.alwaysOnTop);
+            win.setAlwaysOnTop(cfg.alwaysOnTop).catch(() => {});
+          }
+        } catch { /* ignore */ }
+      })
+      .catch(() => { /* 新窗口无状态 */ });
+
+    // 卸载时保存窗口位置 / 状态
+    return () => {
+      saveWindowState().catch(() => {});
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 保存当前窗口位置和状态到 window_states 表
+  const saveWindowState = async () => {
+    try {
+      const { locked, ignoreCursor, alwaysOnTop, widgetType } = stateRef.current;
+      const win = getCurrentWindow();
+      const windowId = win.label;
+      const pos = await win.outerPosition();
+      const size = await win.outerSize();
+      const factor = await win.scaleFactor();
+      const cfg = JSON.stringify({
+        widget_type: widgetType,
+        locked,
+        ignoreCursor,
+        alwaysOnTop,
+      });
+      await invoke("save_window_state", {
+        input: {
+          window_id: windowId,
+          window_type: "widget",
+          x: pos.x / factor,
+          y: pos.y / factor,
+          width: size.width / factor,
+          height: size.height / factor,
+          monitor_id: null,
+          always_on_top: alwaysOnTop,
+          always_on_bottom: false,
+          skip_taskbar: true,
+          decorations: false,
+          transparent: false,
+          fullscreen: false,
+          maximized: false,
+          minimized: false,
+          locked,
+          visible: true,
+          config: cfg,
+        },
+      });
+    } catch (e) {
+      console.error("Save window state failed:", e);
+    }
+  };
+
   const handleMouseEnter = () => {
+    if (ignoreCursor) return; // 忽略鼠标模式下不响应 hover
     if (hideTimer.current) clearTimeout(hideTimer.current);
     setHovered(true);
   };
@@ -41,11 +131,13 @@ export function WidgetDisplay() {
     hideTimer.current = setTimeout(() => {
       setHovered(false);
       setShowSizePicker(false);
+      setShowMonitorPicker(false);
     }, 300);
   };
 
   const handleClose = async () => {
     try {
+      await saveWindowState();
       const win = getCurrentWindow();
       await win.close();
     } catch (e) {
@@ -65,6 +157,91 @@ export function WidgetDisplay() {
     }
   };
 
+  const toggleAlwaysOnTop = async () => {
+    try {
+      const win = getCurrentWindow();
+      const next = !alwaysOnTop;
+      await win.setAlwaysOnTop(next);
+      setAlwaysOnTop(next);
+    } catch (e) {
+      console.error("Toggle always-on-top failed:", e);
+    }
+  };
+
+  const toggleLock = () => {
+    setLocked(v => !v);
+  };
+
+  const toggleIgnoreCursor = async () => {
+    try {
+      const win = getCurrentWindow();
+      const next = !ignoreCursor;
+      // 开启忽略鼠标时，必须先隐藏 hover 控件，否则无法再关闭
+      if (next) {
+        setHovered(false);
+        setShowSizePicker(false);
+        setShowMonitorPicker(false);
+      }
+      await win.setIgnoreCursorEvents(next);
+      setIgnoreCursor(next);
+    } catch (e) {
+      console.error("Toggle ignore-cursor failed:", e);
+    }
+  };
+
+  const loadMonitors = async () => {
+    try {
+      const all = await availableMonitors();
+      const current = await currentMonitor();
+      const list: MonitorInfo[] = all.map((m, idx) => {
+        const isCurrent = current != null && m.name === current.name;
+        return {
+          name: m.name ?? `monitor-${idx}`,
+          label: isCurrent ? `显示器 ${idx + 1}（当前）` : `显示器 ${idx + 1}`,
+          x: m.position.x,
+          y: m.position.y,
+          width: m.size.width,
+          height: m.size.height,
+        };
+      });
+      setMonitors(list);
+    } catch (e) {
+      console.error("Load monitors failed:", e);
+    }
+  };
+
+  const moveToMonitor = async (m: MonitorInfo) => {
+    try {
+      const win = getCurrentWindow();
+      const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
+      // 保持窗口尺寸不变，平移到目标显示器的左上角
+      const size = await win.outerSize();
+      const factor = await win.scaleFactor();
+      const w = size.width / factor;
+      const h = size.height / factor;
+      await win.setPosition(new LogicalPosition(m.x, m.y));
+      await win.setSize(new LogicalSize(w, h));
+      setShowMonitorPicker(false);
+    } catch (e) {
+      console.error("Move to monitor failed:", e);
+    }
+  };
+
+  // 整个卡片可拖动：鼠标按下时，若目标不是交互元素且未锁定，则触发窗口拖动
+  const handleDragMouseDown = (e: React.MouseEvent) => {
+    if (locked) return; // 锁定位置时禁止拖动
+    const target = e.target as HTMLElement;
+    // 排除交互元素及其子元素
+    if (target.closest(
+      'button, select, input, textarea, a, [role="button"], .ms-mode-btn, .widget-ctrl-btn, .widget-size-btn, .widget-size-picker, .widget-monitor-picker, .widget-monitor-btn, option, .auto-rule-delete',
+    )) {
+      return;
+    }
+    // 避免右键和中键触发
+    if (e.button !== 0) return;
+    getCurrentWindow().startDragging().catch(() => {});
+  };
+
   if (!widgetType) {
     return <div className="widget-display-container">加载中...</div>;
   }
@@ -72,19 +249,45 @@ export function WidgetDisplay() {
   return (
     <div
       className="widget-display-container"
+      onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* Drag bar — always present for dragging */}
-      <div className="widget-drag-bar" data-tauri-drag-region>
-        <span className="drag-dots">···</span>
+      {/* Drag bar — 始终可见，提示可拖动 */}
+      <div className="widget-drag-bar">
+        <span className="drag-dots">⠿</span>
+        <span className="drag-hint">{locked ? "已锁定" : "拖动移动"}</span>
       </div>
 
       {/* Hover controls */}
       {hovered && (
         <div className="widget-hover-controls">
+          <button
+            className={`widget-ctrl-btn ${alwaysOnTop ? "active" : ""}`}
+            onClick={toggleAlwaysOnTop}
+            title={alwaysOnTop ? "取消置顶" : "置顶"}
+          >📌</button>
+          <button
+            className={`widget-ctrl-btn ${locked ? "active" : ""}`}
+            onClick={toggleLock}
+            title={locked ? "解锁位置" : "锁定位置"}
+          >🔒</button>
+          <button
+            className={`widget-ctrl-btn ${ignoreCursor ? "active" : ""}`}
+            onClick={toggleIgnoreCursor}
+            title={ignoreCursor ? "恢复鼠标点击" : "忽略鼠标（点击穿透）"}
+          >🖱</button>
+          <button
+            className="widget-ctrl-btn"
+            onClick={async () => {
+              await loadMonitors();
+              setShowMonitorPicker(!showMonitorPicker);
+              setShowSizePicker(false);
+            }}
+            title="切换显示器"
+          >🖥</button>
+          <button className="widget-ctrl-btn" onClick={() => { setShowSizePicker(!showSizePicker); setShowMonitorPicker(false); }} title="尺寸">⬜</button>
           <button className="widget-ctrl-btn" onClick={handleClose} title="关闭">✕</button>
-          <button className="widget-ctrl-btn" onClick={() => setShowSizePicker(!showSizePicker)} title="尺寸">⬜</button>
           {showSizePicker && (
             <div className="widget-size-picker">
               {Object.entries(WIDGET_SIZES).map(([key, size]) => (
@@ -94,17 +297,33 @@ export function WidgetDisplay() {
               ))}
             </div>
           )}
+          {showMonitorPicker && (
+            <div className="widget-monitor-picker widget-size-picker">
+              {monitors.length === 0 && <div style={{ padding: "4px 8px", color: "#888" }}>无可用显示器</div>}
+              {monitors.map((m, idx) => (
+                <button
+                  key={`${m.name}-${idx}`}
+                  className="widget-size-btn widget-monitor-btn"
+                  onClick={() => moveToMonitor(m)}
+                >
+                  {m.label} ({m.width}×{m.height})
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Widget content */}
       <div className="widget-content">
-        <WidgetRenderer
-          widgetId={widgetType}
-          
-          config={definition?.default_config || "{}"}
-          className=""
-        />
+        <FitScaler>
+          <WidgetRenderer
+            widgetId={widgetType}
+
+            config={definition?.default_config || "{}"}
+            className=""
+          />
+        </FitScaler>
       </div>
     </div>
   );

@@ -140,12 +140,37 @@ export async function createWidgetWindow(
   widgetType: string,
   opts?: Partial<CreateWindowOpts>,
 ): Promise<WebviewWindow | null> {
+  const windowId = `widget-${widgetId}`;
+  // 仅在新窗口创建后补充 widget_type 信息；已存在窗口直接返回，避免覆盖位置
+  const existed = windows.has(windowId);
   return createWindow({
-    windowId: `widget-${widgetId}`,
+    windowId,
     mode: "widget",
     title: widgetType,
     url: `index.html?widget=${encodeURIComponent(widgetType)}&id=${encodeURIComponent(widgetId)}`,
     ...opts,
+  }).then((win) => {
+    if (win && !existed) {
+      // 补充保存 widget_type 到 config，供启动时恢复使用
+      // 此处只更新 config 字段；位置由 createWindow 内部已保存
+      invoke("save_window_state", {
+        input: {
+          window_id: windowId,
+          window_type: "widget",
+          x: opts?.x ?? 80, y: opts?.y ?? 80,
+          width: opts?.width ?? 380, height: opts?.height ?? 240,
+          always_on_top: opts?.alwaysOnTop ?? true,
+          skip_taskbar: !(opts?.showInTaskbar ?? false),
+          decorations: opts?.decorations ?? false,
+          transparent: opts?.transparent ?? true,
+          fullscreen: opts?.fullscreen ?? false,
+          locked: false,
+          visible: true,
+          config: JSON.stringify({ mode: "widget", widget_type: widgetType, widget_id: widgetId }),
+        },
+      }).catch(() => { /* 上层 createWindow 已保存过基础信息 */ });
+    }
+    return win;
   });
 }
 
