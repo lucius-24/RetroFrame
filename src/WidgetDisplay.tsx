@@ -34,6 +34,7 @@ export function WidgetDisplay() {
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [locked, setLocked] = useState(false);
   const [ignoreCursor, setIgnoreCursor] = useState(false);
+  const [glassMode, setGlassMode] = useState(true); // true=毛玻璃, false=不透明
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // 用 ref 跟踪最新状态，供卸载时读取（避免闭包捕获旧值）
@@ -43,13 +44,18 @@ export function WidgetDisplay() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const type = params.get("widget");
-    // setWidgetId removed
+
+    if (!type || type.trim() === "") {
+      // URL 中无有效 widget 参数，自动关闭窗口防止空窗口残留
+      console.warn("WidgetDisplay: 缺少 widget 参数，自动关闭窗口");
+      getCurrentWindow().close().catch(() => {});
+      return;
+    }
+
     setWidgetType(type);
     stateRef.current.widgetType = type;
 
-    if (type) {
-      getWidgetDefinition(type).then(setDefinition).catch(() => {});
-    }
+    getWidgetDefinition(type).then(setDefinition).catch(() => {});
 
     // 恢复已保存的窗口状态（locked / ignoreCursor / alwaysOnTop）
     const win = getCurrentWindow();
@@ -107,7 +113,7 @@ export function WidgetDisplay() {
           always_on_bottom: false,
           skip_taskbar: true,
           decorations: false,
-          transparent: false,
+          transparent: true,
           fullscreen: false,
           maximized: false,
           minimized: false,
@@ -248,16 +254,18 @@ export function WidgetDisplay() {
 
   return (
     <div
-      className="widget-display-container"
+      className={`widget-display-container ${glassMode ? "" : "solid"}`}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* Drag bar — 始终可见，提示可拖动 */}
-      <div className="widget-drag-bar">
-        <span className="drag-dots">⠿</span>
-        <span className="drag-hint">{locked ? "已锁定" : "拖动移动"}</span>
-      </div>
+      {/* Drag bar — 悬停时淡入显示，不占空间 */}
+      {hovered && (
+        <div className="widget-drag-bar">
+          <span className="drag-dots">⠿</span>
+          <span className="drag-hint">{locked ? "已锁定" : "拖动移动"}</span>
+        </div>
+      )}
 
       {/* Hover controls */}
       {hovered && (
@@ -287,6 +295,11 @@ export function WidgetDisplay() {
             title="切换显示器"
           >🖥</button>
           <button className="widget-ctrl-btn" onClick={() => { setShowSizePicker(!showSizePicker); setShowMonitorPicker(false); }} title="尺寸">⬜</button>
+          <button
+            className={`widget-ctrl-btn ${glassMode ? "active" : ""}`}
+            onClick={() => setGlassMode(!glassMode)}
+            title={glassMode ? "毛玻璃模式（点击切换不透明）" : "不透明模式（点击切换毛玻璃）"}
+          >🔮</button>
           <button className="widget-ctrl-btn" onClick={handleClose} title="关闭">✕</button>
           {showSizePicker && (
             <div className="widget-size-picker">

@@ -1035,6 +1035,186 @@ fn parse_link_last(link: &str) -> u32 {
     0
 }
 
+// ── YouTube & Bilibili Stats ───────────────────────────────
+
+/// Fetch YouTube channel stats (subscribers, views, video count).
+/// Uses the public channel page and extracts data from embedded JSON.
+/// No API key required.
+#[tauri::command]
+pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Value> {
+    let url = format!("https://www.youtube.com/{}", channel_id);
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
+
+    let body = client
+        .get(&url)
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header("Accept-Language", "en-US,en;q=0.9")
+        .send()
+        .await
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?
+        .text()
+        .await
+        .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
+
+    // Extract subscriberCount, viewCount, videoCount from embedded JSON
+    let extract_json_value = |key: &str| -> Option<String> {
+        let search = format!("\"{}\":\"", key);
+        if let Some(start) = body.find(&search) {
+            let rest = &body[start + search.len()..];
+            if let Some(end) = rest.find('"') {
+                return Some(rest[..end].to_string());
+            }
+        }
+        None
+    };
+
+    let extract_title = || -> Option<String> {
+        if let Some(start) = body.find("<title>") {
+            let rest = &body[start + 7..];
+            if let Some(end) = rest.find("</title>") {
+                return Some(rest[..end].trim().to_string());
+            }
+        }
+        None
+    };
+
+    // Try to extract subscriber count from meta tag or embedded data
+    let subscribers = extract_json_value("subscriberCountText")
+        .or_else(|| {
+            // Fallback: search for "xxx subscribers" pattern in HTML
+            if let Some(pos) = body.find("subscriberCount") {
+                let rest = &body[pos..pos.min(body.len())];
+                let num_search = rest.find("\"simpleText\":\"");
+                if let Some(ns) = num_search {
+                    let s = &rest[ns + 14..];
+                    if let Some(e) = s.find('"') {
+                        return Some(s[..e].to_string());
+                    }
+                }
+            }
+            None
+        })
+        .unwrap_or_default();
+
+    let view_count = extract_json_value("viewCount").unwrap_or_default();
+    let video_count = extract_json_value("videoCount").unwrap_or_default();
+    let title = extract_title().unwrap_or_else(|| channel_id.clone());
+
+    // Parse subscriber text to number (e.g. "1.23M subscribers" -> 1230000)
+    let parse_count = |text: &str| -> u64 {
+        let cleaned: String = text
+            .chars()
+            .filter(|c| c.is_ascii_digit() || *c == '.' || *c == 'K' || *c == 'k' || *c == 'M' || *c == 'm' || *c == 'B' || *c == 'b')
+            .collect();
+        let trimmed = cleaned.trim();
+        if trimmed.is_empty() {
+            return 0;
+        }
+        let multiplier = if trimmed.ends_with('K') || trimmed.ends_with('k') {
+            1_000.0
+        } else if trimmed.ends_with('M') || trimmed.ends_with('m') {
+            1_000_000.0
+        } else if trimmed.ends_with('B') || trimmed.ends_with('b') {
+            1_000_000_000.0
+        } else {
+            1.0
+        };
+        let num_str = &trimmed[..trimmed.len().saturating_sub(if multiplier > 1.0 { 1 } else { 0 })];
+        num_str.parse::<f64>().unwrap_or(0.0) as u64 * multiplier as u64
+    };
+
+    Ok(serde_json::json!({
+        "title": title,
+        "subscribers": subscribers,
+        "subscriber_count": parse_count(&subscribers),
+        "views": view_count,
+        "view_count": view_count.parse::<u64>().unwrap_or(0),
+        "videos": video_count,
+        "video_count": video_count.parse::<u64>().unwrap_or(0),
+        "channel_id": channel_id,
+    }))
+}
+
+/// Fetch Bilibili user stats (followers, following, likes).
+/// Uses public API: https://api.bilibili.com/x/relation/stat?vmid={uid}
+#[tauri::command]
+pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
+
+    // Fetch follower stats
+    let stat_url = format!("https://api.bilibili.com/x/relation/stat?vmid={}", uid);
+    let stat_resp = client
+        .get(&stat_url)
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .send()
+        .await
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
+
+    let stat_data: serde_json::Value = stat_resp
+        .json()
+        .await
+        .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
+
+    let data = stat_data.get("data").unwrap_or(&serde_json::Value::Null);
+
+    // Fetch user info (name, face, level)
+    let info_url = format!("https://api.bilibili.com/x/space/acc/info?mid={}", uid);
+    let info_resp = client
+        .get(&info_url)
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .send()
+        .await;
+
+    let (name, face, level) = if let Ok(resp) = info_resp {
+        let info_data: serde_json::Value = resp.json().await.unwrap_or_default();
+        let d = info_data.get("data").unwrap_or(&serde_json::Value::Null);
+        (
+            d.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            d.get("face").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            d.get("level").and_then(|v| v.as_i64()).unwrap_or(0),
+        )
+    } else {
+        (String::new(), String::new(), 0)
+    };
+
+    // Fetch view stats (likes, views from space)
+    let view_url = format!("https://api.bilibili.com/x/space/upstat?mid={}", uid);
+    let view_resp = client
+        .get(&view_url)
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .send()
+        .await;
+
+    let (likes, archive_views) = if let Ok(resp) = view_resp {
+        let view_data: serde_json::Value = resp.json().await.unwrap_or_default();
+        let d = view_data.get("data").unwrap_or(&serde_json::Value::Null);
+        (
+            d.get("likes").and_then(|v| v.as_i64()).unwrap_or(0),
+            d.get("archive").and_then(|a| a.get("view")).and_then(|v| v.as_i64()).unwrap_or(0),
+        )
+    } else {
+        (0, 0)
+    };
+
+    Ok(serde_json::json!({
+        "name": name,
+        "face": face,
+        "level": level,
+        "followers": data.get("follower").and_then(|v| v.as_i64()).unwrap_or(0),
+        "following": data.get("following").and_then(|v| v.as_i64()).unwrap_or(0),
+        "likes": likes,
+        "archive_views": archive_views,
+        "uid": uid,
+    }))
+}
+
 // ── Config Import/Export ────────────────────────────────────
 
 /// Export all settings as JSON.

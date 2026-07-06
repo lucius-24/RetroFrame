@@ -1,0 +1,137 @@
+/**
+ * YouTube 订阅统计组件
+ * 通过频道页面抓取订阅数、观看数、视频数，无需 API Key。
+ * 频道ID支持：@handle（如 @MrBeast）或 channel/UCxxxx 格式。
+ */
+
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+interface YoutubeStatsProps {
+  channelId?: string;
+  className?: string;
+}
+
+interface YoutubeData {
+  title: string;
+  subscribers: string;
+  subscriber_count: number;
+  view_count: number;
+  video_count: number;
+  channel_id: string;
+}
+
+const CHANNEL_KEY = "youtube_channel_id";
+
+function formatNumber(n: number): string {
+  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + "B";
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
+  return String(n);
+}
+
+export function YoutubeStats({
+  channelId: propChannelId = "@MrBeast",
+  className = "",
+}: YoutubeStatsProps) {
+  const [channelId, setChannelId] = useState(propChannelId);
+  const [data, setData] = useState<YoutubeData | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editChannel, setEditChannel] = useState(channelId);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load saved channel from settings
+  useEffect(() => {
+    invoke<string>("get_setting", { key: CHANNEL_KEY })
+      .catch(() => "")
+      .then((saved) => {
+        const v = saved ? saved.replace(/"/g, "") : "";
+        if (v) {
+          setChannelId(v);
+          setEditChannel(v);
+        }
+      });
+  }, []);
+
+  // Fetch data
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await invoke<YoutubeData>("fetch_youtube_stats", { channelId });
+        setData(result);
+      } catch (e) {
+        console.error("YouTube fetch failed:", e);
+        setError(String(e));
+      }
+      setLoading(false);
+    };
+
+    fetchData();
+    const timer = setInterval(fetchData, 600000); // 10 min
+    return () => clearInterval(timer);
+  }, [channelId]);
+
+  const saveChannel = async () => {
+    setChannelId(editChannel);
+    setEditing(false);
+    try {
+      await invoke("set_setting", { key: CHANNEL_KEY, value: JSON.stringify(editChannel) });
+    } catch (e) {
+      console.error("Save failed:", e);
+    }
+  };
+
+  return (
+    <div className={`social-widget youtube-widget ${className}`}>
+      <div className="social-header">
+        <div className="social-icon youtube-icon">▶</div>
+        {editing ? (
+          <div className="social-edit">
+            <input
+              className="social-input"
+              value={editChannel}
+              onChange={(e) => setEditChannel(e.target.value)}
+              placeholder="@handle 或 channel/UC..."
+            />
+            <button className="social-save" onClick={saveChannel}>✓</button>
+          </div>
+        ) : (
+          <div
+            className="social-name"
+            onClick={() => { setEditing(true); setEditChannel(channelId); }}
+            title="点击修改频道"
+          >
+            {data?.title || channelId}
+            <button className="social-edit-btn">✎</button>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="social-loading">加载中...</div>
+      ) : error ? (
+        <div className="social-error">{error}</div>
+      ) : data ? (
+        <div className="social-stats">
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.subscriber_count)}</span>
+            <span className="social-stat-label">订阅</span>
+          </div>
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.view_count)}</span>
+            <span className="social-stat-label">观看</span>
+          </div>
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.video_count)}</span>
+            <span className="social-stat-label">视频</span>
+          </div>
+        </div>
+      ) : (
+        <div className="social-error">无法获取数据</div>
+      )}
+    </div>
+  );
+}

@@ -19,7 +19,8 @@ import {
   PhotoWall, ColorPalette, JsonFormatter, RegexTester, TimestampConverter,
   Snake, GameOfLife, ParticleField, MonthCalendar, TodoList, HabitTracker,
   WaterReminder, QuickNote, Calculator, QrCode, UnitConverter,
-  ExchangeRate, CryptoPrice, FundPrice, GoldPrice
+  ExchangeRate, CryptoPrice, FundPrice, GoldPrice,
+  YoutubeStats, BilibiliStats
 } from "../widgets";
 
 interface WidgetInfo {
@@ -82,6 +83,9 @@ const WIDGET_CATALOG: WidgetInfo[] = [
   { id: "json-formatter", type: "com.retroframe.dev.json", name: "JSON 格式化", icon: "{}", category: "开发者工具", canPreview: true },
   { id: "regex-tester", type: "com.retroframe.dev.regex", name: "正则测试", icon: "🔍", category: "开发者工具", canPreview: true },
   { id: "timestamp-converter", type: "com.retroframe.dev.timestamp", name: "时间戳转换", icon: "🕐", category: "开发者工具", canPreview: true },
+  // 社交媒体
+  { id: "youtube-stats", type: "com.retroframe.social.youtube", name: "YouTube 订阅", icon: "▶", category: "社交媒体", canPreview: true },
+  { id: "bilibili-stats", type: "com.retroframe.social.bilibili", name: "B站粉丝", icon: "📺", category: "社交媒体", canPreview: true },
   // 娱乐与像素
   { id: "pixel-art", type: "com.retroframe.pixel", name: "像素动画", icon: "🎨", category: "娱乐与像素", canPreview: true },
   { id: "music-spectrum", type: "com.retroframe.music.spectrum", name: "音乐频谱", icon: "🎵", category: "娱乐与像素", canPreview: true },
@@ -140,6 +144,8 @@ function renderWidget(type: string) {
     "com.retroframe.finance.crypto": <CryptoPrice />,
     "com.retroframe.finance.fund": <FundPrice />,
     "com.retroframe.finance.gold": <GoldPrice />,
+    "com.retroframe.social.youtube": <YoutubeStats />,
+    "com.retroframe.social.bilibili": <BilibiliStats />,
   };
   return map[type] || null;
 }

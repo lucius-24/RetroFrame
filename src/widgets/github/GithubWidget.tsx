@@ -13,10 +13,12 @@ interface GithubWidgetProps {
 }
 
 interface GithubData {
-  stargazers_count: number;
-  forks_count: number;
-  open_issues_count: number;
-  subscribers_count: number;
+  stars: number;
+  forks: number;
+  open_issues: number;
+  watchers: number;
+  language?: string;
+  updated_at?: string;
 }
 
 interface GithubStats {
@@ -126,10 +128,10 @@ export function GithubWidget({
       ) : data ? (
         <>
           <div className="gh-stats">
-            <div className="gh-stat"><span className="gh-stat-value">☆ {data.stargazers_count}</span><span className="gh-stat-label">Stars</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">⑂ {data.forks_count}</span><span className="gh-stat-label">Forks</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">⊙ {data.open_issues_count}</span><span className="gh-stat-label">Issues</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">👁 {data.subscribers_count}</span><span className="gh-stat-label">Watch</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">☆ {data.stars}</span><span className="gh-stat-label">Stars</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">⑂ {data.forks}</span><span className="gh-stat-label">Forks</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">⊙ {data.open_issues}</span><span className="gh-stat-label">Issues</span></div>
+            <div className="gh-stat"><span className="gh-stat-value">👁 {data.watchers}</span><span className="gh-stat-label">Watch</span></div>
           </div>
 
           {stats && (

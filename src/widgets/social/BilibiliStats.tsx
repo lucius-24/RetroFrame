@@ -1,0 +1,139 @@
+/**
+ * B站粉丝统计组件
+ * 通过 B站公开 API 获取粉丝数、关注数、获赞数、播放数。
+ * UID 为 B站用户 UID（纯数字），可在用户空间页 URL 中找到。
+ */
+
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+interface BilibiliStatsProps {
+  uid?: string;
+  className?: string;
+}
+
+interface BilibiliData {
+  name: string;
+  face: string;
+  level: number;
+  followers: number;
+  following: number;
+  likes: number;
+  archive_views: number;
+  uid: string;
+}
+
+const UID_KEY = "bilibili_uid";
+
+function formatNumber(n: number): string {
+  if (n >= 100_000_000) return (n / 100_000_000).toFixed(1) + "亿";
+  if (n >= 10_000) return (n / 10_000).toFixed(1) + "万";
+  return String(n);
+}
+
+export function BilibiliStats({
+  uid: propUid = "2",
+  className = "",
+}: BilibiliStatsProps) {
+  const [uid, setUid] = useState(propUid);
+  const [data, setData] = useState<BilibiliData | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editUid, setEditUid] = useState(uid);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load saved uid from settings
+  useEffect(() => {
+    invoke<string>("get_setting", { key: UID_KEY })
+      .catch(() => "")
+      .then((saved) => {
+        const v = saved ? saved.replace(/"/g, "") : "";
+        if (v) {
+          setUid(v);
+          setEditUid(v);
+        }
+      });
+  }, []);
+
+  // Fetch data
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await invoke<BilibiliData>("fetch_bilibili_stats", { uid });
+        setData(result);
+      } catch (e) {
+        console.error("Bilibili fetch failed:", e);
+        setError(String(e));
+      }
+      setLoading(false);
+    };
+
+    fetchData();
+    const timer = setInterval(fetchData, 600000); // 10 min
+    return () => clearInterval(timer);
+  }, [uid]);
+
+  const saveUid = async () => {
+    setUid(editUid);
+    setEditing(false);
+    try {
+      await invoke("set_setting", { key: UID_KEY, value: JSON.stringify(editUid) });
+    } catch (e) {
+      console.error("Save failed:", e);
+    }
+  };
+
+  return (
+    <div className={`social-widget bilibili-widget ${className}`}>
+      <div className="social-header">
+        <div className="social-icon bilibili-icon">📺</div>
+        {editing ? (
+          <div className="social-edit">
+            <input
+              className="social-input"
+              value={editUid}
+              onChange={(e) => setEditUid(e.target.value)}
+              placeholder="B站 UID"
+            />
+            <button className="social-save" onClick={saveUid}>✓</button>
+          </div>
+        ) : (
+          <div
+            className="social-name"
+            onClick={() => { setEditing(true); setEditUid(uid); }}
+            title="点击修改UID"
+          >
+            {data?.name || `UID: ${uid}`}
+            {data && data.level > 0 && <span className="social-level">Lv{data.level}</span>}
+            <button className="social-edit-btn">✎</button>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="social-loading">加载中...</div>
+      ) : error ? (
+        <div className="social-error">{error}</div>
+      ) : data ? (
+        <div className="social-stats">
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.followers)}</span>
+            <span className="social-stat-label">粉丝</span>
+          </div>
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.likes)}</span>
+            <span className="social-stat-label">获赞</span>
+          </div>
+          <div className="social-stat">
+            <span className="social-stat-value">{formatNumber(data.archive_views)}</span>
+            <span className="social-stat-label">播放</span>
+          </div>
+        </div>
+      ) : (
+        <div className="social-error">无法获取数据</div>
+      )}
+    </div>
+  );
+}

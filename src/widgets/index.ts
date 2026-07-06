@@ -48,3 +48,5 @@ export { ExchangeRate } from "./finance/ExchangeRate";
 export { CryptoPrice } from "./finance/CryptoPrice";
 export { FundPrice } from "./finance/FundPrice";
 export { GoldPrice } from "./finance/GoldPrice";
+export { YoutubeStats } from "./social/YoutubeStats";
+export { BilibiliStats } from "./social/BilibiliStats";

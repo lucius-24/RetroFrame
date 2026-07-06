@@ -165,15 +165,25 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
 
   return (
     <div className={`pixel-art-widget ${className}`}>
-      <div className="pa-header">
-        <span className="pa-title">🎨 像素动画</span>
-        <button className="pa-picker-btn" onClick={() => setShowPicker(!showPicker)}>
-          {ANIMATIONS.find(a => a.id === animType)?.label || "选择"}
-        </button>
+      <div className="pa-canvas-container">
+        {animType === "image" && imageSrc ? (
+          <img src={imageSrc} alt="Pixel Art" className="pa-image" />
+        ) : (
+          <canvas ref={canvasRef} className="pa-canvas" />
+        )}
+        <div className="pa-controls-overlay">
+          <button
+            className="pa-mode-btn"
+            onClick={() => setShowPicker(!showPicker)}
+            title="切换动画"
+          >
+            {ANIMATIONS.find(a => a.id === animType)?.label || "选择"}
+          </button>
+        </div>
       </div>
 
       {showPicker && (
-        <div className="pa-picker">
+        <div className="pa-picker" onClick={(e) => e.stopPropagation()}>
           {ANIMATIONS.map(a => (
             <button
               key={a.id}
@@ -189,14 +199,6 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
           ))}
         </div>
       )}
-
-      <div className="pa-canvas-container">
-        {animType === "image" && imageSrc ? (
-          <img src={imageSrc} alt="Pixel Art" className="pa-image" />
-        ) : (
-          <canvas ref={canvasRef} className="pa-canvas" />
-        )}
-      </div>
     </div>
   );
 }

@@ -153,6 +153,8 @@ pub fn run() {
             commands::get_public_ip,
             commands::fetch_stock_quote,
             commands::fetch_github_stats,
+            commands::fetch_youtube_stats,
+            commands::fetch_bilibili_stats,
             commands::export_config,
             commands::import_config,
             // Updater (P0-3)
@@ -184,6 +186,11 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
     use tauri::Manager;
 
     let db = app.state::<Database>();
+    // 启动时清理无效（缺少 widget_type）的窗口记录，防止空窗口残留
+    let cleaned = db.with_conn(|c| window_repo::cleanup_invalid_widgets(c))?;
+    if cleaned > 0 {
+        tracing::info!("清理了 {} 条无效 widget 窗口记录", cleaned);
+    }
     let states = db.with_conn(|c| window_repo::list_by_type(c, "widget"))?;
 
     // 收集所有可用显示器的工作区，用于校验保存的位置是否仍可见
@@ -213,11 +220,15 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         // 从 config JSON 解析 widget 类型，决定要加载的 URL
         let widget_type: Option<String> = serde_json::from_str::<serde_json::Value>(&ws.config)
             .ok()
-            .and_then(|v| v.get("widget_type").and_then(|t| t.as_str()).map(|s| s.to_string()));
+            .and_then(|v| v.get("widget_type").and_then(|t| t.as_str()).map(|s| s.to_string()))
+            .and_then(|s| if s.trim().is_empty() { None } else { Some(s) });
 
         let url_path = match widget_type.as_deref() {
             Some(t) => format!("index.html?widget={}", t),
-            None => continue,
+            None => {
+                tracing::warn!(window_id = %ws.window_id, "跳过无效 widget 窗口（缺少 widget_type）");
+                continue;
+            }
         };
 
         // ws.window_id 已是完整标签（前端保存时为 `widget-<id>`），直接使用
@@ -259,11 +270,13 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                 )
                 .title("RetroFrame Widget")
                 .decorations(false)
+                .transparent(true)
                 .always_on_top(ws.always_on_top)
                 .skip_taskbar(ws.skip_taskbar)
                 .resizable(true)
                 .inner_size(w, h)
                 .position(final_x as f64, final_y as f64)
+                .shadow(false)
                 .build();
                 continue;
             }
@@ -276,11 +289,13 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         )
         .title("RetroFrame Widget")
         .decorations(false)
+        .transparent(true)
         .always_on_top(ws.always_on_top)
         .skip_taskbar(ws.skip_taskbar)
         .resizable(true)
         .inner_size(ws.width, ws.height)
         .position(final_x as f64, final_y as f64)
+        .shadow(false)
         .build();
     }
 

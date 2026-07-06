@@ -47,6 +47,8 @@ import { ExchangeRate } from "./finance/ExchangeRate";
 import { CryptoPrice } from "./finance/CryptoPrice";
 import { FundPrice } from "./finance/FundPrice";
 import { GoldPrice } from "./finance/GoldPrice";
+import { YoutubeStats } from "./social/YoutubeStats";
+import { BilibiliStats } from "./social/BilibiliStats";
 
 interface WidgetRendererProps {
   widgetId: string;
@@ -159,6 +161,10 @@ export function WidgetRenderer({ widgetId, config = {}, className = "" }: Widget
       return <FundPrice className={className} />;
     case "com.retroframe.finance.gold":
       return <GoldPrice className={className} />;
+    case "com.retroframe.social.youtube":
+      return <YoutubeStats channelId={config.channel_id as string} className={className} />;
+    case "com.retroframe.social.bilibili":
+      return <BilibiliStats uid={config.uid as string} className={className} />;
     default:
       return <div className={`widget-unknown ${className}`}><span>未知组件: {widgetId}</span></div>;
   }

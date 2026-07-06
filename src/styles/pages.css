@@ -1544,6 +1544,169 @@ select option:checked {
   line-height: 1 !important;
 }
 
+/* ── Social Media Widgets (YouTube / Bilibili) ── */
+.social-widget {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1cqw, 12px);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(8px, 1.5cqw, 16px);
+  font-family: 'Orbitron', sans-serif;
+}
+
+.social-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1cqw, 10px);
+}
+
+.social-icon {
+  width: clamp(24px, 4cqw, 36px);
+  height: clamp(24px, 4cqw, 36px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.8rem, 2cqw, 1.2rem);
+  flex-shrink: 0;
+}
+
+.youtube-icon {
+  background: #FF0000;
+  color: white;
+}
+
+.bilibili-icon {
+  background: #00A1D6;
+  color: white;
+}
+
+.social-name {
+  flex: 1;
+  font-size: clamp(0.7rem, 1.8cqw, 1rem);
+  font-weight: 600;
+  color: var(--text-bright, #e0e0e0);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-level {
+  font-size: clamp(0.5rem, 1cqw, 0.65rem);
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #FB7299;
+  color: white;
+  flex-shrink: 0;
+}
+
+.social-edit-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.7rem;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.social-name:hover .social-edit-btn {
+  opacity: 1;
+}
+
+.social-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.social-input {
+  flex: 1;
+  background: var(--bg-card, #1a1a2e);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--text-bright, #e0e0e0);
+  font-size: 0.7rem;
+  font-family: 'Orbitron', sans-serif;
+  outline: none;
+  min-width: 0;
+}
+
+.social-input:focus {
+  border-color: var(--neon-green, #00ffaa);
+}
+
+.social-save {
+  background: var(--neon-green, #00ffaa);
+  color: var(--bg-card, #0c1428);
+  border: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.social-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(4px, 1cqw, 10px);
+  flex: 1;
+  align-items: center;
+}
+
+.social-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: clamp(6px, 1cqw, 12px) 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: clamp(4px, 0.8cqw, 8px);
+  border: 1px solid var(--border);
+}
+
+.social-stat-value {
+  font-size: clamp(0.9rem, 2.5cqw, 1.6rem);
+  font-weight: 700;
+  color: var(--text-bright, #e0e0e0);
+  line-height: 1;
+}
+
+.youtube-widget .social-stat-value {
+  color: #FF0000;
+}
+
+.bilibili-widget .social-stat-value {
+  color: #00A1D6;
+}
+
+.social-stat-label {
+  font-size: clamp(0.5rem, 1.1cqw, 0.7rem);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.social-error,
+.social-loading {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  text-align: center;
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ── Stopwatch — vertically centered ── */
 .stopwatch {
   display: flex;
@@ -1788,25 +1951,26 @@ select option:checked {
   max-height: 60%;
 }
 
-/* ── Pixel Art — fills container ── */
+/* ── Pixel Art — fills container, immersive overlay controls ── */
 .pixel-art-widget {
   display: flex;
   flex-direction: column;
   height: 100%;
   width: 100%;
-  gap: 8px;
+  position: relative;
 }
 
 .pa-canvas-container {
   flex: 1;
-  min-height: 60px;
   width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
   background: #000;
+  position: relative;
 }
 
 .pa-canvas {
@@ -1814,6 +1978,90 @@ select option:checked {
   height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.pa-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 悬停时显示的切换按钮 — 与音乐频谱一致的沉浸式设计 */
+.pa-controls-overlay {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 10;
+}
+
+.pixel-art-widget:hover .pa-controls-overlay {
+  opacity: 1;
+}
+
+.pa-mode-btn {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.15s;
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+}
+
+.pa-mode-btn:hover {
+  border-color: var(--neon-purple);
+  color: var(--neon-purple);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+/* 动画选择器 — 悬停时浮在 canvas 上方 */
+.pa-picker {
+  position: absolute;
+  top: 30px;
+  right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+  z-index: 20;
+  backdrop-filter: blur(8px);
+}
+
+.pa-option {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.6rem;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.pa-option:hover {
+  background: rgba(170, 102, 255, 0.15);
+  color: var(--neon-purple);
+}
+
+.pa-option.active {
+  background: rgba(170, 102, 255, 0.2);
+  color: var(--neon-purple);
 }
 
 /* ── System Monitor — fills container ── */
@@ -1948,32 +2196,7 @@ select option:checked {
 }
 
 /* ── Widget Display (standalone desktop card) ── */
-.widget-display-container {
-  width: 100vw;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-card, #0c1428);
-  overflow: hidden;
-  position: relative;
-  border-radius: 12px;
-  border: 1px solid var(--border-bright, rgba(0, 255, 170, 0.15));
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-}
-
-.widget-content {
-  flex: 1;
-  padding: 12px 16px;
-  overflow: hidden;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.widget-content > * {
-  flex: 1;
-  min-height: 0;
-}
+/* 所有样式由 widgetDisplay.css 统一管理，此处不再覆盖 */
 
 /* ═══════════════════════════════════════════════════════
    Responsive Widgets — Container Queries
@@ -2120,11 +2343,13 @@ select option:checked {
 }
 
 /* ── Pixel Art 响应式 ── */
-.pixel-art-widget {
-  gap: clamp(4px, 2cqmin, 8px);
+.pa-mode-btn {
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  padding: clamp(1px, 0.8cqmin, 3px) clamp(3px, 2cqmin, 6px);
 }
-.pa-canvas-container {
-  min-height: clamp(40px, 30cqmin, 200px);
+.pa-option {
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  padding: clamp(2px, 1cqmin, 4px) clamp(4px, 2cqmin, 8px);
 }
 
 /* ── System Monitor 响应式 ── */
@@ -2181,26 +2406,6 @@ select option:checked {
   max-width: 100%;
   max-height: 100%;
   overflow: hidden;
-}
-
-/* ── 桌面卡片拖动条：始终可见，便于抓取 ── */
-.widget-drag-bar {
-  opacity: 0.55 !important;
-  gap: 6px !important;
-}
-.widget-display-container:hover .widget-drag-bar {
-  opacity: 1 !important;
-}
-.drag-dots {
-  color: rgba(255, 255, 255, 0.4) !important;
-  font-size: 12px !important;
-}
-.drag-hint {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.5rem;
-  color: rgba(255, 255, 255, 0.35);
-  letter-spacing: 1px;
-  user-select: none;
 }
 
 /* ═══════════════════════════════════════════════════════

@@ -15,7 +15,7 @@ import {
   Snake, GameOfLife, ParticleField, MonthCalendar, TodoList, HabitTracker,
   WaterReminder, QuickNote, Calculator, QrCode, UnitConverter,
   ExchangeRate, CryptoPrice, FundPrice, GoldPrice,
-  RssWidget, NetworkInfo
+  RssWidget, NetworkInfo, YoutubeStats, BilibiliStats
 } from "../widgets";
 import { createWidgetWindow, } from "../shared/windowManager";
 import { WidgetCenter } from "./WidgetCenter";
@@ -86,6 +86,8 @@ const WIDGET_MAP: Record<string, () => any> = {
   // 补充遗漏的组件注册（之前在 index.ts 导出但未在 WIDGET_MAP 注册，导致无法显示）
   "com.retroframe.rss": () => <RssWidget url="https://feeds.bbci.co.uk/news/technology/rss.xml" maxItems={6} />,
   "com.retroframe.network.info": () => <NetworkInfo />,
+  "com.retroframe.social.youtube": () => <YoutubeStats />,
+  "com.retroframe.social.bilibili": () => <BilibiliStats />,
 };
 
 /**
