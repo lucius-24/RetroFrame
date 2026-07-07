@@ -60,18 +60,41 @@ pub fn run() {
             // 恢复已保存的小组件窗口位置
             restore_widget_windows(app.handle())?;
 
+            // 启动后延迟巡检：关闭所有无效窗口（非 main 且无有效 widget 参数的窗口）
+            // 这是最后一道防线，防止空窗口残留
+            let patrol_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
+                use crate::database::window_repo;
+                for (label, window) in patrol_handle.webview_windows() {
+                    if label == "main" {
+                        continue;
+                    }
+                    let url = window.url().map(|u| u.to_string()).unwrap_or_default();
+                    let has_widget = url.contains("?widget=") || url.contains("&widget=");
+                    if !has_widget {
+                        tracing::warn!(window_label = %label, url = %url, "检测到无效空窗口，正在关闭");
+                        let _ = window.close();
+                        // 同时删除数据库中的无效记录
+                        let db = patrol_handle.state::<Database>();
+                        let _ = db.with_conn(|c| window_repo::delete(c, &label));
+                    }
+                }
+                tracing::debug!("窗口巡检完成");
+            });
+
             // 注册全局快捷键 Ctrl+Shift+M：恢复鼠标控制
             // 解决"忽略鼠标后无法点击恢复按钮"的死锁问题
             // 必须用全局快捷键（系统级），因为窗口忽略鼠标后无法接收任何点击
             use tauri_plugin_global_shortcut::GlobalShortcutExt;
-            let app_handle = app.handle().clone();
+            let shortcut_handle = app.handle().clone();
             app.global_shortcut().on_shortcut("Ctrl+Shift+M", move |_app, _shortcut, event| {
                 if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
                     // 恢复所有窗口的鼠标控制
-                    for (_, window) in app_handle.webview_windows() {
+                    for (_, window) in shortcut_handle.webview_windows() {
                         let _ = window.set_ignore_cursor_events(false);
                     }
-                    let _ = app_handle.emit("cursor-control-restored", ());
+                    let _ = shortcut_handle.emit("cursor-control-restored", ());
                     tracing::info!("鼠标控制已通过全局快捷键 Ctrl+Shift+M 恢复");
                 }
             })?;
@@ -186,10 +209,10 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
     use tauri::Manager;
 
     let db = app.state::<Database>();
-    // 启动时清理无效（缺少 widget_type）的窗口记录，防止空窗口残留
-    let cleaned = db.with_conn(|c| window_repo::cleanup_invalid_widgets(c))?;
+    // 启动时清理所有无效窗口记录，防止空窗口残留
+    let cleaned = db.with_conn(|c| window_repo::cleanup_invalid_windows(c))?;
     if cleaned > 0 {
-        tracing::info!("清理了 {} 条无效 widget 窗口记录", cleaned);
+        tracing::info!("清理了 {} 条无效窗口记录", cleaned);
     }
     let states = db.with_conn(|c| window_repo::list_by_type(c, "widget"))?;
 

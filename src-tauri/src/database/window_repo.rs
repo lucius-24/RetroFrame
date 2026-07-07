@@ -188,28 +188,42 @@ pub fn list_by_type(conn: &Connection, window_type: &str) -> AppResult<Vec<Windo
         .map_err(|e| AppError::DatabaseError(format!("Collect windows by type: {}", e)))
 }
 
-/// Clean up invalid widget window records (missing or empty widget_type in config).
+/// Clean up all invalid window records (non-main windows with missing/invalid config).
+/// - For "widget" type: requires non-empty widget_type in config
+/// - For other types: requires valid JSON config with at least a "mode" field
+/// - Always preserves the "main" window
 /// Returns the number of deleted records.
-pub fn cleanup_invalid_widgets(conn: &Connection) -> AppResult<usize> {
+pub fn cleanup_invalid_windows(conn: &Connection) -> AppResult<usize> {
     let mut stmt = conn
-        .prepare(&format!("SELECT window_id, config FROM window_states WHERE window_type = 'widget'"))
+        .prepare(&format!("SELECT window_id, window_type, config FROM window_states WHERE window_id != 'main'"))
         .map_err(|e| AppError::DatabaseError(format!("Prepare cleanup: {}", e)))?;
 
     let rows = stmt
         .query_map([], |row| {
             let id: String = row.get(0)?;
-            let config: String = row.get(1)?;
-            Ok((id, config))
+            let wtype: String = row.get(1)?;
+            let config: String = row.get(2)?;
+            Ok((id, wtype, config))
         })
         .map_err(|e| AppError::DatabaseError(format!("Query cleanup: {}", e)))?;
 
     let mut to_delete = Vec::new();
     for row in rows {
-        let (id, config) = row.map_err(|e| AppError::DatabaseError(format!("Row cleanup: {}", e)))?;
+        let (id, wtype, config) = row.map_err(|e| AppError::DatabaseError(format!("Row cleanup: {}", e)))?;
         let is_valid = serde_json::from_str::<serde_json::Value>(&config)
             .ok()
-            .and_then(|v| v.get("widget_type").and_then(|t| t.as_str()).map(|s| s.to_string()))
-            .map(|s| !s.trim().is_empty())
+            .map(|v| {
+                if wtype == "widget" {
+                    // Widget windows must have a non-empty widget_type
+                    v.get("widget_type")
+                        .and_then(|t| t.as_str())
+                        .map(|s| !s.trim().is_empty())
+                        .unwrap_or(false)
+                } else {
+                    // Other window types must have at least a "mode" field
+                    v.get("mode").is_some()
+                }
+            })
             .unwrap_or(false);
         if !is_valid {
             to_delete.push(id);
@@ -218,7 +232,7 @@ pub fn cleanup_invalid_widgets(conn: &Connection) -> AppResult<usize> {
 
     let count = to_delete.len();
     for id in &to_delete {
-        tracing::warn!(window_id = %id, "清理无效 widget 窗口记录");
+        tracing::warn!(window_id = %id, "清理无效窗口记录");
         conn.execute("DELETE FROM window_states WHERE window_id = ?1", params![id])
             .map_err(|e| AppError::DatabaseError(format!("Delete invalid window {}: {}", id, e)))?;
     }

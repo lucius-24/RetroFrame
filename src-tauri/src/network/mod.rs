@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn test_network_speed() {
-        let speed = get_network_speed();
+        let _speed = get_network_speed();
         std::thread::sleep(std::time::Duration::from_millis(200));
         let speed2 = get_network_speed();
         // Should have valid display strings

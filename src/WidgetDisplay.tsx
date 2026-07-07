@@ -25,8 +25,32 @@ interface MonitorInfo {
   height: number;
 }
 
+function closeInvalidWindow(reason: string) {
+  console.warn(`WidgetDisplay: ${reason}，自动关闭窗口`);
+  // 多次尝试关闭，防止窗口未完全初始化时 close 失败
+  const tryClose = (attempts: number) => {
+    getCurrentWindow()
+      .close()
+      .catch(() => {
+        if (attempts > 0) {
+          setTimeout(() => tryClose(attempts - 1), 100);
+        }
+      });
+  };
+  tryClose(5);
+}
+
+// 立即检查 URL 参数，在组件渲染前就判断是否有效
+const initialParams = new URLSearchParams(window.location.search);
+const initialWidgetType = initialParams.get("widget");
+const hasValidInitialWidget = initialWidgetType != null && initialWidgetType.trim() !== "";
+
+if (!hasValidInitialWidget) {
+  closeInvalidWindow("缺少有效 widget 参数");
+}
+
 export function WidgetDisplay() {
-  const [widgetType, setWidgetType] = useState<string | null>(null);
+  const [widgetType, setWidgetType] = useState<string | null>(hasValidInitialWidget ? initialWidgetType : null);
   const [definition, setDefinition] = useState<any>(null);
   const [hovered, setHovered] = useState(false);
   const [showSizePicker, setShowSizePicker] = useState(false);
@@ -42,15 +66,10 @@ export function WidgetDisplay() {
   stateRef.current = { locked, ignoreCursor, alwaysOnTop, widgetType };
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const type = params.get("widget");
-
-    if (!type || type.trim() === "") {
-      // URL 中无有效 widget 参数，自动关闭窗口防止空窗口残留
-      console.warn("WidgetDisplay: 缺少 widget 参数，自动关闭窗口");
-      getCurrentWindow().close().catch(() => {});
+    if (!hasValidInitialWidget) {
       return;
     }
+    const type = initialWidgetType!;
 
     setWidgetType(type);
     stateRef.current.widgetType = type;
@@ -248,8 +267,9 @@ export function WidgetDisplay() {
     getCurrentWindow().startDragging().catch(() => {});
   };
 
-  if (!widgetType) {
-    return <div className="widget-display-container">加载中...</div>;
+  if (!widgetType || !hasValidInitialWidget) {
+    closeInvalidWindow("widgetType 无效");
+    return null;
   }
 
   return (

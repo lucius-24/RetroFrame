@@ -8,7 +8,15 @@ import "./widgets/widgets.css";
 import "./styles/pages.css";
 
 const params = new URLSearchParams(window.location.search);
-const isWidgetDisplay = params.has("widget");
+const widgetParam = params.get("widget");
+const isWidgetDisplay = widgetParam != null && widgetParam.trim() !== "";
+
+// 如果有 widget 参数但值为空，立即尝试关闭窗口
+if (params.has("widget") && !isWidgetDisplay) {
+  import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+    getCurrentWindow().close().catch(() => {});
+  }).catch(() => {});
+}
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
