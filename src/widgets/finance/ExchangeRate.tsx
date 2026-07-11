@@ -24,12 +24,12 @@ export function ExchangeRate({ className = "" }: { className?: string }) {
 
   // 每 30 秒模拟汇率波动（±0.5%）
   useScheduler(() => {
-      setRates((prev) =>
-        prev.map((r) => {
-          const delta = r.rate * (Math.random() - 0.5) * 0.01;
-          return { ...r, prev: r.rate, rate: parseFloat((r.rate + delta).toFixed(4)) };
-        })
-      );
+    setRates((prev) =>
+      prev.map((r) => {
+        const delta = r.rate * (Math.random() - 0.5) * 0.01;
+        return { ...r, prev: r.rate, rate: parseFloat((r.rate + delta).toFixed(4)) };
+      }),
+    );
   }, 30000);
 
   return (
@@ -43,7 +43,10 @@ export function ExchangeRate({ className = "" }: { className?: string }) {
             <div key={r.code} className="er-item">
               <span className="er-name">{r.name}</span>
               <span className="er-rate">{r.rate.toFixed(4)}</span>
-              <span className="er-change" style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}>
+              <span
+                className="er-change"
+                style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
+              >
                 {up ? "▲" : "▼"} {Math.abs(parseFloat(change))}%
               </span>
             </div>

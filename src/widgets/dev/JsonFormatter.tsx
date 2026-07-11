@@ -43,13 +43,15 @@ export function JsonFormatter({ className = "" }: { className?: string }) {
         rows={3}
       />
       <div className="jf-actions">
-        <button className="jf-btn" onClick={format}>格式化</button>
-        <button className="jf-btn" onClick={minify}>压缩</button>
+        <button className="jf-btn" onClick={format}>
+          格式化
+        </button>
+        <button className="jf-btn" onClick={minify}>
+          压缩
+        </button>
       </div>
       {error && <div className="jf-error">⚠ {error}</div>}
-      {!error && output && (
-        <pre className="jf-output">{output}</pre>
-      )}
+      {!error && output && <pre className="jf-output">{output}</pre>}
     </div>
   );
 }

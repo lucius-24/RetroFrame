@@ -31,13 +31,26 @@ interface WeatherWidgetProps {
 }
 
 const WEATHER_ICONS: Record<number, string> = {
-  0: "☀", 1: "🌤", 2: "⛅", 3: "☁",
-  45: "🌫", 48: "🌫",
-  51: "🌦", 53: "🌦", 55: "🌧",
-  61: "🌧", 63: "🌧", 65: "🌧",
-  71: "❄", 73: "❄", 75: "❄",
-  80: "🌦", 81: "🌧", 82: "⛈",
-  95: "⛈", 96: "⛈",
+  0: "☀",
+  1: "🌤",
+  2: "⛅",
+  3: "☁",
+  45: "🌫",
+  48: "🌫",
+  51: "🌦",
+  53: "🌦",
+  55: "🌧",
+  61: "🌧",
+  63: "🌧",
+  65: "🌧",
+  71: "❄",
+  73: "❄",
+  75: "❄",
+  80: "🌦",
+  81: "🌧",
+  82: "⛈",
+  95: "⛈",
+  96: "⛈",
 };
 
 interface GeoResult {
@@ -71,9 +84,15 @@ let autoLocationRequest: Promise<AutoLocation> | null = null;
 
 function readCachedLocation(): AutoLocation | null {
   try {
-    const cached = JSON.parse(localStorage.getItem(LOCATION_CACHE_KEY) || "null") as AutoLocation | null;
+    const cached = JSON.parse(
+      localStorage.getItem(LOCATION_CACHE_KEY) || "null",
+    ) as AutoLocation | null;
     if (!cached || !Number.isFinite(cached.lat) || !Number.isFinite(cached.lon)) return null;
-    if (cached.source !== "manual" && (!Number.isFinite(cached.savedAt) || Date.now() - cached.savedAt > AUTO_LOCATION_TTL_MS)) return null;
+    if (
+      cached.source !== "manual" &&
+      (!Number.isFinite(cached.savedAt) || Date.now() - cached.savedAt > AUTO_LOCATION_TTL_MS)
+    )
+      return null;
     return cached;
   } catch {
     return null;
@@ -81,14 +100,28 @@ function readCachedLocation(): AutoLocation | null {
 }
 
 function cacheLocation(location: AutoLocation) {
-  try { localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(location)); } catch { /* storage is optional */ }
+  try {
+    localStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(location));
+  } catch {
+    /* storage is optional */
+  }
 }
 
 function locateFromDevice(): Promise<AutoLocation> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error("geolocation unavailable")); return; }
+    if (!navigator.geolocation) {
+      reject(new Error("geolocation unavailable"));
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ city: "当前位置", lat: coords.latitude, lon: coords.longitude, source: "device", savedAt: Date.now() }),
+      ({ coords }) =>
+        resolve({
+          city: "当前位置",
+          lat: coords.latitude,
+          lon: coords.longitude,
+          source: "device",
+          savedAt: Date.now(),
+        }),
       reject,
       { enableHighAccuracy: false, timeout: 6000, maximumAge: 30 * 60 * 1000 },
     );
@@ -98,7 +131,7 @@ function locateFromDevice(): Promise<AutoLocation> {
 async function locateFromIp(): Promise<AutoLocation> {
   const response = await fetch("https://ipwho.is/?lang=zh");
   if (!response.ok) throw new Error(`IP location failed: ${response.status}`);
-  const data = await response.json() as IpLocationResponse;
+  const data = (await response.json()) as IpLocationResponse;
   if (!data.success || !Number.isFinite(data.latitude) || !Number.isFinite(data.longitude)) {
     throw new Error("IP location returned invalid coordinates");
   }
@@ -117,8 +150,13 @@ function getAutoLocation(): Promise<AutoLocation> {
   if (!autoLocationRequest) {
     autoLocationRequest = locateFromDevice()
       .catch(locateFromIp)
-      .then((location) => { cacheLocation(location); return location; })
-      .finally(() => { autoLocationRequest = null; });
+      .then((location) => {
+        cacheLocation(location);
+        return location;
+      })
+      .finally(() => {
+        autoLocationRequest = null;
+      });
   }
   return autoLocationRequest;
 }
@@ -142,9 +180,12 @@ export function WeatherWidget({
   const [searching, setSearching] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => () => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (hasConfiguredLocation) return;
@@ -162,7 +203,9 @@ export function WeatherWidget({
         setLat(39.9042);
         setLon(116.4074);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [hasConfiguredLocation]);
 
   const fetchWeather = useCallback(async () => {
@@ -174,9 +217,8 @@ export function WeatherWidget({
       setWeather(result);
       setError(null);
     } catch (err) {
-      const msg = err instanceof Error
-        ? err.message
-        : typeof err === "string" ? err : "天气数据获取失败";
+      const msg =
+        err instanceof Error ? err.message : typeof err === "string" ? err : "天气数据获取失败";
       setError(msg);
     }
   }, [lat, lon, selectedCity]);
@@ -188,14 +230,21 @@ export function WeatherWidget({
 
   const searchCities = useCallback((query: string) => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (!query || query.length < 2) { setSearchResults([]); return; }
+    if (!query || query.length < 2) {
+      setSearchResults([]);
+      return;
+    }
     setSearching(true);
     searchTimer.current = setTimeout(async () => {
       try {
-        const resp = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=zh`);
+        const resp = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=zh`,
+        );
         const data = await resp.json();
         setSearchResults(data.results || []);
-      } catch { setSearchResults([]); }
+      } catch {
+        setSearchResults([]);
+      }
       setSearching(false);
     }, 300);
   }, []);
@@ -207,26 +256,53 @@ export function WeatherWidget({
     setShowSearch(false);
     setSearchQuery("");
     setSearchResults([]);
-    cacheLocation({ city: geo.name, lat: geo.latitude, lon: geo.longitude, source: "manual", savedAt: Date.now() });
+    cacheLocation({
+      city: geo.name,
+      lat: geo.latitude,
+      lon: geo.longitude,
+      source: "manual",
+      savedAt: Date.now(),
+    });
   };
 
   const cityPicker = configurable ? (
     <div className="weather-city-picker">
-      <button type="button" className="weather-city" aria-expanded={showSearch}
-        onClick={() => setShowSearch(!showSearch)}>
+      <button
+        type="button"
+        className="weather-city"
+        aria-expanded={showSearch}
+        onClick={() => setShowSearch(!showSearch)}
+      >
         {selectedCity} ▾
       </button>
       {showSearch && (
         <div className="weather-search-dropdown">
-          <input className="weather-search-input" aria-label="搜索天气城市" placeholder="搜索城市..." value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); searchCities(e.target.value); }} autoFocus />
+          <input
+            className="weather-search-input"
+            aria-label="搜索天气城市"
+            placeholder="搜索城市..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              searchCities(e.target.value);
+            }}
+            autoFocus
+          />
           {searching && <div className="weather-search-status">搜索中...</div>}
           {searchResults.length > 0 && (
             <div className="weather-search-results">
               {searchResults.map((geo) => (
-                <button type="button" key={geo.id} className="weather-search-item" onClick={() => selectCity(geo)}>
+                <button
+                  type="button"
+                  key={geo.id}
+                  className="weather-search-item"
+                  onClick={() => selectCity(geo)}
+                >
                   <span className="geo-name">{geo.name}</span>
-                  <span className="geo-region">{geo.admin1 ? `${geo.admin1}, ` : ""}{geo.country}</span>
+                  <span className="geo-region">
+                    {geo.admin1 ? `${geo.admin1}, ` : ""}
+                    {geo.country}
+                  </span>
                 </button>
               ))}
             </div>
@@ -234,16 +310,30 @@ export function WeatherWidget({
         </div>
       )}
     </div>
-  ) : <span className="weather-city">{selectedCity}</span>;
-
-  if (error) return (
-    <div className={`weather-widget weather-state ${className}`}>
-      <div className="weather-error" role="alert">⚠ {error}</div>
-      {cityPicker}
-      <button type="button" className="weather-retry" onClick={() => fetchWeather()}>重新加载</button>
-    </div>
+  ) : (
+    <span className="weather-city">{selectedCity}</span>
   );
-  if (!weather) return <div className={`weather-widget weather-state ${className}`}><div className="weather-loading">{selectedCity === "正在定位" ? "正在定位..." : "加载天气..."}</div></div>;
+
+  if (error)
+    return (
+      <div className={`weather-widget weather-state ${className}`}>
+        <div className="weather-error" role="alert">
+          ⚠ {error}
+        </div>
+        {cityPicker}
+        <button type="button" className="weather-retry" onClick={() => fetchWeather()}>
+          重新加载
+        </button>
+      </div>
+    );
+  if (!weather)
+    return (
+      <div className={`weather-widget weather-state ${className}`}>
+        <div className="weather-loading">
+          {selectedCity === "正在定位" ? "正在定位..." : "加载天气..."}
+        </div>
+      </div>
+    );
 
   const icon = WEATHER_ICONS[weather.weather_code] || "🌡";
   const formatTime = (iso: string) => {
@@ -251,7 +341,9 @@ export function WeatherWidget({
     try {
       const d = new Date(iso);
       return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
-    } catch { return iso; }
+    } catch {
+      return iso;
+    }
   };
 
   return (

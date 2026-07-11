@@ -51,7 +51,12 @@ describe("useScheduler", () => {
   it("does not overlap an async callback with itself", async () => {
     vi.useFakeTimers();
     let resolve!: () => void;
-    const callback = vi.fn(() => new Promise<void>((done) => { resolve = done; }));
+    const callback = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+    );
     const view = render(<SingleConsumer callback={callback} />);
     expect(callback).toHaveBeenCalledTimes(1);
 

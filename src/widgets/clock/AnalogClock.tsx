@@ -26,7 +26,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
   const secondAngle = seconds * 6;
 
   const handEnd = (angle: number, length: number) => {
-    const rad = (angle - 90) * Math.PI / 180;
+    const rad = ((angle - 90) * Math.PI) / 180;
     return {
       x: 60 + length * Math.cos(rad),
       y: 60 + length * Math.sin(rad),
@@ -52,8 +52,10 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
           return (
             <line
               key={i}
-              x1={inner.x} y1={inner.y}
-              x2={outer.x} y2={outer.y}
+              x1={inner.x}
+              y1={inner.y}
+              x2={outer.x}
+              y2={outer.y}
               stroke="var(--text-secondary)"
               strokeWidth={i % 3 === 0 ? 2 : 1}
             />
@@ -61,7 +63,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
         })}
 
         {/* Hour numbers */}
-        {[12, 3, 6, 9].map(n => {
+        {[12, 3, 6, 9].map((n) => {
           const angle = n * 30;
           const pos = handEnd(angle, 40);
           return (
@@ -72,18 +74,39 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
         })}
 
         {/* Hour hand */}
-        <line x1="60" y1="60" x2={hourEnd.x} y2={hourEnd.y}
-          stroke="var(--text-primary)" strokeWidth="3" strokeLinecap="round" />
+        <line
+          x1="60"
+          y1="60"
+          x2={hourEnd.x}
+          y2={hourEnd.y}
+          stroke="var(--text-primary)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
 
         {/* Minute hand */}
-        <line x1="60" y1="60" x2={minuteEnd.x} y2={minuteEnd.y}
-          stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" />
+        <line
+          x1="60"
+          y1="60"
+          x2={minuteEnd.x}
+          y2={minuteEnd.y}
+          stroke="var(--text-primary)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
 
         {/* Second hand */}
         {showSeconds && (
-          <line x1="60" y1="60" x2={secondEnd.x} y2={secondEnd.y}
-            stroke="var(--neon-green)" strokeWidth="1" strokeLinecap="round"
-            style={{ filter: "drop-shadow(0 0 3px var(--neon-green))" }} />
+          <line
+            x1="60"
+            y1="60"
+            x2={secondEnd.x}
+            y2={secondEnd.y}
+            stroke="var(--neon-green)"
+            strokeWidth="1"
+            strokeLinecap="round"
+            style={{ filter: "drop-shadow(0 0 3px var(--neon-green))" }}
+          />
         )}
 
         {/* Center dot */}

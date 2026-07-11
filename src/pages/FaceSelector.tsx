@@ -24,7 +24,7 @@ export function FaceSelector({ onBack, onThemeChange }: FaceSelectorProps) {
     setSelectedFace(face);
 
     // Apply the face's theme
-    const themeIdx = BUILTIN_THEMES.findIndex(t => t.id === face.theme);
+    const themeIdx = BUILTIN_THEMES.findIndex((t) => t.id === face.theme);
     if (themeIdx >= 0) {
       onThemeChange(themeIdx);
       applyTheme(BUILTIN_THEMES[themeIdx]);
@@ -35,8 +35,12 @@ export function FaceSelector({ onBack, onThemeChange }: FaceSelectorProps) {
     return (
       <div className="app">
         <header className="app-header">
-          <button className="header-btn" onClick={() => setSelectedFace(null)}>← 返回</button>
-          <h1>{selectedFace.icon} {selectedFace.name}</h1>
+          <button className="header-btn" onClick={() => setSelectedFace(null)}>
+            ← 返回
+          </button>
+          <h1>
+            {selectedFace.icon} {selectedFace.name}
+          </h1>
           <span />
         </header>
         <main className="app-main">
@@ -60,13 +64,15 @@ export function FaceSelector({ onBack, onThemeChange }: FaceSelectorProps) {
   return (
     <div className="app">
       <header className="app-header">
-        <button className="header-btn" onClick={onBack}>← 返回</button>
+        <button className="header-btn" onClick={onBack}>
+          ← 返回
+        </button>
         <h1>场景模板</h1>
         <span />
       </header>
       <main className="app-main">
         <div className="face-list">
-          {BUILTIN_FACES.map(face => (
+          {BUILTIN_FACES.map((face) => (
             <div key={face.id} className="face-card" onClick={() => selectFace(face)}>
               <div className="face-icon">{face.icon}</div>
               <div className="face-info">

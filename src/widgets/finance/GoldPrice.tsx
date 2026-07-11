@@ -23,12 +23,12 @@ export function GoldPrice({ className = "" }: { className?: string }) {
 
   // 每 60 秒模拟价格波动（±0.8%）
   useScheduler(() => {
-      setMetals((prev) =>
-        prev.map((m) => {
-          const delta = m.price * (Math.random() - 0.5) * 0.008;
-          return { ...m, prev: m.price, price: parseFloat((m.price + delta).toFixed(2)) };
-        })
-      );
+    setMetals((prev) =>
+      prev.map((m) => {
+        const delta = m.price * (Math.random() - 0.5) * 0.008;
+        return { ...m, prev: m.price, price: parseFloat((m.price + delta).toFixed(2)) };
+      }),
+    );
   }, 60000);
 
   return (
@@ -42,7 +42,10 @@ export function GoldPrice({ className = "" }: { className?: string }) {
             <div key={m.code} className="gp-item">
               <span className="gp-name">{m.name}</span>
               <span className="gp-price">¥{m.price.toFixed(2)}</span>
-              <span className="gp-change" style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}>
+              <span
+                className="gp-change"
+                style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
+              >
                 {up ? "▲" : "▼"} {Math.abs(parseFloat(change))}%
               </span>
             </div>

@@ -25,7 +25,9 @@ export function Stopwatch({ className = "" }: StopwatchProps) {
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
     }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [running]);
 
   const formatTime = (ms: number) => {
@@ -39,16 +41,28 @@ export function Stopwatch({ className = "" }: StopwatchProps) {
     if (!running) startRef.current = Date.now() - elapsed;
     setRunning(!running);
   };
-  const reset = () => { setRunning(false); setElapsed(0); setLaps([]); };
-  const lap = () => { if (running) setLaps(prev => [elapsed, ...prev]); };
+  const reset = () => {
+    setRunning(false);
+    setElapsed(0);
+    setLaps([]);
+  };
+  const lap = () => {
+    if (running) setLaps((prev) => [elapsed, ...prev]);
+  };
 
   return (
     <div className={`stopwatch ${className}`}>
       <div className="sw-display">{formatTime(elapsed)}</div>
       <div className="sw-controls">
-        <button className="sw-btn" onClick={toggle}>{running ? "⏸" : "▶"}</button>
-        <button className="sw-btn" onClick={lap} disabled={!running}>⊕</button>
-        <button className="sw-btn" onClick={reset}>■</button>
+        <button className="sw-btn" onClick={toggle}>
+          {running ? "⏸" : "▶"}
+        </button>
+        <button className="sw-btn" onClick={lap} disabled={!running}>
+          ⊕
+        </button>
+        <button className="sw-btn" onClick={reset}>
+          ■
+        </button>
       </div>
       {laps.length > 0 && (
         <div className="sw-laps">

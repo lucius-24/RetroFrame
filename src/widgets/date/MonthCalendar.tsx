@@ -30,10 +30,14 @@ export function MonthCalendar({ className = "" }: { className?: string }) {
 
   return (
     <div className={`month-calendar ${className}`}>
-      <div className="mc-header">{year}年{month + 1}月</div>
+      <div className="mc-header">
+        {year}年{month + 1}月
+      </div>
       <div className="mc-grid">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="mc-weekday">{w}</div>
+          <div key={w} className="mc-weekday">
+            {w}
+          </div>
         ))}
         {cells.map((d, i) => (
           <div

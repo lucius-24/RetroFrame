@@ -27,7 +27,14 @@ interface DiskSpaceProps {
 export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
   const [disks, setDisks] = useState<DiskInfo[]>([]);
 
-  useScheduler(() => invoke<DiskInfo[]>("get_disk_space").then(setDisks).catch(() => {}), 30000, { immediate: true });
+  useScheduler(
+    () =>
+      invoke<DiskInfo[]>("get_disk_space")
+        .then(setDisks)
+        .catch(() => {}),
+    30000,
+    { immediate: true },
+  );
 
   if (disks.length === 0) {
     return (
@@ -44,14 +51,21 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
       <div className={`disk-space disk-compact ${className}`}>
         <div className="disk-header">
           <span className="disk-label">💾 {primary.drive}</span>
-          <span className="disk-value">{primary.used_display} / {primary.total_display}</span>
+          <span className="disk-value">
+            {primary.used_display} / {primary.total_display}
+          </span>
         </div>
         <div className="disk-bar">
           <div
             className="disk-bar-fill"
             style={{
               width: `${primary.usage_percent}%`,
-              backgroundColor: primary.usage_percent > 90 ? "var(--neon-red)" : primary.usage_percent > 75 ? "var(--neon-yellow)" : "var(--neon-cyan)",
+              backgroundColor:
+                primary.usage_percent > 90
+                  ? "var(--neon-red)"
+                  : primary.usage_percent > 75
+                    ? "var(--neon-yellow)"
+                    : "var(--neon-cyan)",
             }}
           />
         </div>
@@ -66,14 +80,21 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
         <div key={disk.drive} className="disk-row">
           <div className="disk-row-header">
             <span className="disk-drive">{disk.drive}</span>
-            <span className="disk-info">{disk.used_display} / {disk.total_display}</span>
+            <span className="disk-info">
+              {disk.used_display} / {disk.total_display}
+            </span>
           </div>
           <div className="disk-bar">
             <div
               className="disk-bar-fill"
               style={{
                 width: `${disk.usage_percent}%`,
-                backgroundColor: disk.usage_percent > 90 ? "var(--neon-red)" : disk.usage_percent > 75 ? "var(--neon-yellow)" : "var(--neon-cyan)",
+                backgroundColor:
+                  disk.usage_percent > 90
+                    ? "var(--neon-red)"
+                    : disk.usage_percent > 75
+                      ? "var(--neon-yellow)"
+                      : "var(--neon-cyan)",
               }}
             />
           </div>

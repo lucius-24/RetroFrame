@@ -49,14 +49,19 @@ export function WaterReminder({ className = "" }: { className?: string }) {
     <div className={`water-reminder ${className}`}>
       <div className="wr-header">💧 喝水提醒</div>
       <div className="wr-count">
-        {count}<span className="wr-unit">/ {GOAL} 杯</span>
+        {count}
+        <span className="wr-unit">/ {GOAL} 杯</span>
       </div>
       <div className="wr-bar">
         <div className="wr-fill" style={{ width: `${progress}%` }} />
       </div>
       <div className="wr-actions">
-        <button className="wr-btn wr-add" onClick={() => persist(count + 1)}>+1 杯</button>
-        <button className="wr-btn wr-reset" onClick={() => persist(0)}>重置</button>
+        <button className="wr-btn wr-add" onClick={() => persist(count + 1)}>
+          +1 杯
+        </button>
+        <button className="wr-btn wr-reset" onClick={() => persist(0)}>
+          重置
+        </button>
       </div>
       {count >= GOAL && <div className="wr-done">🎉 今日目标已达成！</div>}
     </div>

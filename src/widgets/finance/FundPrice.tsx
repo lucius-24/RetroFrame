@@ -60,7 +60,10 @@ export function FundPrice({ className = "" }: { className?: string }) {
               </div>
               <div className="fp-right">
                 <span className="fp-nav">{f.nav.toFixed(4)}</span>
-                <span className="fp-change" style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}>
+                <span
+                  className="fp-change"
+                  style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
+                >
                   {up ? "▲" : "▼"} {Math.abs(f.change).toFixed(2)}%
                 </span>
               </div>

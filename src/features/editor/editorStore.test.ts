@@ -37,7 +37,11 @@ describe("editorStore", () => {
       sceneId: "scene-1",
       widgets: [expect.objectContaining({ id: widget.id, x: 30 })],
     });
-    expect(useEditorStore.getState()).toMatchObject({ isDirty: false, isSaving: false, saveError: null });
+    expect(useEditorStore.getState()).toMatchObject({
+      isDirty: false,
+      isSaving: false,
+      saveError: null,
+    });
   });
 
   it("keeps the scene dirty and exposes save failures", async () => {
@@ -47,7 +51,11 @@ describe("editorStore", () => {
 
     await expect(useEditorStore.getState().saveScene()).rejects.toThrow("database unavailable");
 
-    expect(useEditorStore.getState()).toMatchObject({ isDirty: true, isSaving: false, saveError: "database unavailable" });
+    expect(useEditorStore.getState()).toMatchObject({
+      isDirty: true,
+      isSaving: false,
+      saveError: "database unavailable",
+    });
   });
 
   it("records property changes and layer reordering in undo history", async () => {
@@ -57,9 +65,15 @@ describe("editorStore", () => {
     useEditorStore.getState().pushHistory();
     useEditorStore.getState().reorderWidget(widget.id, 4);
 
-    expect(useEditorStore.getState().widgets[0]).toMatchObject({ name: "Updated clock", z_index: 4 });
+    expect(useEditorStore.getState().widgets[0]).toMatchObject({
+      name: "Updated clock",
+      z_index: 4,
+    });
     useEditorStore.getState().undo();
-    expect(useEditorStore.getState().widgets[0]).toMatchObject({ name: "Updated clock", z_index: 0 });
+    expect(useEditorStore.getState().widgets[0]).toMatchObject({
+      name: "Updated clock",
+      z_index: 0,
+    });
     useEditorStore.getState().undo();
     expect(useEditorStore.getState().widgets[0]).toMatchObject({ name: "Clock", z_index: 0 });
   });

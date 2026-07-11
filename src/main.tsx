@@ -10,19 +10,34 @@ const params = new URLSearchParams(window.location.search);
 const widgetParam = params.get("widget");
 const isWidgetDisplay = widgetParam != null && widgetParam.trim() !== "";
 
-const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
-const WidgetDisplay = lazy(() => import("./WidgetDisplay").then((module) => ({ default: module.WidgetDisplay })));
+const HomePage = lazy(() =>
+  import("./pages/HomePage").then((module) => ({ default: module.HomePage })),
+);
+const WidgetDisplay = lazy(() =>
+  import("./WidgetDisplay").then((module) => ({ default: module.WidgetDisplay })),
+);
 
 // 如果有 widget 参数但值为空，立即尝试关闭窗口
 if (params.has("widget") && !isWidgetDisplay) {
-  import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-    getCurrentWindow().close().catch(() => {});
-  }).catch(() => {});
+  import("@tauri-apps/api/window")
+    .then(({ getCurrentWindow }) => {
+      getCurrentWindow()
+        .close()
+        .catch(() => {});
+    })
+    .catch(() => {});
 }
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <Suspense fallback={<div className="app-loading app-loading-brand" role="status"><img src={retroFrameLogo} alt="" />正在加载 RetroFrame…</div>}>
+    <Suspense
+      fallback={
+        <div className="app-loading app-loading-brand" role="status">
+          <img src={retroFrameLogo} alt="" />
+          正在加载 RetroFrame…
+        </div>
+      }
+    >
       {isWidgetDisplay ? <WidgetDisplay /> : <HomePage />}
     </Suspense>
   </React.StrictMode>,

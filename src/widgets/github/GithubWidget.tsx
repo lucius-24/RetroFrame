@@ -64,25 +64,25 @@ export function GithubWidget({
 
   // Fetch repo data
   const fetchData = useCallback(async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await invoke<GithubData>("fetch_github_repo", { owner, repo });
-        setData(result);
-      } catch (e) {
-        console.error("GitHub fetch failed:", e);
-        setError(String(e));
-      }
-      setLoading(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await invoke<GithubData>("fetch_github_repo", { owner, repo });
+      setData(result);
+    } catch (e) {
+      console.error("GitHub fetch failed:", e);
+      setError(String(e));
+    }
+    setLoading(false);
   }, [owner, repo]);
 
   const fetchStats = useCallback(async () => {
-      try {
-        const result = await invoke<GithubStats>("fetch_github_stats", { owner, repo });
-        setStats(result);
-      } catch (e) {
-        console.error("GitHub stats failed:", e);
-      }
+    try {
+      const result = await invoke<GithubStats>("fetch_github_stats", { owner, repo });
+      setStats(result);
+    } catch (e) {
+      console.error("GitHub stats failed:", e);
+    }
   }, [owner, repo]);
 
   const refresh = useCallback(async () => {
@@ -111,13 +111,32 @@ export function GithubWidget({
       <div className="gh-header">
         {editing ? (
           <div className="gh-edit">
-            <input className="gh-input" value={editOwner} onChange={e => setEditOwner(e.target.value)} placeholder="owner" />
+            <input
+              className="gh-input"
+              value={editOwner}
+              onChange={(e) => setEditOwner(e.target.value)}
+              placeholder="owner"
+            />
             <span>/</span>
-            <input className="gh-input" value={editRepo} onChange={e => setEditRepo(e.target.value)} placeholder="repo" />
-            <button className="gh-save" onClick={saveRepo}>✓</button>
+            <input
+              className="gh-input"
+              value={editRepo}
+              onChange={(e) => setEditRepo(e.target.value)}
+              placeholder="repo"
+            />
+            <button className="gh-save" onClick={saveRepo}>
+              ✓
+            </button>
           </div>
         ) : (
-          <div className="gh-repo-name" onClick={() => { setEditing(true); setEditOwner(owner); setEditRepo(repo); }}>
+          <div
+            className="gh-repo-name"
+            onClick={() => {
+              setEditing(true);
+              setEditOwner(owner);
+              setEditRepo(repo);
+            }}
+          >
             {owner}/{repo}
             <button className="gh-edit-btn">✎</button>
           </div>
@@ -131,10 +150,22 @@ export function GithubWidget({
       ) : data ? (
         <>
           <div className="gh-stats">
-            <div className="gh-stat"><span className="gh-stat-value">☆ {data.stars}</span><span className="gh-stat-label">Stars</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">⑂ {data.forks}</span><span className="gh-stat-label">Forks</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">⊙ {data.open_issues}</span><span className="gh-stat-label">Issues</span></div>
-            <div className="gh-stat"><span className="gh-stat-value">👁 {data.watchers}</span><span className="gh-stat-label">Watch</span></div>
+            <div className="gh-stat">
+              <span className="gh-stat-value">☆ {data.stars}</span>
+              <span className="gh-stat-label">Stars</span>
+            </div>
+            <div className="gh-stat">
+              <span className="gh-stat-value">⑂ {data.forks}</span>
+              <span className="gh-stat-label">Forks</span>
+            </div>
+            <div className="gh-stat">
+              <span className="gh-stat-value">⊙ {data.open_issues}</span>
+              <span className="gh-stat-label">Issues</span>
+            </div>
+            <div className="gh-stat">
+              <span className="gh-stat-value">👁 {data.watchers}</span>
+              <span className="gh-stat-label">Watch</span>
+            </div>
           </div>
 
           {stats && (

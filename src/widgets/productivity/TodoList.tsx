@@ -48,7 +48,10 @@ export function TodoList({ className = "" }: { className?: string }) {
   return (
     <div className={`todo-list ${className}`}>
       <div className="tl-header">
-        待办清单 <span className="tl-count">{done}/{items.length}</span>
+        待办清单{" "}
+        <span className="tl-count">
+          {done}/{items.length}
+        </span>
       </div>
       <div className="tl-input-row">
         <input
@@ -58,14 +61,18 @@ export function TodoList({ className = "" }: { className?: string }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
         />
-        <button className="tl-add-btn" onClick={add}>+</button>
+        <button className="tl-add-btn" onClick={add}>
+          +
+        </button>
       </div>
       <div className="tl-items">
         {items.map((i) => (
           <div key={i.id} className={`tl-item ${i.done ? "tl-done" : ""}`}>
             <input type="checkbox" checked={i.done} onChange={() => toggle(i.id)} />
             <span className="tl-text">{i.text}</span>
-            <button className="tl-del" onClick={() => remove(i.id)}>✕</button>
+            <button className="tl-del" onClick={() => remove(i.id)}>
+              ✕
+            </button>
           </div>
         ))}
         {items.length === 0 && <div className="tl-empty">暂无待办</div>}

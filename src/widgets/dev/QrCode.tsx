@@ -47,10 +47,7 @@ export function QrCode({ className = "" }: { className?: string }) {
     // 绘制数据区（跳过三个定位角）
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) {
-        const inFinder =
-          (x < 7 && y < 7) ||
-          (x >= SIZE - 7 && y < 7) ||
-          (x < 7 && y >= SIZE - 7);
+        const inFinder = (x < 7 && y < 7) || (x >= SIZE - 7 && y < 7) || (x < 7 && y >= SIZE - 7);
         if (inFinder) continue;
         if (rng() > 0.5) ctx.fillRect(padding + x * cell, padding + y * cell, cell, cell);
       }

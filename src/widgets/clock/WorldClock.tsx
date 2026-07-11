@@ -24,9 +24,7 @@ export function WorldClock({ zones, className = "" }: WorldClockProps) {
 
   useScheduler(() => setNow(new Date()), 1000);
 
-  const displayZones = zones
-    ? DEFAULT_ZONES.filter((z) => zones.includes(z.id))
-    : DEFAULT_ZONES;
+  const displayZones = zones ? DEFAULT_ZONES.filter((z) => zones.includes(z.id)) : DEFAULT_ZONES;
 
   return (
     <div className={`world-clock ${className}`}>

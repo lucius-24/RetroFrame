@@ -188,7 +188,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     });
   },
 
-  markSaved: () => set({ isDirty: false, isSaving: false, saveError: null, lastSavedAt: Date.now() }),
+  markSaved: () =>
+    set({ isDirty: false, isSaving: false, saveError: null, lastSavedAt: Date.now() }),
 
   saveScene: async () => {
     const { sceneId, widgets } = get();

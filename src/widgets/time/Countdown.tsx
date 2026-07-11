@@ -15,11 +15,7 @@ interface CountdownProps {
 
 const STORAGE_KEY = "countdown_config";
 
-export function Countdown({
-  targetDate = "",
-  label = "",
-  className = "",
-}: CountdownProps) {
+export function Countdown({ targetDate = "", label = "", className = "" }: CountdownProps) {
   const [now, setNow] = useState(Date.now());
   const [editing, setEditing] = useState(!targetDate);
   const [target, setTarget] = useState(targetDate);
@@ -63,7 +59,9 @@ export function Countdown({
     }
   };
 
-  useScheduler(() => { if (target) setNow(Date.now()); }, 1000);
+  useScheduler(() => {
+    if (target) setNow(Date.now());
+  }, 1000);
 
   const confirmTarget = () => {
     if (!dateStr) return;
@@ -110,11 +108,7 @@ export function Countdown({
               />
             </div>
           </div>
-          <button
-            className="countdown-confirm"
-            onClick={confirmTarget}
-            disabled={!dateStr}
-          >
+          <button className="countdown-confirm" onClick={confirmTarget} disabled={!dateStr}>
             开始倒计时
           </button>
         </div>
@@ -148,7 +142,9 @@ export function Countdown({
     <div className={`countdown-widget ${className}`}>
       <div className="countdown-label">
         {customLabel || "倒计时"}
-        <button className="countdown-edit-btn" onClick={() => setEditing(true)}>✎</button>
+        <button className="countdown-edit-btn" onClick={() => setEditing(true)}>
+          ✎
+        </button>
       </div>
       <div className="countdown-units">
         {days > 0 && <CountdownUnit value={days} label="天" />}

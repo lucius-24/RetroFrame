@@ -22,9 +22,8 @@ export function DisplayMode({ widgets, theme = "crt-terminal", className = "" }:
 
   useEffect(() => {
     // Apply theme
-    const idx = BUILTIN_THEMES.findIndex(t => t.id === theme);
+    const idx = BUILTIN_THEMES.findIndex((t) => t.id === theme);
     if (idx >= 0) applyTheme(BUILTIN_THEMES[idx]);
-
   }, [theme]);
   useScheduler(() => setTime(new Date()), 1000);
 
@@ -38,9 +37,7 @@ export function DisplayMode({ widgets, theme = "crt-terminal", className = "" }:
         ))}
       </div>
       <div className="display-footer">
-        <span className="display-time">
-          {time.toLocaleTimeString("zh-CN", { hour12: false })}
-        </span>
+        <span className="display-time">{time.toLocaleTimeString("zh-CN", { hour12: false })}</span>
         <span className="display-label">RETROFRAME DISPLAY</span>
       </div>
     </div>

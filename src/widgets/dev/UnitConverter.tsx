@@ -57,7 +57,9 @@ export function UnitConverter({ className = "" }: { className?: string }) {
         />
         <select className="uc-select" value={from} onChange={(e) => setFrom(e.target.value)}>
           {units.map((u) => (
-            <option key={u} value={u}>{u}</option>
+            <option key={u} value={u}>
+              {u}
+            </option>
           ))}
         </select>
       </div>
@@ -66,7 +68,9 @@ export function UnitConverter({ className = "" }: { className?: string }) {
         <input className="uc-input uc-result" value={convert()} readOnly />
         <select className="uc-select" value={to} onChange={(e) => setTo(e.target.value)}>
           {units.map((u) => (
-            <option key={u} value={u}>{u}</option>
+            <option key={u} value={u}>
+              {u}
+            </option>
           ))}
         </select>
       </div>

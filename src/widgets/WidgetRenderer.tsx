@@ -57,14 +57,31 @@ interface WidgetRendererProps {
   mode?: "scene" | "standalone" | "preview";
 }
 
-export function WidgetRenderer({ widgetId, config = {}, className = "", mode = "scene" }: WidgetRendererProps) {
+export function WidgetRenderer({
+  widgetId,
+  config = {},
+  className = "",
+  mode = "scene",
+}: WidgetRendererProps) {
   const renderClassName = `widget-render widget-render--${mode} ${className}`.trim();
 
   switch (widgetId) {
     case "com.retroframe.clock.digital":
-      return <DigitalClock format={config.format as "12h" | "24h"} showSeconds={config.show_seconds as boolean} className={renderClassName} />;
+      return (
+        <DigitalClock
+          format={config.format as "12h" | "24h"}
+          showSeconds={config.show_seconds as boolean}
+          className={renderClassName}
+        />
+      );
     case "com.retroframe.clock.flip":
-      return <FlipClock format={config.format as "12h" | "24h"} showSeconds={config.show_seconds as boolean} className={className} />;
+      return (
+        <FlipClock
+          format={config.format as "12h" | "24h"}
+          showSeconds={config.show_seconds as boolean}
+          className={className}
+        />
+      );
     case "com.retroframe.clock.analog":
       return <AnalogClock className={className} />;
     case "com.retroframe.clock.nixie":
@@ -79,15 +96,32 @@ export function WidgetRenderer({ widgetId, config = {}, className = "", mode = "
       return <Stopwatch className={className} />;
     case "com.retroframe.date.calendar":
     case "com.retroframe.date":
-      return <DateDisplay dateFormat={config.date_format as string} showWeekday={config.show_weekday as boolean} className={className} />;
+      return (
+        <DateDisplay
+          dateFormat={config.date_format as string}
+          showWeekday={config.show_weekday as boolean}
+          className={className}
+        />
+      );
     case "com.retroframe.album.image":
-      return <ImageAlbum sourceDirs={config.source_dirs as string[]} mode={config.mode as "sequential" | "random"} transition={config.transition as "fade" | "slide" | "kenburns" | "none"} intervalSec={config.interval_sec as number} showInfo={config.show_info as boolean} className={className} />;
+      return (
+        <ImageAlbum
+          sourceDirs={config.source_dirs as string[]}
+          mode={config.mode as "sequential" | "random"}
+          transition={config.transition as "fade" | "slide" | "kenburns" | "none"}
+          intervalSec={config.interval_sec as number}
+          showInfo={config.show_info as boolean}
+          className={className}
+        />
+      );
     case "com.retroframe.album.gif":
       return <GifPlayer src={config.source as string} className={className} />;
     case "com.retroframe.system.cpu":
       return <SystemMonitor type="cpu" showChart color="var(--neon-green)" className={className} />;
     case "com.retroframe.system.memory":
-      return <SystemMonitor type="memory" showChart color="var(--neon-cyan)" className={className} />;
+      return (
+        <SystemMonitor type="memory" showChart color="var(--neon-cyan)" className={className} />
+      );
     case "com.retroframe.system.network":
       return <NetworkSpeed className={className} />;
     case "com.retroframe.system.disk":
@@ -95,13 +129,39 @@ export function WidgetRenderer({ widgetId, config = {}, className = "", mode = "
     case "com.retroframe.system.uptime":
       return <SystemUptime className={className} />;
     case "com.retroframe.weather":
-      return <WeatherWidget city={config.city as string} lat={config.lat as number} lon={config.lon as number} configurable={mode !== "preview"} className={renderClassName} />;
+      return (
+        <WeatherWidget
+          city={config.city as string}
+          lat={config.lat as number}
+          lon={config.lon as number}
+          configurable={mode !== "preview"}
+          className={renderClassName}
+        />
+      );
     case "com.retroframe.github":
-      return <GithubWidget owner={config.owner as string} repo={config.repo as string} className={className} />;
+      return (
+        <GithubWidget
+          owner={config.owner as string}
+          repo={config.repo as string}
+          className={className}
+        />
+      );
     case "com.retroframe.time.countdown":
-      return <Countdown targetDate={config.target_date as string} label={config.label as string} className={className} />;
+      return (
+        <Countdown
+          targetDate={config.target_date as string}
+          label={config.label as string}
+          className={className}
+        />
+      );
     case "com.retroframe.time.pomodoro":
-      return <Pomodoro workMinutes={config.work_minutes as number} breakMinutes={config.break_minutes as number} className={className} />;
+      return (
+        <Pomodoro
+          workMinutes={config.work_minutes as number}
+          breakMinutes={config.break_minutes as number}
+          className={className}
+        />
+      );
     case "com.retroframe.network.info":
       return <NetworkInfo className={className} />;
     case "com.retroframe.subscription":
@@ -168,6 +228,10 @@ export function WidgetRenderer({ widgetId, config = {}, className = "", mode = "
     case "com.retroframe.social.bilibili":
       return <BilibiliStats uid={config.uid as string} className={className} />;
     default:
-      return <div className={`widget-unknown ${className}`}><span>未知组件: {widgetId}</span></div>;
+      return (
+        <div className={`widget-unknown ${className}`}>
+          <span>未知组件: {widgetId}</span>
+        </div>
+      );
   }
 }

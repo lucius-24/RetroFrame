@@ -100,15 +100,11 @@ export interface WidgetDefinition {
   installed_at: string;
 }
 
-export async function listWidgetDefinitions(
-  category?: string,
-): Promise<WidgetDefinition[]> {
+export async function listWidgetDefinitions(category?: string): Promise<WidgetDefinition[]> {
   return invoke<WidgetDefinition[]>("list_widget_definitions", { category });
 }
 
-export async function getWidgetDefinition(
-  id: string,
-): Promise<WidgetDefinition> {
+export async function getWidgetDefinition(id: string): Promise<WidgetDefinition> {
   return invoke<WidgetDefinition>("get_widget_definition", { id });
 }
 

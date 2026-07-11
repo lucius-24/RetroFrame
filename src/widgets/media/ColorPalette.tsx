@@ -21,9 +21,12 @@ export function ColorPalette({ className = "" }: { className?: string }) {
 
   // 每3秒切换到下一组
   useScheduler(() => setIdx((prev) => (prev + 1) % PALETTES.length), 3000);
-  useEffect(() => () => {
-    if (copiedTimer.current) clearTimeout(copiedTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
 
   // 复制颜色到剪贴板
   const copyColor = async (color: string) => {
@@ -53,7 +56,9 @@ export function ColorPalette({ className = "" }: { className?: string }) {
         ))}
       </div>
       <div className="cp-info">
-        <span className="cp-index">{idx + 1} / {PALETTES.length}</span>
+        <span className="cp-index">
+          {idx + 1} / {PALETTES.length}
+        </span>
         <span className="cp-hint">{copied ? `已复制 ${copied}` : "点击颜色复制"}</span>
       </div>
     </div>

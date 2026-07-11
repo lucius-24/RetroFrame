@@ -15,23 +15,19 @@ interface RssWidgetProps {
   className?: string;
 }
 
-export function RssWidget({
-  url = "",
-  maxItems = 10,
-  className = "",
-}: RssWidgetProps) {
+export function RssWidget({ url = "", maxItems = 10, className = "" }: RssWidgetProps) {
   const [items, setItems] = useState<RssItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const fetchRss = useCallback(async () => {
-      if (!url) return;
-      try {
-        const result = await invoke<RssItem[]>("fetch_rss", { url, maxItems });
-        setItems(result);
-        setError(null);
-      } catch (err) {
-        setError(String(err));
-      }
+    if (!url) return;
+    try {
+      const result = await invoke<RssItem[]>("fetch_rss", { url, maxItems });
+      setItems(result);
+      setError(null);
+    } catch (err) {
+      setError(String(err));
+    }
   }, [url, maxItems]);
   useEffect(() => {
     fetchRss();

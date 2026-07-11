@@ -71,39 +71,42 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   watchlistRef.current = watchlist;
 
   const fetchAll = useCallback(async () => {
-      const current = watchlistRef.current.slice(0, 5);
-      if (current.length === 0) return;
-      setLoading(true);
-      // Promise.allSettled 并发请求所有股票，避免串行 5s × N 卡顿。
-      // 5 个股票串行最长 25s 无响应，并发后降到单次最长 5s。
-      const results = await Promise.allSettled(
-        current.map(item =>
-          invoke<StockQuote>("fetch_stock_quote", { symbol: item.symbol })
-            .then(data => ({ symbol: item.symbol, name: item.name, data }))
-        )
-      );
-      const newQuotes: Record<string, StockItem> = {};
-      for (const r of results) {
-        if (r.status === "fulfilled") {
-          const { symbol, name, data } = r.value;
-          newQuotes[symbol] = {
-            symbol,
-            name,
-            price: data.price || 0,
-            change: data.change || 0,
-            changePercent: data.change_percent || 0,
-            currency: data.currency || "USD",
-          };
-        } else {
-          // 失败的股票跳过，保留旧值（不在 newQuotes 中就不会覆盖）
-        }
+    const current = watchlistRef.current.slice(0, 5);
+    if (current.length === 0) return;
+    setLoading(true);
+    // Promise.allSettled 并发请求所有股票，避免串行 5s × N 卡顿。
+    // 5 个股票串行最长 25s 无响应，并发后降到单次最长 5s。
+    const results = await Promise.allSettled(
+      current.map((item) =>
+        invoke<StockQuote>("fetch_stock_quote", { symbol: item.symbol }).then((data) => ({
+          symbol: item.symbol,
+          name: item.name,
+          data,
+        })),
+      ),
+    );
+    const newQuotes: Record<string, StockItem> = {};
+    for (const r of results) {
+      if (r.status === "fulfilled") {
+        const { symbol, name, data } = r.value;
+        newQuotes[symbol] = {
+          symbol,
+          name,
+          price: data.price || 0,
+          change: data.change || 0,
+          changePercent: data.change_percent || 0,
+          currency: data.currency || "USD",
+        };
+      } else {
+        // 失败的股票跳过，保留旧值（不在 newQuotes 中就不会覆盖）
       }
-      // 只合并成功的，保留之前已有的旧 quotes
-      if (Object.keys(newQuotes).length > 0) {
-        setQuotes(prev => ({ ...prev, ...newQuotes }));
-      }
-      setLastUpdate(new Date().toLocaleTimeString("zh-CN", { hour12: false }));
-      setLoading(false);
+    }
+    // 只合并成功的，保留之前已有的旧 quotes
+    if (Object.keys(newQuotes).length > 0) {
+      setQuotes((prev) => ({ ...prev, ...newQuotes }));
+    }
+    setLastUpdate(new Date().toLocaleTimeString("zh-CN", { hour12: false }));
+    setLoading(false);
   }, []);
   useEffect(() => {
     if (watchlist.length === 0) return;
@@ -128,7 +131,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
       return;
     }
     const symbol = newSymbol.trim().toUpperCase();
-    if (watchlist.some(s => s.symbol === symbol)) {
+    if (watchlist.some((s) => s.symbol === symbol)) {
       setError("该股票已存在");
       return;
     }
@@ -144,7 +147,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
       setWatchlist(newList);
 
       // Update quotes
-      setQuotes(prev => ({
+      setQuotes((prev) => ({
         ...prev,
         [symbol]: {
           symbol,
@@ -153,7 +156,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
           change: data.change || 0,
           changePercent: data.change_percent || 0,
           currency: data.currency || "USD",
-        }
+        },
       }));
 
       // Save to DB
@@ -175,12 +178,16 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   };
 
   const removeSymbol = (symbol: string) => {
-    const newList = watchlist.filter(s => s.symbol !== symbol);
+    const newList = watchlist.filter((s) => s.symbol !== symbol);
     saveWatchlist(newList);
-    setQuotes(prev => { const n = { ...prev }; delete n[symbol]; return n; });
+    setQuotes((prev) => {
+      const n = { ...prev };
+      delete n[symbol];
+      return n;
+    });
   };
 
-  const items = watchlist.slice(0, 5).map(w => ({
+  const items = watchlist.slice(0, 5).map((w) => ({
     ...w,
     ...(quotes[w.symbol] || { price: 0, change: 0, changePercent: 0, currency: "USD" }),
   }));
@@ -191,8 +198,16 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
         <span className="stock-title">📈 行情</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {lastUpdate && <span className="stock-time">{lastUpdate}</span>}
-          <button className="stock-add-btn" onClick={() => { setShowAdd(!showAdd); setError(null); }}
-            title="添加股票">+</button>
+          <button
+            className="stock-add-btn"
+            onClick={() => {
+              setShowAdd(!showAdd);
+              setError(null);
+            }}
+            title="添加股票"
+          >
+            +
+          </button>
         </div>
       </div>
 
@@ -200,24 +215,58 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
 
       {showAdd && (
         <div className="stock-add-form">
-          <input className="stock-input" placeholder="输入股票代码 (如 AAPL, TSLA)" value={newSymbol}
-            onChange={(e) => { setNewSymbol(e.target.value); setError(null); }}
-            onKeyDown={(e) => e.key === "Enter" && addSymbol()} autoFocus />
-          <button className="stock-btn stock-btn-add" onClick={addSymbol}>添加</button>
-          <button className="stock-btn" onClick={() => { setShowAdd(false); setError(null); }}>取消</button>
+          <input
+            className="stock-input"
+            placeholder="输入股票代码 (如 AAPL, TSLA)"
+            value={newSymbol}
+            onChange={(e) => {
+              setNewSymbol(e.target.value);
+              setError(null);
+            }}
+            onKeyDown={(e) => e.key === "Enter" && addSymbol()}
+            autoFocus
+          />
+          <button className="stock-btn stock-btn-add" onClick={addSymbol}>
+            添加
+          </button>
+          <button
+            className="stock-btn"
+            onClick={() => {
+              setShowAdd(false);
+              setError(null);
+            }}
+          >
+            取消
+          </button>
         </div>
       )}
 
       <div className="stock-list">
         {loading && items.length === 0 && (
-          <div style={{ textAlign: "center", padding: 12, color: "var(--text-dim)", fontSize: "0.7rem" }}>加载中...</div>
+          <div
+            style={{
+              textAlign: "center",
+              padding: 12,
+              color: "var(--text-dim)",
+              fontSize: "0.7rem",
+            }}
+          >
+            加载中...
+          </div>
         )}
         {!loading && items.length === 0 && (
-          <div style={{ textAlign: "center", padding: 12, color: "var(--text-dim)", fontSize: "0.7rem" }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: 12,
+              color: "var(--text-dim)",
+              fontSize: "0.7rem",
+            }}
+          >
             暂无关注股票，点击右上角 + 添加
           </div>
         )}
-        {items.map(item => {
+        {items.map((item) => {
           const isUp = item.change >= 0;
           const color = isUp ? "var(--neon-green)" : "var(--neon-red)";
           const arrow = isUp ? "▲" : "▼";
@@ -230,14 +279,21 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
               </div>
               <div className="stock-item-right">
                 <span className="stock-price" style={{ color }}>
-                  {item.price >= 1000 ? `${(item.price / 1000).toFixed(1)}K` : item.price.toFixed(2)}
+                  {item.price >= 1000
+                    ? `${(item.price / 1000).toFixed(1)}K`
+                    : item.price.toFixed(2)}
                 </span>
                 <div className="stock-change" style={{ color }}>
                   <span className="stock-arrow">{arrow}</span>
                   <span>{Math.abs(item.changePercent).toFixed(2)}%</span>
                 </div>
-                <button className="stock-remove" onClick={() => removeSymbol(item.symbol)}
-                  title={`删除 ${item.symbol}`}>✕</button>
+                <button
+                  className="stock-remove"
+                  onClick={() => removeSymbol(item.symbol)}
+                  title={`删除 ${item.symbol}`}
+                >
+                  ✕
+                </button>
               </div>
             </div>
           );

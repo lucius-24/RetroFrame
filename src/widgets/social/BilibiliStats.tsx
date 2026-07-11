@@ -32,10 +32,7 @@ function formatNumber(n: number): string {
   return String(n);
 }
 
-export function BilibiliStats({
-  uid: propUid = "2",
-  className = "",
-}: BilibiliStatsProps) {
+export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliStatsProps) {
   const [uid, setUid] = useState(propUid);
   const [data, setData] = useState<BilibiliData | null>(null);
   const [editing, setEditing] = useState(false);
@@ -58,16 +55,16 @@ export function BilibiliStats({
 
   // Fetch data
   const fetchData = useCallback(async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await invoke<BilibiliData>("fetch_bilibili_stats", { uid });
-        setData(result);
-      } catch (e) {
-        console.error("Bilibili fetch failed:", e);
-        setError(String(e));
-      }
-      setLoading(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await invoke<BilibiliData>("fetch_bilibili_stats", { uid });
+      setData(result);
+    } catch (e) {
+      console.error("Bilibili fetch failed:", e);
+      setError(String(e));
+    }
+    setLoading(false);
   }, [uid]);
   useEffect(() => {
     fetchData();
@@ -96,12 +93,17 @@ export function BilibiliStats({
               onChange={(e) => setEditUid(e.target.value)}
               placeholder="B站 UID"
             />
-            <button className="social-save" onClick={saveUid}>✓</button>
+            <button className="social-save" onClick={saveUid}>
+              ✓
+            </button>
           </div>
         ) : (
           <div
             className="social-name"
-            onClick={() => { setEditing(true); setEditUid(uid); }}
+            onClick={() => {
+              setEditing(true);
+              setEditUid(uid);
+            }}
             title="点击修改UID"
           >
             {data?.name || `UID: ${uid}`}

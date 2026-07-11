@@ -9,7 +9,9 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 describe("DataSourcePage", () => {
   beforeEach(() => {
     invoke.mockReset();
-    invoke.mockImplementation((command: string) => Promise.resolve(command === "list_data_sources" ? [] : undefined));
+    invoke.mockImplementation((command: string) =>
+      Promise.resolve(command === "list_data_sources" ? [] : undefined),
+    );
   });
 
   it("exposes labelled fields and never suggests plaintext credentials", async () => {
@@ -21,6 +23,8 @@ describe("DataSourcePage", () => {
     expect(screen.getByLabelText("类型")).toBeInTheDocument();
     expect(screen.getByLabelText("刷新间隔 (秒)")).toBeInTheDocument();
     expect(screen.getByLabelText("启用")).toBeChecked();
-    expect(screen.getByLabelText("配置 (JSON)")).not.toHaveValue(expect.stringMatching(/api_key|token|password/i));
+    expect(screen.getByLabelText("配置 (JSON)")).not.toHaveValue(
+      expect.stringMatching(/api_key|token|password/i),
+    );
   });
 });

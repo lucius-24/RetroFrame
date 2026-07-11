@@ -75,7 +75,8 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
         for (let i = 0; i < data.length; i++) {
           const x = (i / (data.length - 1)) * W;
           const y = H / 2 + (data[i] - 0.5) * H * 0.8;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
         ctx.stroke();
       } else if (mode === "circular") {
@@ -89,7 +90,8 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
           const dist = r + data[idx] * r * 0.6;
           const x = cx + Math.cos(angle) * dist;
           const y = cy + Math.sin(angle) * dist;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
         ctx.closePath();
         ctx.fillStyle = "rgba(0, 229, 255, 0.15)";
@@ -111,12 +113,22 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
       <div className="ms-canvas-wrapper">
         <canvas ref={canvasRef} className="ms-canvas" />
         <div className="ms-controls-overlay">
-          <button className="ms-mode-btn" onClick={() => setIsActive(!isActive)} title={isActive ? "暂停" : "播放"}>
+          <button
+            className="ms-mode-btn"
+            onClick={() => setIsActive(!isActive)}
+            title={isActive ? "暂停" : "播放"}
+          >
             {isActive ? "⏸" : "▶"}
           </button>
-          {MODES.map(m => (
-            <button key={m.id} className={`ms-mode-btn ${mode === m.id ? "active" : ""}`}
-              onClick={() => setMode(m.id)} title={m.label}>{m.icon}</button>
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              className={`ms-mode-btn ${mode === m.id ? "active" : ""}`}
+              onClick={() => setMode(m.id)}
+              title={m.label}
+            >
+              {m.icon}
+            </button>
           ))}
         </div>
       </div>

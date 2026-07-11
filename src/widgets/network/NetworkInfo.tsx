@@ -15,12 +15,15 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
   const [info, setInfo] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
-  useScheduler(async () => {
+  useScheduler(
+    async () => {
       const data: Record<string, string> = {};
 
       // Try to get public IP
       try {
-        const resp = await fetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(5000) });
+        const resp = await fetch("https://api.ipify.org?format=json", {
+          signal: AbortSignal.timeout(5000),
+        });
         const json = await resp.json();
         data["公网 IP"] = json.ip || "未知";
       } catch {
@@ -30,7 +33,10 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
       // Try to get latency
       try {
         const start = Date.now();
-        await fetch("https://api.github.com", { method: "HEAD", signal: AbortSignal.timeout(5000) });
+        await fetch("https://api.github.com", {
+          method: "HEAD",
+          signal: AbortSignal.timeout(5000),
+        });
         data["延迟"] = `${Date.now() - start}ms`;
       } catch {
         data["延迟"] = "超时";
@@ -42,7 +48,10 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
 
       setInfo(data);
       setLoading(false);
-  }, 300000, { immediate: true });
+    },
+    300000,
+    { immediate: true },
+  );
 
   if (loading) {
     return (

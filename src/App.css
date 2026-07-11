@@ -6,7 +6,7 @@
    RetroFrame — CRT Terminal Theme
    ═══════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap");
 
 :root {
   /* ── CRT Color Palette ── */
@@ -36,11 +36,15 @@
   --glow-cyan: 0 0 8px rgba(0, 229, 255, 0.4), 0 0 20px rgba(0, 229, 255, 0.15);
   --glow-text: 0 0 6px rgba(0, 255, 170, 0.3);
 
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
   color-scheme: dark;
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 body {
   background: var(--bg-deep);
@@ -51,7 +55,7 @@ body {
 
 /* ── CRT Scanline Overlay (only when theme has scanlines) ── */
 html[data-scanlines="true"] body::after {
-  content: '';
+  content: "";
   position: fixed;
   inset: 0;
   background: repeating-linear-gradient(
@@ -83,12 +87,12 @@ html[data-scanlines="true"] body::after {
   min-height: 52px;
   padding: 9px 20px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(0,255,170,0.03) 0%, transparent 100%);
+  background: linear-gradient(180deg, rgba(0, 255, 170, 0.03) 0%, transparent 100%);
   position: relative;
 }
 
 .app-header::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
@@ -99,7 +103,7 @@ html[data-scanlines="true"] body::after {
 }
 
 .app-header h1 {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 3px;
@@ -180,7 +184,7 @@ html[data-scanlines="true"] body::after {
 }
 
 .widget-card::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
@@ -230,7 +234,9 @@ html[data-scanlines="true"] body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -244,6 +250,8 @@ html[data-scanlines="true"] body::after {
   place-items: center;
   color: var(--text-secondary, #9fb4aa);
   background: var(--bg-deep, #040812);
-  font: 500 14px/1.5 system-ui, sans-serif;
+  font:
+    500 14px/1.5 system-ui,
+    sans-serif;
   letter-spacing: 0.08em;
 }

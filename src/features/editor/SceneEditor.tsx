@@ -106,7 +106,9 @@ export function SceneEditor({ sceneId, initialScene, onClose }: SceneEditorProps
         }
         setIsLoading(false);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [sceneId, setScene]);
 
   const handleSave = useCallback(async () => {
@@ -114,14 +116,17 @@ export function SceneEditor({ sceneId, initialScene, onClose }: SceneEditorProps
       await saveScene();
       return;
     }
-    await replaceSceneWidgets(sceneId, widgetsRef.current.map((widget) => ({
-      id: widget.id,
-      widgetId: widget.widget_type,
-      x: Math.max(0, Math.round(widget.x / GRID_CELL_SIZE)),
-      y: Math.max(0, Math.round(widget.y / GRID_CELL_SIZE)),
-      w: Math.max(1, Math.round(widget.width / GRID_CELL_SIZE)),
-      h: Math.max(1, Math.round(widget.height / GRID_CELL_SIZE)),
-    })));
+    await replaceSceneWidgets(
+      sceneId,
+      widgetsRef.current.map((widget) => ({
+        id: widget.id,
+        widgetId: widget.widget_type,
+        x: Math.max(0, Math.round(widget.x / GRID_CELL_SIZE)),
+        y: Math.max(0, Math.round(widget.y / GRID_CELL_SIZE)),
+        w: Math.max(1, Math.round(widget.width / GRID_CELL_SIZE)),
+        h: Math.max(1, Math.round(widget.height / GRID_CELL_SIZE)),
+      })),
+    );
     markSaved();
   }, [markSaved, saveScene, sceneId]);
 
@@ -257,30 +262,47 @@ export function SceneEditor({ sceneId, initialScene, onClose }: SceneEditorProps
           </button>
         </div>
         <div className="toolbar-right">
-          <button className="toolbar-btn primary" onClick={() => handleSave().catch(() => {})}
-            disabled={isSaving || isLoading || Boolean(loadError)}>
+          <button
+            className="toolbar-btn primary"
+            onClick={() => handleSave().catch(() => {})}
+            disabled={isSaving || isLoading || Boolean(loadError)}
+          >
             {isSaving ? "保存中…" : "保存"}
           </button>
         </div>
       </div>
 
       {/* Main content: 3-panel layout */}
-      {loadError && <div className="editor-state error" role="alert">场景加载失败：{loadError}</div>}
-      {saveError && <div className="editor-state error" role="alert">场景保存失败：{saveError}</div>}
+      {loadError && (
+        <div className="editor-state error" role="alert">
+          场景加载失败：{loadError}
+        </div>
+      )}
+      {saveError && (
+        <div className="editor-state error" role="alert">
+          场景保存失败：{saveError}
+        </div>
+      )}
       {isLoading ? (
-        <div className="editor-state" role="status">正在加载场景…</div>
-      ) : !loadError && <div className="editor-content">
-        <div className="editor-left">
-          <WidgetLibrary />
-          <LayersPanel />
+        <div className="editor-state" role="status">
+          正在加载场景…
         </div>
-        <div className="editor-center">
-          <Canvas width={800} height={600} />
-        </div>
-        <div className="editor-right">
-          <PropertiesPanel />
-        </div>
-      </div>}
+      ) : (
+        !loadError && (
+          <div className="editor-content">
+            <div className="editor-left">
+              <WidgetLibrary />
+              <LayersPanel />
+            </div>
+            <div className="editor-center">
+              <Canvas width={800} height={600} />
+            </div>
+            <div className="editor-right">
+              <PropertiesPanel />
+            </div>
+          </div>
+        )
+      )}
     </div>
   );
 }

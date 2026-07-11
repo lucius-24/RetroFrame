@@ -34,11 +34,11 @@ let dndListeners: Array<(enabled: boolean) => void> = [];
 /** 开启/关闭免打扰模式。开启后非 error 通知不再弹窗。 */
 export function setDnd(enabled: boolean) {
   dndEnabled = enabled;
-  dndListeners.forEach(l => l(enabled));
+  dndListeners.forEach((l) => l(enabled));
   // 开启 DND 时立即清除所有非 error 通知
   if (enabled) {
-    notifications = notifications.filter(n => n.type === "error");
-    listeners.forEach(l => l([...notifications]));
+    notifications = notifications.filter((n) => n.type === "error");
+    listeners.forEach((l) => l([...notifications]));
   }
 }
 
@@ -49,7 +49,9 @@ export function isDndEnabled() {
 /** 订阅 DND 状态变化 */
 export function onDndChange(listener: (enabled: boolean) => void): () => void {
   dndListeners.push(listener);
-  return () => { dndListeners = dndListeners.filter(l => l !== listener); };
+  return () => {
+    dndListeners = dndListeners.filter((l) => l !== listener);
+  };
 }
 
 /** 生成通知去重 key：相同 type+title+message 视为同一通知 */
@@ -72,7 +74,12 @@ function scheduleAutoClose(id: string, autoClose: boolean) {
   autoCloseTimers.set(id, timer);
 }
 
-export function notify(type: Notification["type"], title: string, message: string, autoClose = true) {
+export function notify(
+  type: Notification["type"],
+  title: string,
+  message: string,
+  autoClose = true,
+) {
   // DND 模式：仅 error 类型穿透，其余静默（PRD 11: 免打扰）
   if (dndEnabled && type !== "error") return;
 
@@ -80,7 +87,7 @@ export function notify(type: Notification["type"], title: string, message: strin
   const now = new Date();
 
   // 查找是否已存在相同 key 的通知（合并去重）
-  const existingIdx = notifications.findIndex(n => dedupeKey(n) === key);
+  const existingIdx = notifications.findIndex((n) => dedupeKey(n) === key);
 
   if (existingIdx >= 0) {
     // 合并：计数 +1，更新时间，移到最前
@@ -115,21 +122,21 @@ export function notify(type: Notification["type"], title: string, message: strin
     }
   }
 
-  listeners.forEach(l => l([...notifications]));
+  listeners.forEach((l) => l([...notifications]));
 }
 
 export function dismissNotification(id: string) {
   clearTimer(id);
-  notifications = notifications.filter(n => n.id !== id);
-  listeners.forEach(l => l([...notifications]));
+  notifications = notifications.filter((n) => n.id !== id);
+  listeners.forEach((l) => l([...notifications]));
 }
 
 /** 清除所有通知。 */
 export function dismissAllNotifications() {
-  autoCloseTimers.forEach(t => clearTimeout(t));
+  autoCloseTimers.forEach((t) => clearTimeout(t));
   autoCloseTimers.clear();
   notifications = [];
-  listeners.forEach(l => l([...notifications]));
+  listeners.forEach((l) => l([...notifications]));
 }
 
 export function useNotifications() {
@@ -137,7 +144,9 @@ export function useNotifications() {
 
   useEffect(() => {
     listeners.push(setItems);
-    return () => { listeners = listeners.filter(l => l !== setItems); };
+    return () => {
+      listeners = listeners.filter((l) => l !== setItems);
+    };
   }, []);
 
   return items;
@@ -186,17 +195,27 @@ export function NotificationToast() {
           </button>
         </div>
       )}
-      {items.slice(0, 5).map(n => (
+      {items.slice(0, 5).map((n) => (
         <div key={n.id} className={`notification-toast notification-${n.type}`}>
           <div className="notification-header">
             <span className="notification-icon">
-              {n.type === "error" ? "❌" : n.type === "warning" ? "⚠" : n.type === "success" ? "✅" : "ℹ"}
+              {n.type === "error"
+                ? "❌"
+                : n.type === "warning"
+                  ? "⚠"
+                  : n.type === "success"
+                    ? "✅"
+                    : "ℹ"}
             </span>
             <span className="notification-title">{n.title}</span>
             {(n.count || 1) > 1 && (
-              <span className="notification-count" title="合并次数">×{n.count}</span>
+              <span className="notification-count" title="合并次数">
+                ×{n.count}
+              </span>
             )}
-            <button className="notification-close" onClick={() => dismissNotification(n.id)}>✕</button>
+            <button className="notification-close" onClick={() => dismissNotification(n.id)}>
+              ✕
+            </button>
           </div>
           <div className="notification-message">{n.message}</div>
           {n.type === "error" && (

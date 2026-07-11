@@ -12,7 +12,7 @@
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.65rem;
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   letter-spacing: 1px;
   transition: all 0.2s;
   white-space: nowrap;
@@ -58,7 +58,7 @@ textarea:focus-visible {
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.7rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: all 0.2s;
 }
 
@@ -89,7 +89,7 @@ textarea:focus-visible {
 }
 
 .info-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.6rem;
   color: var(--text-dim);
   letter-spacing: 2px;
@@ -97,7 +97,7 @@ textarea:focus-visible {
 }
 
 .info-value {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2rem;
   font-weight: 700;
   color: var(--neon-purple);
@@ -136,7 +136,7 @@ textarea:focus-visible {
 }
 
 .settings-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.7rem;
   color: var(--neon-green);
   letter-spacing: 2px;
@@ -174,7 +174,7 @@ textarea:focus-visible {
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.7rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: all 0.2s;
 }
 
@@ -183,7 +183,7 @@ textarea:focus-visible {
 }
 
 .settings-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
@@ -230,7 +230,7 @@ textarea:focus-visible {
   border-radius: 4px;
   color: var(--text-secondary);
   padding: 4px 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: 0.75rem;
   cursor: pointer;
   outline: none;
@@ -306,7 +306,7 @@ textarea:focus-visible {
 }
 
 .face-name {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.9rem;
   color: var(--text-primary);
   letter-spacing: 1px;
@@ -353,7 +353,7 @@ textarea:focus-visible {
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.65rem;
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   letter-spacing: 1px;
   outline: none;
   color-scheme: dark;
@@ -428,14 +428,28 @@ textarea:focus-visible {
 }
 
 @keyframes slideIn {
-  from { transform: translateX(100%); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 
-.notification-error { border-left: 3px solid var(--neon-red); }
-.notification-warning { border-left: 3px solid var(--neon-yellow); }
-.notification-success { border-left: 3px solid var(--neon-green); }
-.notification-info { border-left: 3px solid var(--neon-cyan); }
+.notification-error {
+  border-left: 3px solid var(--neon-red);
+}
+.notification-warning {
+  border-left: 3px solid var(--neon-yellow);
+}
+.notification-success {
+  border-left: 3px solid var(--neon-green);
+}
+.notification-info {
+  border-left: 3px solid var(--neon-cyan);
+}
 
 .notification-header {
   display: flex;
@@ -444,8 +458,15 @@ textarea:focus-visible {
   margin-bottom: 4px;
 }
 
-.notification-icon { font-size: 0.8rem; }
-.notification-title { font-size: 0.75rem; font-weight: 600; color: var(--text-primary); flex: 1; }
+.notification-icon {
+  font-size: 0.8rem;
+}
+.notification-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex: 1;
+}
 
 .notification-close {
   background: transparent;
@@ -456,7 +477,9 @@ textarea:focus-visible {
   padding: 2px;
 }
 
-.notification-close:hover { color: var(--text-primary); }
+.notification-close:hover {
+  color: var(--text-primary);
+}
 
 .notification-message {
   font-size: 0.65rem;
@@ -509,7 +532,7 @@ textarea:focus-visible {
 }
 
 .wc-header h2 {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   color: var(--neon-cyan);
   font-size: 1.2rem;
 }
@@ -739,7 +762,7 @@ textarea:focus-visible {
 }
 
 .scene-panel-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.7rem;
   color: var(--neon-cyan);
   margin-bottom: 10px;
@@ -761,7 +784,7 @@ textarea:focus-visible {
   padding: 6px 10px;
   font-size: 0.75rem;
   outline: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .scene-input:focus {
@@ -967,7 +990,7 @@ textarea:focus-visible {
   padding: 8px 12px;
   font-size: 0.8rem;
   outline: none;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .scene-create-input:focus {
@@ -1294,7 +1317,9 @@ textarea:focus-visible {
 
 /* ── Force Dark Select Dropdown ──────────────────────────── */
 
-select, .scene-create-select, .header-select {
+select,
+.scene-create-select,
+.header-select {
   color-scheme: dark;
   background-color: #0a1020 !important;
   color: #e0e0e0 !important;
@@ -1344,7 +1369,7 @@ select option:checked {
   padding: 6px 8px;
   cursor: pointer;
   font-size: 0.6rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   letter-spacing: 0.5px;
   transition: all 0.15s;
 }
@@ -1423,7 +1448,9 @@ select option:checked {
   border-radius: clamp(4px, 0.9cqw, 10px) !important;
   overflow: hidden !important;
   background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 50%, #242424 100%) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   flex-shrink: 1 !important;
   min-width: 0 !important;
   perspective: 400px !important;
@@ -1467,11 +1494,11 @@ select option:checked {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-family: 'Orbitron', 'Helvetica Neue', sans-serif !important;
+  font-family: "Orbitron", "Helvetica Neue", sans-serif !important;
   font-size: clamp(1rem, 8.5cqw, 4.5rem) !important;
   font-weight: 700 !important;
   color: #f5f5f5 !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
   line-height: 1 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -1546,7 +1573,7 @@ select option:checked {
 }
 
 .flip-colon {
-  font-family: 'Orbitron', sans-serif !important;
+  font-family: "Orbitron", sans-serif !important;
   font-size: clamp(0.9rem, 5cqw, 4.5rem) !important;
   font-weight: 700 !important;
   color: #f5f5f5 !important;
@@ -1561,7 +1588,7 @@ select option:checked {
 }
 
 .flip-label {
-  font-family: 'Orbitron', sans-serif !important;
+  font-family: "Orbitron", sans-serif !important;
   font-size: clamp(0.4rem, 1.4cqw, 0.85rem) !important;
   color: var(--text-dim) !important;
   letter-spacing: 1px !important;
@@ -1579,7 +1606,7 @@ select option:checked {
   height: 100%;
   box-sizing: border-box;
   padding: clamp(8px, 1.5cqw, 16px);
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
 }
 
 .social-header {
@@ -1600,12 +1627,12 @@ select option:checked {
 }
 
 .youtube-icon {
-  background: #FF0000;
+  background: #ff0000;
   color: white;
 }
 
 .bilibili-icon {
-  background: #00A1D6;
+  background: #00a1d6;
   color: white;
 }
 
@@ -1627,7 +1654,7 @@ select option:checked {
   font-size: clamp(0.5rem, 1cqw, 0.65rem);
   padding: 1px 6px;
   border-radius: 3px;
-  background: #FB7299;
+  background: #fb7299;
   color: white;
   flex-shrink: 0;
 }
@@ -1661,7 +1688,7 @@ select option:checked {
   padding: 4px 8px;
   color: var(--text-bright, #e0e0e0);
   font-size: 0.7rem;
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   outline: none;
   min-width: 0;
 }
@@ -1708,11 +1735,11 @@ select option:checked {
 }
 
 .youtube-widget .social-stat-value {
-  color: #FF0000;
+  color: #ff0000;
 }
 
 .bilibili-widget .social-stat-value {
-  color: #00A1D6;
+  color: #00a1d6;
 }
 
 .social-stat-label {
@@ -1743,11 +1770,11 @@ select option:checked {
   width: 100%;
   gap: 12px;
   padding: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .sw-display {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2rem;
   font-weight: 700;
   color: var(--neon-cyan);
@@ -1802,8 +1829,12 @@ select option:checked {
   padding: 2px 4px;
 }
 
-.sw-lap-num { width: 30px; }
-.sw-lap-time { color: var(--text-secondary); }
+.sw-lap-num {
+  width: 30px;
+}
+.sw-lap-time {
+  color: var(--text-secondary);
+}
 
 /* ── Music Spectrum — canvas fills entire widget, controls overlay on hover ── */
 .music-spectrum {
@@ -1874,7 +1905,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   padding: 8px 12px;
-  font-family: 'Orbitron', monospace;
+  font-family: "Orbitron", monospace;
 }
 
 /* ── Analog Clock — centered ── */
@@ -1911,7 +1942,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 6px;
-  font-family: 'VT323', 'Courier New', monospace;
+  font-family: "VT323", "Courier New", monospace;
 }
 
 /* ── Lunar Calendar — centered ── */
@@ -1923,7 +1954,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Date Display — centered ── */
@@ -1945,7 +1976,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Countdown — centered ── */
@@ -2038,7 +2069,7 @@ select option:checked {
   border-radius: 3px;
   cursor: pointer;
   font-size: 0.6rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: all 0.15s;
   backdrop-filter: blur(4px);
   white-space: nowrap;
@@ -2075,7 +2106,7 @@ select option:checked {
   cursor: pointer;
   font-size: 0.6rem;
   text-align: left;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: all 0.15s;
   white-space: nowrap;
 }
@@ -2097,7 +2128,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   justify-content: center;
 }
 
@@ -2110,7 +2141,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Weather Widget — fills container ── */
@@ -2122,7 +2153,7 @@ select option:checked {
   justify-content: center;
   padding: 12px;
   gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── GitHub Widget — fills container ── */
@@ -2134,7 +2165,7 @@ select option:checked {
   justify-content: center;
   gap: 12px;
   padding: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Stock Widget — fills container ── */
@@ -2145,7 +2176,7 @@ select option:checked {
   width: 100%;
   justify-content: center;
   padding: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Network Speed — fills container ── */
@@ -2156,7 +2187,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Disk Space — fills container ── */
@@ -2166,7 +2197,7 @@ select option:checked {
   justify-content: center;
   height: 100%;
   width: 100%;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── System Uptime — centered ── */
@@ -2178,7 +2209,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Subscription Tracker — fills container ── */
@@ -2188,7 +2219,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   justify-content: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── HTTP Monitor — fills container ── */
@@ -2198,7 +2229,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   justify-content: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Anniversary Widget — fills container ── */
@@ -2208,7 +2239,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   justify-content: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── RSS Widget — fills container ── */
@@ -2218,7 +2249,7 @@ select option:checked {
   height: 100%;
   width: 100%;
   gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 /* ── Widget Display (standalone desktop card) ── */
@@ -2661,7 +2692,9 @@ select option:checked {
 }
 .pw-tile {
   border-radius: clamp(4px, 2cqmin, 10px);
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
   cursor: pointer;
   min-height: 0;
   min-width: 0;
@@ -2739,7 +2772,7 @@ select option:checked {
   color: #fff;
   font-size: clamp(0.5rem, 2cqmin, 0.8rem);
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: transform 0.2s;
   min-height: 0;
   min-width: 0;
@@ -2752,7 +2785,7 @@ select option:checked {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
   color: var(--text-dim);
 }
@@ -2762,7 +2795,7 @@ select option:checked {
   display: flex;
   flex-direction: column;
   gap: clamp(3px, 1.5cqmin, 8px);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.5rem, 2cqmin, 0.75rem);
   width: 100%;
   min-height: clamp(80px, 50cqmin, 320px);
@@ -2824,7 +2857,7 @@ select option:checked {
   display: flex;
   flex-direction: column;
   gap: clamp(3px, 1.5cqmin, 8px);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.5rem, 2cqmin, 0.75rem);
   width: 100%;
   min-height: clamp(80px, 50cqmin, 320px);
@@ -2879,7 +2912,7 @@ select option:checked {
   display: flex;
   flex-direction: column;
   gap: clamp(6px, 3cqmin, 14px);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.5rem, 2cqmin, 0.75rem);
   width: 100%;
   min-height: clamp(80px, 45cqmin, 280px);
@@ -2927,7 +2960,7 @@ select option:checked {
   box-sizing: border-box;
 }
 .sg-score {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
   color: var(--neon-green);
 }
@@ -2949,7 +2982,7 @@ select option:checked {
   cursor: pointer;
   padding: clamp(2px, 1cqmin, 6px) clamp(8px, 4cqmin, 16px);
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   transition: all 0.2s;
 }
 .sg-btn:hover {
@@ -2968,7 +3001,7 @@ select option:checked {
   box-sizing: border-box;
 }
 .gol-gen {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
   color: var(--neon-cyan);
 }
@@ -3015,7 +3048,7 @@ select option:checked {
   gap: clamp(2px, 1cqmin, 6px);
 }
 .mc-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: clamp(0.7rem, 3cqmin, 1.1rem);
   color: var(--neon-cyan);
   text-align: center;
@@ -3047,7 +3080,9 @@ select option:checked {
   color: #000;
   font-weight: 700;
 }
-.mc-day.other { opacity: 0.3; }
+.mc-day.other {
+  opacity: 0.3;
+}
 
 /* ── 待办清单 ── */
 .todo-list {
@@ -3058,11 +3093,14 @@ select option:checked {
   padding: clamp(4px, 2cqmin, 10px);
   gap: clamp(3px, 1.5cqmin, 8px);
 }
-.tl-header { display: flex; gap: clamp(2px, 1cqmin, 6px); }
+.tl-header {
+  display: flex;
+  gap: clamp(2px, 1cqmin, 6px);
+}
 .tl-input {
   flex: 1;
   min-width: 0;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-primary);
@@ -3097,7 +3135,10 @@ select option:checked {
   color: var(--text-primary);
   padding: clamp(2px, 1cqmin, 4px);
 }
-.tl-item.tl-done .tl-text { text-decoration: line-through; opacity: 0.5; }
+.tl-item.tl-done .tl-text {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
 .tl-item input[type="checkbox"] {
   width: clamp(10px, 4cqmin, 16px);
   height: clamp(10px, 4cqmin, 16px);
@@ -3113,7 +3154,11 @@ select option:checked {
   cursor: pointer;
   font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
 }
-.tl-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.tl-text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
 .tl-empty {
   flex: 1;
   display: grid;
@@ -3122,7 +3167,11 @@ select option:checked {
   font-size: clamp(0.7rem, 3cqmin, 1rem);
   text-align: center;
 }
-.tl-input-row { display: flex; width: 100%; gap: clamp(4px, 1.5cqmin, 8px); }
+.tl-input-row {
+  display: flex;
+  width: 100%;
+  gap: clamp(4px, 1.5cqmin, 8px);
+}
 .tl-count {
   font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
   color: var(--text-dim);
@@ -3173,7 +3222,9 @@ select option:checked {
   min-width: 0;
 }
 
-.wc-back { flex: 0 0 auto; }
+.wc-back {
+  flex: 0 0 auto;
+}
 
 .weather-city {
   appearance: none;
@@ -3222,7 +3273,7 @@ select option:checked {
 .ht-day {
   aspect-ratio: 1;
   border-radius: 4px;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   cursor: pointer;
   display: flex;
@@ -3232,7 +3283,7 @@ select option:checked {
   color: var(--text-dim);
 }
 .ht-day.done {
-  background: rgba(0,255,170,0.2);
+  background: rgba(0, 255, 170, 0.2);
   border-color: var(--neon-green);
   color: var(--neon-green);
 }
@@ -3254,11 +3305,11 @@ select option:checked {
   gap: clamp(4px, 2cqmin, 10px);
 }
 .wr-count {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: clamp(2rem, 14cqmin, 4rem);
   color: var(--neon-cyan);
   font-weight: 700;
-  text-shadow: 0 0 10px rgba(0,229,255,0.4);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
 }
 .wr-label {
   font-size: clamp(0.5rem, 2cqmin, 0.75rem);
@@ -3267,7 +3318,7 @@ select option:checked {
 .wr-progress {
   width: 80%;
   height: clamp(4px, 2cqmin, 8px);
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -3276,9 +3327,12 @@ select option:checked {
   background: var(--neon-cyan);
   transition: width 0.3s;
 }
-.wr-buttons { display: flex; gap: clamp(4px, 2cqmin, 10px); }
+.wr-buttons {
+  display: flex;
+  gap: clamp(4px, 2cqmin, 10px);
+}
 .wr-btn {
-  background: rgba(0,229,255,0.1);
+  background: rgba(0, 229, 255, 0.1);
   border: 1px solid var(--neon-cyan);
   color: var(--neon-cyan);
   border-radius: 4px;
@@ -3304,13 +3358,13 @@ select option:checked {
 .qn-textarea {
   flex: 1;
   width: 100%;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-primary);
   padding: clamp(4px, 2cqmin, 8px);
   font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   resize: none;
   outline: none;
 }
@@ -3325,12 +3379,12 @@ select option:checked {
   gap: clamp(3px, 1.5cqmin, 6px);
 }
 .calc-display {
-  background: rgba(0,0,0,0.4);
+  background: rgba(0, 0, 0, 0.4);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: clamp(4px, 2cqmin, 10px);
   text-align: right;
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: clamp(0.9rem, 5cqmin, 1.8rem);
   color: var(--neon-green);
   min-height: clamp(20px, 8cqmin, 40px);
@@ -3343,7 +3397,7 @@ select option:checked {
   gap: clamp(2px, 1cqmin, 4px);
 }
 .calc-btn {
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-primary);
@@ -3353,10 +3407,19 @@ select option:checked {
   align-items: center;
   justify-content: center;
 }
-.calc-btn:hover { background: rgba(255,255,255,0.1); }
-.calc-btn.op { color: var(--neon-cyan); }
-.calc-btn.eq { background: rgba(0,255,170,0.15); color: var(--neon-green); }
-.calc-btn.clr { color: var(--neon-red); }
+.calc-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.calc-btn.op {
+  color: var(--neon-cyan);
+}
+.calc-btn.eq {
+  background: rgba(0, 255, 170, 0.15);
+  color: var(--neon-green);
+}
+.calc-btn.clr {
+  color: var(--neon-red);
+}
 
 /* ── 二维码 ── */
 .qr-code {
@@ -3371,7 +3434,7 @@ select option:checked {
 .qr-input {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-primary);
@@ -3396,7 +3459,11 @@ select option:checked {
   gap: clamp(4px, 2cqmin, 10px);
   justify-content: center;
 }
-.uc-tabs { display: flex; gap: clamp(2px, 1cqmin, 6px); justify-content: center; }
+.uc-tabs {
+  display: flex;
+  gap: clamp(2px, 1cqmin, 6px);
+  justify-content: center;
+}
 .uc-tab {
   background: transparent;
   border: 1px solid var(--border);
@@ -3406,12 +3473,19 @@ select option:checked {
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
   cursor: pointer;
 }
-.uc-tab.active { border-color: var(--neon-cyan); color: var(--neon-cyan); }
-.uc-row { display: flex; gap: clamp(3px, 1.5cqmin, 6px); align-items: center; }
+.uc-tab.active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+.uc-row {
+  display: flex;
+  gap: clamp(3px, 1.5cqmin, 6px);
+  align-items: center;
+}
 .uc-input {
   flex: 1;
   min-width: 0;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-primary);
@@ -3420,7 +3494,7 @@ select option:checked {
   outline: none;
 }
 .uc-select {
-  background: rgba(255,255,255,0.05);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--text-secondary);
@@ -3449,12 +3523,21 @@ select option:checked {
   align-items: center;
   padding: clamp(2px, 1cqmin, 4px) 0;
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
-.er-currency { color: var(--text-secondary); }
-.er-value { font-family: 'JetBrains Mono', monospace; color: var(--neon-green); }
-.er-change.up { color: var(--neon-green); }
-.er-change.down { color: var(--neon-red); }
+.er-currency {
+  color: var(--text-secondary);
+}
+.er-value {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--neon-green);
+}
+.er-change.up {
+  color: var(--neon-green);
+}
+.er-change.down {
+  color: var(--neon-red);
+}
 
 /* ── 加密货币 ── */
 .crypto-price {
@@ -3476,12 +3559,23 @@ select option:checked {
   align-items: center;
   padding: clamp(2px, 1cqmin, 4px) 0;
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
-.cp-name { color: var(--text-secondary); }
-.cp-price { font-family: 'JetBrains Mono', monospace; color: var(--text-primary); }
-.cp-change.up { color: var(--neon-green); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
-.cp-change.down { color: var(--neon-red); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
+.cp-name {
+  color: var(--text-secondary);
+}
+.cp-price {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--text-primary);
+}
+.cp-change.up {
+  color: var(--neon-green);
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+}
+.cp-change.down {
+  color: var(--neon-red);
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+}
 
 /* ── 基金净值 ── */
 .fund-price {
@@ -3503,12 +3597,21 @@ select option:checked {
   align-items: center;
   padding: clamp(2px, 1cqmin, 4px) 0;
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
-.fp-name { color: var(--text-secondary); }
-.fp-nav { font-family: 'JetBrains Mono', monospace; color: var(--text-primary); }
-.fp-change.up { color: var(--neon-green); }
-.fp-change.down { color: var(--neon-red); }
+.fp-name {
+  color: var(--text-secondary);
+}
+.fp-nav {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--text-primary);
+}
+.fp-change.up {
+  color: var(--neon-green);
+}
+.fp-change.down {
+  color: var(--neon-red);
+}
 
 /* ── 贵金属 ── */
 .gold-price {
@@ -3530,9 +3633,20 @@ select option:checked {
   align-items: center;
   padding: clamp(2px, 1cqmin, 4px) 0;
   font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
-.gp-name { color: var(--text-secondary); }
-.gp-price { font-family: 'JetBrains Mono', monospace; color: var(--neon-yellow); }
-.gp-change.up { color: var(--neon-green); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
-.gp-change.down { color: var(--neon-red); font-size: clamp(0.4rem, 1.5cqmin, 0.6rem); }
+.gp-name {
+  color: var(--text-secondary);
+}
+.gp-price {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--neon-yellow);
+}
+.gp-change.up {
+  color: var(--neon-green);
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+}
+.gp-change.down {
+  color: var(--neon-red);
+  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+}

@@ -88,7 +88,9 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
     }
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   const openCreate = () => {
     setEditorMode("create");
@@ -168,11 +170,18 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
   };
 
   const handleTest = async (ds: DataSource) => {
-    setTestingIds(s => new Set(s).add(ds.id));
+    setTestingIds((s) => new Set(s).add(ds.id));
     try {
-      const result = await invoke<{ success: boolean; message: string; latency_ms?: number }>("test_data_source", { id: ds.id });
+      const result = await invoke<{ success: boolean; message: string; latency_ms?: number }>(
+        "test_data_source",
+        { id: ds.id },
+      );
       if (result.success) {
-        notify("success", "测试成功", `${ds.name}: ${result.message}${result.latency_ms != null ? ` (${result.latency_ms}ms)` : ""}`);
+        notify(
+          "success",
+          "测试成功",
+          `${ds.name}: ${result.message}${result.latency_ms != null ? ` (${result.latency_ms}ms)` : ""}`,
+        );
       } else {
         notify("warning", "测试未通过", `${ds.name}: ${result.message}`);
       }
@@ -181,7 +190,11 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
       notify("error", "测试失败", `${ds.name}: ${getErrorMessage(e)}`);
       await reload();
     } finally {
-      setTestingIds(s => { const n = new Set(s); n.delete(ds.id); return n; });
+      setTestingIds((s) => {
+        const n = new Set(s);
+        n.delete(ds.id);
+        return n;
+      });
     }
   };
 
@@ -211,19 +224,25 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
   return (
     <div className="app">
       <header className="app-header">
-        <button className="header-btn" onClick={onBack}>← 返回</button>
+        <button className="header-btn" onClick={onBack}>
+          ← 返回
+        </button>
         <h1>数据源中心</h1>
         <div style={{ display: "flex", gap: 8 }}>
           <button className="header-btn" onClick={reload} disabled={loading}>
             {loading ? "刷新中..." : "🔄 刷新"}
           </button>
-          <button className="header-btn" onClick={openCreate} disabled={editorMode !== "none"}>➕ 新建</button>
+          <button className="header-btn" onClick={openCreate} disabled={editorMode !== "none"}>
+            ➕ 新建
+          </button>
         </div>
       </header>
       <main className="app-main">
         {editorMode !== "none" && (
           <div className="settings-section">
-            <div className="settings-title">{editorMode === "create" ? "新建数据源" : "编辑数据源"}</div>
+            <div className="settings-title">
+              {editorMode === "create" ? "新建数据源" : "编辑数据源"}
+            </div>
             <div className="settings-row">
               <label htmlFor="data-source-name">名称</label>
               <input
@@ -245,7 +264,11 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
                 disabled={editorMode === "edit"}
                 style={{ minWidth: 160 }}
               >
-                {DS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {DS_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="settings-row">
@@ -269,12 +292,22 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
                 onChange={(e) => setFEnabled(e.target.checked)}
               />
             </div>
-            <div className="settings-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-              <label htmlFor="data-source-config" style={{ marginBottom: 6 }}>配置 (JSON)</label>
+            <div
+              className="settings-row"
+              style={{ flexDirection: "column", alignItems: "stretch" }}
+            >
+              <label htmlFor="data-source-config" style={{ marginBottom: 6 }}>
+                配置 (JSON)
+              </label>
               <textarea
                 id="data-source-config"
                 className="settings-input"
-                style={{ width: "100%", minHeight: 160, fontFamily: "var(--font-mono, monospace)", fontSize: 12 }}
+                style={{
+                  width: "100%",
+                  minHeight: 160,
+                  fontFamily: "var(--font-mono, monospace)",
+                  fontSize: 12,
+                }}
                 value={fConfig}
                 onChange={(e) => setFConfig(e.target.value)}
                 spellCheck={false}
@@ -284,7 +317,9 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
               <button className="header-btn" onClick={handleSave} disabled={saving}>
                 {saving ? "保存中..." : "💾 保存"}
               </button>
-              <button className="header-btn" onClick={closeEditor} disabled={saving}>取消</button>
+              <button className="header-btn" onClick={closeEditor} disabled={saving}>
+                取消
+              </button>
             </div>
           </div>
         )}
@@ -292,27 +327,79 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
         <div className="settings-section">
           <div className="settings-title">已配置数据源 ({sources.length})</div>
           {loading && sources.length === 0 ? (
-            <div className="settings-row"><span className="settings-value">加载中...</span></div>
+            <div className="settings-row">
+              <span className="settings-value">加载中...</span>
+            </div>
           ) : sources.length === 0 ? (
-            <div className="settings-row"><span className="settings-value">暂无数据源，点击 "新建" 添加</span></div>
+            <div className="settings-row">
+              <span className="settings-value">暂无数据源，点击 "新建" 添加</span>
+            </div>
           ) : (
             sources.map((ds) => (
-              <div key={ds.id} className="settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 6, padding: "8px 0", borderBottom: "1px solid var(--border-dim, rgba(255,255,255,0.08))" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
-                    <span style={{
-                      display: "inline-block",
-                      width: 8, height: 8, borderRadius: "50%",
-                      background: ds.enabled ? (ds.last_error ? "var(--neon-pink)" : (ds.last_success_at ? "var(--neon-green)" : "var(--text-dim)")) : "var(--text-dim)",
-                      flexShrink: 0,
-                    }} />
-                    <span style={{ fontWeight: 600, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div
+                key={ds.id}
+                className="settings-row"
+                style={{
+                  flexDirection: "column",
+                  alignItems: "stretch",
+                  gap: 6,
+                  padding: "8px 0",
+                  borderBottom: "1px solid var(--border-dim, rgba(255,255,255,0.08))",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-block",
+                        width: 8,
+                        height: 8,
+                        borderRadius: "50%",
+                        background: ds.enabled
+                          ? ds.last_error
+                            ? "var(--neon-pink)"
+                            : ds.last_success_at
+                              ? "var(--neon-green)"
+                              : "var(--text-dim)"
+                          : "var(--text-dim)",
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        flex: 1,
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {ds.name}
                     </span>
-                    <span style={{ fontSize: 11, color: "var(--text-dim)", background: "rgba(255,255,255,0.06)", padding: "2px 8px", borderRadius: 4 }}>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-dim)",
+                        background: "rgba(255,255,255,0.06)",
+                        padding: "2px 8px",
+                        borderRadius: 4,
+                      }}
+                    >
                       {ds.type}
                     </span>
-                    <span style={{ fontSize: 11, color: "var(--text-dim)" }}>{ds.refresh_interval}s</span>
+                    <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
+                      {ds.refresh_interval}s
+                    </span>
                   </div>
                   <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                     <button
@@ -323,19 +410,52 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
                     >
                       {testingIds.has(ds.id) ? "测试中..." : "🧪 测试"}
                     </button>
-                    <button className="header-btn" style={{ fontSize: 12, padding: "4px 10px" }} onClick={() => openEdit(ds)}>✏ 编辑</button>
-                    <button className="header-btn" style={{ fontSize: 12, padding: "4px 10px" }} onClick={() => handleToggleEnabled(ds)}>
+                    <button
+                      className="header-btn"
+                      style={{ fontSize: 12, padding: "4px 10px" }}
+                      onClick={() => openEdit(ds)}
+                    >
+                      ✏ 编辑
+                    </button>
+                    <button
+                      className="header-btn"
+                      style={{ fontSize: 12, padding: "4px 10px" }}
+                      onClick={() => handleToggleEnabled(ds)}
+                    >
                       {ds.enabled ? "⏸ 停用" : "▶ 启用"}
                     </button>
-                    <button className="header-btn" style={{ fontSize: 12, padding: "4px 10px", color: "var(--neon-pink)" }} onClick={() => handleDelete(ds)}>🗑 删除</button>
+                    <button
+                      className="header-btn"
+                      style={{ fontSize: 12, padding: "4px 10px", color: "var(--neon-pink)" }}
+                      onClick={() => handleDelete(ds)}
+                    >
+                      🗑 删除
+                    </button>
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 16, fontSize: 11, color: "var(--text-dim)", flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 16,
+                    fontSize: 11,
+                    color: "var(--text-dim)",
+                    flexWrap: "wrap",
+                  }}
+                >
                   <span>最近成功: {formatTime(ds.last_success_at)}</span>
                   <span>创建: {formatTime(ds.created_at)}</span>
                 </div>
                 {ds.last_error && (
-                  <div style={{ fontSize: 11, color: "var(--neon-pink)", wordBreak: "break-all", background: "rgba(255,0,80,0.06)", padding: "4px 8px", borderRadius: 4 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "var(--neon-pink)",
+                      wordBreak: "break-all",
+                      background: "rgba(255,0,80,0.06)",
+                      padding: "4px 8px",
+                      borderRadius: 4,
+                    }}
+                  >
                     ⚠ {ds.last_error}
                   </div>
                 )}
@@ -346,11 +466,14 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
 
         <div className="settings-section">
           <div className="settings-title">提示</div>
-          <div className="settings-row"><span className="settings-value" style={{ fontSize: 12, lineHeight: 1.6 }}>
-            • 配置 JSON 不允许保存 API Key、Token、密码等敏感凭据。<br />
-            • "测试" 会执行一次实际请求并记录成功/失败到数据库，可在诊断页面查看。<br />
-            • 刷新间隔最小 5 秒；后台调度器按间隔自动拉取数据并写入缓存。
-          </span></div>
+          <div className="settings-row">
+            <span className="settings-value" style={{ fontSize: 12, lineHeight: 1.6 }}>
+              • 配置 JSON 不允许保存 API Key、Token、密码等敏感凭据。
+              <br />
+              • "测试" 会执行一次实际请求并记录成功/失败到数据库，可在诊断页面查看。
+              <br />• 刷新间隔最小 5 秒；后台调度器按间隔自动拉取数据并写入缓存。
+            </span>
+          </div>
         </div>
       </main>
     </div>

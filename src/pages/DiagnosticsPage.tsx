@@ -30,7 +30,14 @@ interface Diagnostics {
   rust_version?: string;
   collected_at?: string;
   webview2_version?: string;
-  monitors?: Array<{ name: string; x: number; y: number; width: number; height: number; primary: boolean }>;
+  monitors?: Array<{
+    name: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    primary: boolean;
+  }>;
   recent_errors?: Array<{ time: string; message: string; source?: string }>;
   plugin_status?: { third_party_enabled: boolean; installed: unknown[]; message?: string };
   data_source_status?: { adapters: Array<{ name: string; status: string }>; message?: string };
@@ -53,9 +60,11 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
   const [exportResult, setExportResult] = useState<string>("");
 
   useEffect(() => {
-    invoke<Diagnostics>("get_diagnostics").then(setDiag).catch((e) => {
-      setExportResult(`加载诊断信息失败: ${e}`);
-    });
+    invoke<Diagnostics>("get_diagnostics")
+      .then(setDiag)
+      .catch((e) => {
+        setExportResult(`加载诊断信息失败: ${e}`);
+      });
   }, []);
 
   const handleExport = async () => {
@@ -88,41 +97,58 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
 
   const sections = diag
     ? [
-        { title: "应用", items: [
-          { label: "版本", value: diag.app_version },
-          { label: "平台", value: diag.platform },
-          { label: "架构", value: diag.arch },
-          { label: "Rust 版本", value: diag.rust_version || "—" },
-          { label: "WebView2 版本", value: diag.webview2_version || "—" },
-          { label: "运行时长", value: formatUptime(diag.uptime_seconds || 0) },
-          { label: "采集时间", value: diag.collected_at ? new Date(diag.collected_at).toLocaleString("zh-CN") : "—" },
-        ]},
-        { title: "数据库", items: [
-          { label: "Schema 版本", value: String(diag.schema_version) },
-          { label: "路径", value: diag.db_path },
-        ]},
-        { title: "系统资源", items: [
-          { label: "CPU 核心", value: String(diag.cpu_cores || "—") },
-          { label: "内存总量", value: diag.memory_total_mb ? `${diag.memory_total_mb} MB` : "—" },
-          { label: "内存使用", value: diag.memory_used_mb ? `${diag.memory_used_mb} MB` : "—" },
-        ]},
-        { title: "显示器", items: (diag.monitors || []).map((m, i) => ({
-          label: m.name || `显示器 ${i + 1}`,
-          value: `${m.width}×${m.height} @ (${m.x},${m.y})${m.primary ? " [主]" : ""}`,
-        }))},
-        { title: "日志", items: [
-          { label: "日志目录", value: diag.log_directory || "—" },
-        ]},
+        {
+          title: "应用",
+          items: [
+            { label: "版本", value: diag.app_version },
+            { label: "平台", value: diag.platform },
+            { label: "架构", value: diag.arch },
+            { label: "Rust 版本", value: diag.rust_version || "—" },
+            { label: "WebView2 版本", value: diag.webview2_version || "—" },
+            { label: "运行时长", value: formatUptime(diag.uptime_seconds || 0) },
+            {
+              label: "采集时间",
+              value: diag.collected_at ? new Date(diag.collected_at).toLocaleString("zh-CN") : "—",
+            },
+          ],
+        },
+        {
+          title: "数据库",
+          items: [
+            { label: "Schema 版本", value: String(diag.schema_version) },
+            { label: "路径", value: diag.db_path },
+          ],
+        },
+        {
+          title: "系统资源",
+          items: [
+            { label: "CPU 核心", value: String(diag.cpu_cores || "—") },
+            { label: "内存总量", value: diag.memory_total_mb ? `${diag.memory_total_mb} MB` : "—" },
+            { label: "内存使用", value: diag.memory_used_mb ? `${diag.memory_used_mb} MB` : "—" },
+          ],
+        },
+        {
+          title: "显示器",
+          items: (diag.monitors || []).map((m, i) => ({
+            label: m.name || `显示器 ${i + 1}`,
+            value: `${m.width}×${m.height} @ (${m.x},${m.y})${m.primary ? " [主]" : ""}`,
+          })),
+        },
+        { title: "日志", items: [{ label: "日志目录", value: diag.log_directory || "—" }] },
       ]
     : [];
 
   return (
     <div className="app">
       <header className="app-header">
-        <button className="header-btn" onClick={onBack}>← 返回</button>
+        <button className="header-btn" onClick={onBack}>
+          ← 返回
+        </button>
         <h1>诊断</h1>
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="header-btn" onClick={copyDiagnostics} disabled={!diag}>📋 复制</button>
+          <button className="header-btn" onClick={copyDiagnostics} disabled={!diag}>
+            📋 复制
+          </button>
           <button className="header-btn" onClick={handleExport} disabled={!diag || exporting}>
             {exporting ? "导出中..." : "📦 导出诊断包"}
           </button>
@@ -130,7 +156,12 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
       </header>
       <main className="app-main">
         {exportResult && (
-          <div className="settings-section" style={{ borderColor: exportResult.includes("失败") ? "var(--neon-pink)" : "var(--neon-green)" }}>
+          <div
+            className="settings-section"
+            style={{
+              borderColor: exportResult.includes("失败") ? "var(--neon-pink)" : "var(--neon-green)",
+            }}
+          >
             <div className="settings-value" style={{ wordBreak: "break-all", fontSize: 13 }}>
               {exportResult}
             </div>
@@ -142,12 +173,19 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
               <div key={s.title} className="settings-section">
                 <div className="settings-title">{s.title}</div>
                 {s.items.length === 0 ? (
-                  <div className="settings-row"><span className="settings-value">无</span></div>
+                  <div className="settings-row">
+                    <span className="settings-value">无</span>
+                  </div>
                 ) : (
                   s.items.map((item) => (
                     <div key={item.label} className="settings-row">
                       <span>{item.label}</span>
-                      <span className="settings-value" style={{ wordBreak: "break-all", maxWidth: "60%", textAlign: "right" }}>{item.value}</span>
+                      <span
+                        className="settings-value"
+                        style={{ wordBreak: "break-all", maxWidth: "60%", textAlign: "right" }}
+                      >
+                        {item.value}
+                      </span>
                     </div>
                   ))
                 )}
@@ -161,13 +199,22 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
                 {diag.data_source_status.adapters.map((a) => (
                   <div key={a.name} className="settings-row">
                     <span>{a.name}</span>
-                    <span className="settings-value" style={{ color: a.status === "active" ? "var(--neon-green)" : "var(--neon-pink)" }}>
+                    <span
+                      className="settings-value"
+                      style={{
+                        color: a.status === "active" ? "var(--neon-green)" : "var(--neon-pink)",
+                      }}
+                    >
                       {a.status === "active" ? "● 正常" : "● 异常"}
                     </span>
                   </div>
                 ))}
                 {diag.data_source_status.message && (
-                  <div className="settings-row"><span className="settings-value" style={{ fontSize: 12 }}>{diag.data_source_status.message}</span></div>
+                  <div className="settings-row">
+                    <span className="settings-value" style={{ fontSize: 12 }}>
+                      {diag.data_source_status.message}
+                    </span>
+                  </div>
                 )}
               </div>
             )}
@@ -178,10 +225,16 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
                 <div className="settings-title">插件状态</div>
                 <div className="settings-row">
                   <span>第三方插件执行</span>
-                  <span className="settings-value">{diag.plugin_status.third_party_enabled ? "已启用" : "未启用"}</span>
+                  <span className="settings-value">
+                    {diag.plugin_status.third_party_enabled ? "已启用" : "未启用"}
+                  </span>
                 </div>
                 {diag.plugin_status.message && (
-                  <div className="settings-row"><span className="settings-value" style={{ fontSize: 12 }}>{diag.plugin_status.message}</span></div>
+                  <div className="settings-row">
+                    <span className="settings-value" style={{ fontSize: 12 }}>
+                      {diag.plugin_status.message}
+                    </span>
+                  </div>
                 )}
               </div>
             )}
@@ -190,14 +243,27 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
             <div className="settings-section">
               <div className="settings-title">最近错误</div>
               {(diag.recent_errors || []).length === 0 ? (
-                <div className="settings-row"><span className="settings-value">暂无错误记录</span></div>
+                <div className="settings-row">
+                  <span className="settings-value">暂无错误记录</span>
+                </div>
               ) : (
                 (diag.recent_errors || []).map((err, i) => (
-                  <div key={i} className="settings-row" style={{ flexDirection: "column", alignItems: "flex-start" }}>
-                    <span className="settings-value" style={{ fontSize: 11, color: "var(--text-dim)" }}>
-                      {err.time}{err.source ? ` · ${err.source}` : ""}
+                  <div
+                    key={i}
+                    className="settings-row"
+                    style={{ flexDirection: "column", alignItems: "flex-start" }}
+                  >
+                    <span
+                      className="settings-value"
+                      style={{ fontSize: 11, color: "var(--text-dim)" }}
+                    >
+                      {err.time}
+                      {err.source ? ` · ${err.source}` : ""}
                     </span>
-                    <span className="settings-value" style={{ color: "var(--neon-pink)", wordBreak: "break-all" }}>
+                    <span
+                      className="settings-value"
+                      style={{ color: "var(--neon-pink)", wordBreak: "break-all" }}
+                    >
                       {err.message}
                     </span>
                   </div>

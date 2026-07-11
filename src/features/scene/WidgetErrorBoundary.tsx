@@ -34,9 +34,7 @@ export class WidgetErrorBoundary extends Component<Props, State> {
       return (
         <div className="widget-error">
           <span className="widget-error-icon">⚠</span>
-          <span className="widget-error-msg">
-            {this.props.widgetId} 加载失败
-          </span>
+          <span className="widget-error-msg">{this.props.widgetId} 加载失败</span>
           <button
             className="widget-error-retry"
             onClick={() => this.setState({ hasError: false, error: null })}

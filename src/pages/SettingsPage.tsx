@@ -18,7 +18,12 @@ interface SettingsPageProps {
   onThemeChange: (idx: number) => void;
 }
 
-export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChange }: SettingsPageProps) {
+export function SettingsPage({
+  onBack,
+  onOpenDataSources,
+  themeIdx,
+  onThemeChange,
+}: SettingsPageProps) {
   const [autoStart, setAutoStart] = useState(false);
   const [startMinimized, setStartMinimized] = useState(false);
   const [closeToTray, setCloseToTray] = useState(true);
@@ -43,26 +48,35 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
 
   useEffect(() => {
     // Load settings from DB
-    invoke<[string, string][]>("list_settings").then((pairs) => {
-      const map: Record<string, string> = {};
-      for (const [k, v] of pairs) map[k] = v;
-      setDbVersion(map.schemaVersion || "—");
-      if (map.hour_format) setHourFormat(map.hour_format.replace(/"/g, ""));
-      if (map.theme) {
-        const idx = BUILTIN_THEMES.findIndex(t => t.id === map.theme.replace(/"/g, ""));
-        if (idx >= 0) onThemeChange(idx);
-      }
-    }).catch(() => {});
+    invoke<[string, string][]>("list_settings")
+      .then((pairs) => {
+        const map: Record<string, string> = {};
+        for (const [k, v] of pairs) map[k] = v;
+        setDbVersion(map.schemaVersion || "—");
+        if (map.hour_format) setHourFormat(map.hour_format.replace(/"/g, ""));
+        if (map.theme) {
+          const idx = BUILTIN_THEMES.findIndex((t) => t.id === map.theme.replace(/"/g, ""));
+          if (idx >= 0) onThemeChange(idx);
+        }
+      })
+      .catch(() => {});
 
     // Check actual auto-start state from Windows registry
-    invoke<boolean>("is_auto_start_enabled").then(setAutoStart).catch(() => {});
+    invoke<boolean>("is_auto_start_enabled")
+      .then(setAutoStart)
+      .catch(() => {});
     // 拉取应用版本
-    invoke<string>("get_app_version").then(setAppVersion).catch(() => {});
+    invoke<string>("get_app_version")
+      .then(setAppVersion)
+      .catch(() => {});
   }, [onThemeChange]);
 
   const save = async (key: string, value: string) => {
-    try { await invoke("set_setting", { key, value: JSON.stringify(value) }); }
-    catch (e) { console.error("Save failed:", e); }
+    try {
+      await invoke("set_setting", { key, value: JSON.stringify(value) });
+    } catch (e) {
+      console.error("Save failed:", e);
+    }
   };
 
   const toggleAutoStart = async (v: boolean) => {
@@ -80,7 +94,7 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
   };
 
   const checkForUpdates = async () => {
-    setUpdateState(s => ({ ...s, checking: true, message: "" }));
+    setUpdateState((s) => ({ ...s, checking: true, message: "" }));
     try {
       const result = await invoke<{
         available: boolean;
@@ -94,7 +108,8 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
         checking: false,
         available: result.available,
         configured: result.configured,
-        message: result.message || (result.available ? `发现新版本 v${result.version}` : "已是最新版本"),
+        message:
+          result.message || (result.available ? `发现新版本 v${result.version}` : "已是最新版本"),
         version: result.version,
         body: result.body,
         installing: false,
@@ -111,12 +126,12 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
   };
 
   const installUpdate = async () => {
-    setUpdateState(s => ({ ...s, installing: true, message: "正在下载并安装..." }));
+    setUpdateState((s) => ({ ...s, installing: true, message: "正在下载并安装..." }));
     try {
       await invoke("install_update");
-      setUpdateState(s => ({ ...s, installing: false, message: "安装完成，应用即将重启" }));
+      setUpdateState((s) => ({ ...s, installing: false, message: "安装完成，应用即将重启" }));
     } catch (e: unknown) {
-      setUpdateState(s => ({
+      setUpdateState((s) => ({
         ...s,
         installing: false,
         message: `安装失败: ${getErrorMessage(e)}`,
@@ -127,7 +142,9 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
   return (
     <div className="app">
       <header className="app-header">
-        <button className="header-btn" onClick={onBack}>← 返回</button>
+        <button className="header-btn" onClick={onBack}>
+          ← 返回
+        </button>
         <h1>设置</h1>
         <span />
       </header>
@@ -135,43 +152,91 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
         {/* 通用 */}
         <div className="settings-section">
           <div className="settings-title">通用</div>
-          <SettingsToggle label="开机自启动" value={autoStart}
+          <SettingsToggle
+            label="开机自启动"
+            value={autoStart}
             desc="Windows 登录时自动启动 RetroFrame（写入注册表）"
-            onChange={toggleAutoStart} />
-          <SettingsToggle label="启动后最小化" value={startMinimized}
+            onChange={toggleAutoStart}
+          />
+          <SettingsToggle
+            label="启动后最小化"
+            value={startMinimized}
             desc="启动后最小化到系统托盘"
-            onChange={v => { setStartMinimized(v); save("start_minimized", String(v)); }} />
-          <SettingsToggle label="关闭时最小化到托盘" value={closeToTray}
+            onChange={(v) => {
+              setStartMinimized(v);
+              save("start_minimized", String(v));
+            }}
+          />
+          <SettingsToggle
+            label="关闭时最小化到托盘"
+            value={closeToTray}
             desc="点击关闭按钮时最小化而非退出"
-            onChange={v => { setCloseToTray(v); save("close_to_tray", String(v)); }} />
-          <SettingsSelect label="主题" value={BUILTIN_THEMES[themeIdx].id}
-            options={BUILTIN_THEMES.map(t => ({ value: t.id, label: t.name }))}
-            onChange={v => {
-              const idx = BUILTIN_THEMES.findIndex(t => t.id === v);
-              if (idx >= 0) { onThemeChange(idx); applyTheme(BUILTIN_THEMES[idx]); }
-              save("theme", v); }} />
-          <SettingsSelect label="时间格式" value={hourFormat}
-            options={[{ value: "24h", label: "24 小时制" }, { value: "12h", label: "12 小时制" }]}
-            onChange={v => { setHourFormat(v); save("hour_format", v);
-            }} />
+            onChange={(v) => {
+              setCloseToTray(v);
+              save("close_to_tray", String(v));
+            }}
+          />
+          <SettingsSelect
+            label="主题"
+            value={BUILTIN_THEMES[themeIdx].id}
+            options={BUILTIN_THEMES.map((t) => ({ value: t.id, label: t.name }))}
+            onChange={(v) => {
+              const idx = BUILTIN_THEMES.findIndex((t) => t.id === v);
+              if (idx >= 0) {
+                onThemeChange(idx);
+                applyTheme(BUILTIN_THEMES[idx]);
+              }
+              save("theme", v);
+            }}
+          />
+          <SettingsSelect
+            label="时间格式"
+            value={hourFormat}
+            options={[
+              { value: "24h", label: "24 小时制" },
+              { value: "12h", label: "12 小时制" },
+            ]}
+            onChange={(v) => {
+              setHourFormat(v);
+              save("hour_format", v);
+            }}
+          />
         </div>
 
         {/* 显示 */}
         <div className="settings-section">
           <div className="settings-title">显示</div>
-          <SettingsSelect label="动画等级" value={animationLevel}
+          <SettingsSelect
+            label="动画等级"
+            value={animationLevel}
             options={[
               { value: "full", label: "完整动画" },
               { value: "reduced", label: "减少动画" },
               { value: "none", label: "关闭动画" },
             ]}
-            onChange={v => { setAnimationLevel(v); save("animation_level", v); }} />
-          <SettingsToggle label="透明效果" value={transparency}
+            onChange={(v) => {
+              setAnimationLevel(v);
+              save("animation_level", v);
+            }}
+          />
+          <SettingsToggle
+            label="透明效果"
+            value={transparency}
             desc="窗口和组件的透明/毛玻璃效果"
-            onChange={v => { setTransparency(v); save("transparency", String(v)); }} />
-          <SettingsToggle label="低功耗模式" value={lowPower}
+            onChange={(v) => {
+              setTransparency(v);
+              save("transparency", String(v));
+            }}
+          />
+          <SettingsToggle
+            label="低功耗模式"
+            value={lowPower}
             desc="降低刷新频率，减少动画，节省电量"
-            onChange={v => { setLowPower(v); save("low_power", String(v)); }} />
+            onChange={(v) => {
+              setLowPower(v);
+              save("low_power", String(v));
+            }}
+          />
           <SettingsInfo label="默认显示器" value="主显示器（暂不支持切换）" />
           <SettingsInfo label="DPI 缩放" value="跟随系统" />
         </div>
@@ -184,47 +249,83 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
               <div>数据源管理</div>
               <div className="settings-desc">集中配置天气、HTTP 与外部服务数据源</div>
             </div>
-            <button className="settings-action-btn" onClick={onOpenDataSources}>管理</button>
+            <button className="settings-action-btn" onClick={onOpenDataSources}>
+              管理
+            </button>
           </div>
           <SettingsInfo label="数据库版本" value={`v${dbVersion}`} />
           <SettingsInfo label="缓存" value="未使用本地缓存" />
           <div className="settings-row">
             <span>清理缓存</span>
-            <button className="settings-action-btn" onClick={clearCache}>清理</button>
+            <button className="settings-action-btn" onClick={clearCache}>
+              清理
+            </button>
           </div>
           <SettingsInfo label="数据目录" value="%APPDATA%\RetroFrame" />
           <SettingsInfo label="配置备份" value="未启用（请使用导出功能手动备份）" />
           <div className="settings-row">
             <span>配置导出</span>
-            <button className="settings-action-btn" onClick={async () => {
-              try {
-                await invoke<string>("export_config_file");
-              } catch (e) { console.error("Export failed:", e); }
-            }}>导出</button>
+            <button
+              className="settings-action-btn"
+              onClick={async () => {
+                try {
+                  await invoke<string>("export_config_file");
+                } catch (e) {
+                  console.error("Export failed:", e);
+                }
+              }}
+            >
+              导出
+            </button>
           </div>
           <div className="settings-row">
             <span>配置导入</span>
-            <button className="settings-action-btn" onClick={async () => {
-              try {
-                await invoke<string>("import_config_file");
-                alert("配置已导入，重启后生效");
-              } catch (e) { console.error("Import failed:", e); }
-            }}>导入</button>
+            <button
+              className="settings-action-btn"
+              onClick={async () => {
+                try {
+                  await invoke<string>("import_config_file");
+                  alert("配置已导入，重启后生效");
+                } catch (e) {
+                  console.error("Import failed:", e);
+                }
+              }}
+            >
+              导入
+            </button>
           </div>
         </div>
 
         {/* 隐私与安全 */}
         <div className="settings-section">
           <div className="settings-title">隐私与安全</div>
-          <SettingsToggle label="遥测" value={telemetry}
+          <SettingsToggle
+            label="遥测"
+            value={telemetry}
             desc="匿名使用数据（当前未实现）"
-            onChange={v => { setTelemetry(v); save("telemetry", String(v)); }} />
-          <SettingsToggle label="崩溃报告" value={crashReport}
+            onChange={(v) => {
+              setTelemetry(v);
+              save("telemetry", String(v));
+            }}
+          />
+          <SettingsToggle
+            label="崩溃报告"
+            value={crashReport}
             desc="本地保存崩溃日志，不上传"
-            onChange={v => { setCrashReport(v); save("crash_report", String(v)); }} />
-          <SettingsToggle label="网络请求日志" value={networkLog}
+            onChange={(v) => {
+              setCrashReport(v);
+              save("crash_report", String(v));
+            }}
+          />
+          <SettingsToggle
+            label="网络请求日志"
+            value={networkLog}
             desc="记录所有 HTTP 请求（调试用）"
-            onChange={v => { setNetworkLog(v); save("network_log", String(v)); }} />
+            onChange={(v) => {
+              setNetworkLog(v);
+              save("network_log", String(v));
+            }}
+          />
           <SettingsInfo label="API Key 存储" value="未实现（数据源暂不使用密钥）" />
           <SettingsInfo label="本地数据加密" value="未启用" />
         </div>
@@ -279,7 +380,10 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
           {updateState.available && updateState.body && (
             <div className="settings-row">
               <span />
-              <span className="settings-value" style={{ maxWidth: "360px", whiteSpace: "pre-wrap" }}>
+              <span
+                className="settings-value"
+                style={{ maxWidth: "360px", whiteSpace: "pre-wrap" }}
+              >
                 {updateState.body.slice(0, 200)}
               </span>
             </div>
@@ -290,8 +394,16 @@ export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChang
   );
 }
 
-function SettingsToggle({ label, value, desc, onChange }: {
-  label: string; value: boolean; desc?: string; onChange: (v: boolean) => void;
+function SettingsToggle({
+  label,
+  value,
+  desc,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  desc?: string;
+  onChange: (v: boolean) => void;
 }) {
   return (
     <div className="settings-row">
@@ -313,16 +425,31 @@ function SettingsToggle({ label, value, desc, onChange }: {
   );
 }
 
-function SettingsSelect({ label, value, options, onChange }: {
-  label: string; value: string;
+function SettingsSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
 }) {
   return (
     <div className="settings-row">
       <span>{label}</span>
-      <select className="settings-select" aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      <select
+        className="settings-select"
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
     </div>
   );

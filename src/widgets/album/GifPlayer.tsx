@@ -22,19 +22,20 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
   const restartTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const objectUrl = useRef<string | null>(null);
 
-  useEffect(() => () => {
-    if (restartTimer.current) clearTimeout(restartTimer.current);
-    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (restartTimer.current) clearTimeout(restartTimer.current);
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    },
+    [],
+  );
 
   // Pick GIF file via dialog
   const pickFile = async () => {
     try {
       const selected = await open({
         multiple: false,
-        filters: [
-          { name: "GIF/APNG", extensions: ["gif", "apng", "png", "webp"] },
-        ],
+        filters: [{ name: "GIF/APNG", extensions: ["gif", "apng", "png", "webp"] }],
         title: "选择 GIF 文件",
       });
       if (selected) {
@@ -85,7 +86,10 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file && (file.type === "image/gif" || file.type === "image/apng" || file.type === "image/png")) {
+    if (
+      file &&
+      (file.type === "image/gif" || file.type === "image/apng" || file.type === "image/png")
+    ) {
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
       objectUrl.current = URL.createObjectURL(file);
       setSrc(objectUrl.current);
@@ -97,32 +101,35 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
     return (
       <div
         className={`gif-player gif-empty ${className} ${dragOver ? "drag-over" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
       >
         <div className="gif-empty-icon">🎞</div>
         <div className="gif-empty-text">拖拽 GIF 到此处</div>
-        <button className="gif-pick-btn" onClick={pickFile}>选择文件</button>
+        <button className="gif-pick-btn" onClick={pickFile}>
+          选择文件
+        </button>
       </div>
     );
   }
 
   return (
     <div className={`gif-player ${className}`}>
-      <img
-        ref={imgRef}
-        src={src}
-        alt="GIF"
-        className={`gif-image ${paused ? "paused" : ""}`}
-        
-      />
+      <img ref={imgRef} src={src} alt="GIF" className={`gif-image ${paused ? "paused" : ""}`} />
       <div className="gif-controls">
         <button className="gif-ctrl-btn" onClick={togglePause}>
           {paused ? "▶" : "⏸"}
         </button>
-        <button className="gif-ctrl-btn" onClick={restart}>⟲</button>
-        <button className="gif-ctrl-btn" onClick={pickFile}>📂</button>
+        <button className="gif-ctrl-btn" onClick={restart}>
+          ⟲
+        </button>
+        <button className="gif-ctrl-btn" onClick={pickFile}>
+          📂
+        </button>
       </div>
     </div>
   );

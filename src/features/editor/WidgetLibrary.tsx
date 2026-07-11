@@ -12,16 +12,18 @@ export function WidgetLibrary() {
 
   useEffect(() => {
     listWidgetDefinitions()
-      .then((items) => { setDefinitions(items); setError(null); })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+      .then((items) => {
+        setDefinitions(items);
+        setError(null);
+      })
+      .catch((reason: unknown) =>
+        setError(reason instanceof Error ? reason.message : String(reason)),
+      );
   }, []);
 
   const filtered = definitions.filter(
     (d) =>
-      !filter ||
-      d.name.includes(filter) ||
-      d.category.includes(filter) ||
-      d.id.includes(filter),
+      !filter || d.name.includes(filter) || d.category.includes(filter) || d.id.includes(filter),
   );
 
   const categories = [...new Set(filtered.map((d) => d.category))];
@@ -74,12 +76,14 @@ export function WidgetLibrary() {
         />
       </div>
       <div className="widget-list">
-        {error && <div className="layer-empty" role="alert">组件库加载失败：{error}</div>}
+        {error && (
+          <div className="layer-empty" role="alert">
+            组件库加载失败：{error}
+          </div>
+        )}
         {categories.map((cat) => (
           <div key={cat} className="widget-category">
-            <div className="category-label">
-              {categoryLabels[cat] || cat}
-            </div>
+            <div className="category-label">{categoryLabels[cat] || cat}</div>
             {filtered
               .filter((d) => d.category === cat)
               .map((def) => (

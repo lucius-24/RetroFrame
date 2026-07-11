@@ -53,16 +53,44 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
         try {
           const saved = JSON.parse(v || "[]") as SavedHttpEndpoint[];
           if (saved.length > 0) {
-            setEndpoints(saved.map((e) => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
+            setEndpoints(
+              saved.map((e) => ({
+                ...e,
+                status: "checking" as const,
+                statusCode: 0,
+                responseTime: 0,
+              })),
+            );
           } else {
-            setEndpoints(DEFAULT_ENDPOINTS.map(e => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
+            setEndpoints(
+              DEFAULT_ENDPOINTS.map((e) => ({
+                ...e,
+                status: "checking" as const,
+                statusCode: 0,
+                responseTime: 0,
+              })),
+            );
           }
         } catch {
-          setEndpoints(DEFAULT_ENDPOINTS.map(e => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
+          setEndpoints(
+            DEFAULT_ENDPOINTS.map((e) => ({
+              ...e,
+              status: "checking" as const,
+              statusCode: 0,
+              responseTime: 0,
+            })),
+          );
         }
       })
       .catch(() => {
-        setEndpoints(DEFAULT_ENDPOINTS.map(e => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
+        setEndpoints(
+          DEFAULT_ENDPOINTS.map((e) => ({
+            ...e,
+            status: "checking" as const,
+            statusCode: 0,
+            responseTime: 0,
+          })),
+        );
       });
   }, []);
 
@@ -83,29 +111,37 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
   endpointsRef.current = endpoints;
 
   const checkAll = useCallback(async () => {
-      const current = endpointsRef.current;
-      if (current.length === 0) return;
-      // Promise.allSettled 并发请求所有 endpoint，避免串行 5s × N 的卡顿。
-      const results = await Promise.allSettled(
-        current.map(ep => invoke<HttpStatusResult>("check_http_status", { url: ep.url }).then(r => ({ id: ep.id, result: r })))
-      );
-      // 单次 setEndpoints 减少 re-render 次数（N 次 → 1 次）
-      setEndpoints(prev => prev.map(e => {
-        const r = results.find((res): res is PromiseFulfilledResult<{ id: string; result: HttpStatusResult }> =>
-          res.status === "fulfilled" && res.value.id === e.id
+    const current = endpointsRef.current;
+    if (current.length === 0) return;
+    // Promise.allSettled 并发请求所有 endpoint，避免串行 5s × N 的卡顿。
+    const results = await Promise.allSettled(
+      current.map((ep) =>
+        invoke<HttpStatusResult>("check_http_status", { url: ep.url }).then((r) => ({
+          id: ep.id,
+          result: r,
+        })),
+      ),
+    );
+    // 单次 setEndpoints 减少 re-render 次数（N 次 → 1 次）
+    setEndpoints((prev) =>
+      prev.map((e) => {
+        const r = results.find(
+          (res): res is PromiseFulfilledResult<{ id: string; result: HttpStatusResult }> =>
+            res.status === "fulfilled" && res.value.id === e.id,
         );
         if (r) {
           const { result } = r.value;
           return {
             ...e,
-            status: result.status < 400 ? "up" as const : "down" as const,
+            status: result.status < 400 ? ("up" as const) : ("down" as const),
             statusCode: result.status,
             responseTime: result.response_time_ms,
           };
         }
         // rejected = 该 endpoint 请求失败，标记为 down
         return { ...e, status: "down" as const, statusCode: 0, responseTime: 0 };
-      }));
+      }),
+    );
   }, []);
   useEffect(() => {
     if (endpoints.length === 0) return;
@@ -131,13 +167,13 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
   };
 
   const deleteEndpoint = (id: string) => {
-    const updated = endpoints.filter(e => e.id !== id);
+    const updated = endpoints.filter((e) => e.id !== id);
     setEndpoints(updated);
     saveEndpoints(updated);
   };
 
   const updateEndpoint = (id: string, updates: Partial<HttpEndpoint>) => {
-    const updated = endpoints.map(e => e.id === id ? { ...e, ...updates } : e);
+    const updated = endpoints.map((e) => (e.id === id ? { ...e, ...updates } : e));
     setEndpoints(updated);
     saveEndpoints(updated);
     setEditing(null);
@@ -148,21 +184,37 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
       <div className="http-header">
         <span className="http-title">🌐 服务监测</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span className="http-count">{endpoints.filter(e => e.status === "up").length}/{endpoints.length} 在线</span>
-          <button className="http-add-btn" onClick={() => setShowAdd(!showAdd)}>+</button>
+          <span className="http-count">
+            {endpoints.filter((e) => e.status === "up").length}/{endpoints.length} 在线
+          </span>
+          <button className="http-add-btn" onClick={() => setShowAdd(!showAdd)}>
+            +
+          </button>
         </div>
       </div>
 
       {/* Add Form */}
       {showAdd && (
         <div className="http-add-form">
-          <input className="http-input" placeholder="名称" value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <input className="http-input" placeholder="URL" value={form.url}
-            onChange={(e) => setForm({ ...form, url: e.target.value })} />
+          <input
+            className="http-input"
+            placeholder="名称"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            className="http-input"
+            placeholder="URL"
+            value={form.url}
+            onChange={(e) => setForm({ ...form, url: e.target.value })}
+          />
           <div className="http-form-actions">
-            <button className="http-btn http-btn-add" onClick={addEndpoint}>添加</button>
-            <button className="http-btn" onClick={() => setShowAdd(false)}>取消</button>
+            <button className="http-btn http-btn-add" onClick={addEndpoint}>
+              添加
+            </button>
+            <button className="http-btn" onClick={() => setShowAdd(false)}>
+              取消
+            </button>
           </div>
         </div>
       )}
@@ -170,19 +222,35 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
       {/* Endpoint List */}
       <div className="http-list">
         {endpoints.length === 0 && (
-          <div className="http-empty" style={{ textAlign: "center", padding: 16, color: "var(--text-dim)", fontSize: "0.7rem" }}>
+          <div
+            className="http-empty"
+            style={{
+              textAlign: "center",
+              padding: 16,
+              color: "var(--text-dim)",
+              fontSize: "0.7rem",
+            }}
+          >
             暂无监测站点，点击右上角 + 添加
           </div>
         )}
-        {endpoints.map(ep => {
+        {endpoints.map((ep) => {
           if (editing === ep.id) {
             return (
               <div key={ep.id} className="http-item http-editing">
-                <input className="http-input" defaultValue={ep.name}
-                  onBlur={(e) => updateEndpoint(ep.id, { name: e.target.value })} />
-                <input className="http-input" defaultValue={ep.url}
-                  onBlur={(e) => updateEndpoint(ep.id, { url: e.target.value })} />
-                <button className="http-btn" onClick={() => setEditing(null)}>✓</button>
+                <input
+                  className="http-input"
+                  defaultValue={ep.name}
+                  onBlur={(e) => updateEndpoint(ep.id, { name: e.target.value })}
+                />
+                <input
+                  className="http-input"
+                  defaultValue={ep.url}
+                  onBlur={(e) => updateEndpoint(ep.id, { url: e.target.value })}
+                />
+                <button className="http-btn" onClick={() => setEditing(null)}>
+                  ✓
+                </button>
               </div>
             );
           }
@@ -192,10 +260,19 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
               <span className="http-dot" />
               <span className="http-name">{ep.name}</span>
               <span className="http-code">{ep.statusCode || "—"}</span>
-              <span className="http-time">{ep.responseTime > 0 ? `${ep.responseTime}ms` : "—"}</span>
+              <span className="http-time">
+                {ep.responseTime > 0 ? `${ep.responseTime}ms` : "—"}
+              </span>
               <div className="http-actions">
-                <button className="http-action-btn" onClick={() => setEditing(ep.id)}>✎</button>
-                <button className="http-action-btn http-action-delete" onClick={() => deleteEndpoint(ep.id)}>✕</button>
+                <button className="http-action-btn" onClick={() => setEditing(ep.id)}>
+                  ✎
+                </button>
+                <button
+                  className="http-action-btn http-action-delete"
+                  onClick={() => deleteEndpoint(ep.id)}
+                >
+                  ✕
+                </button>
               </div>
             </div>
           );

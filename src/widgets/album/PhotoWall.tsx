@@ -30,7 +30,7 @@ interface PhotoWallProps {
 }
 
 export function PhotoWall({ className = "" }: PhotoWallProps) {
-  const [photos, setPhotos] = useState<string[]>([]);  // 本地文件路径列表
+  const [photos, setPhotos] = useState<string[]>([]); // 本地文件路径列表
   const [order, setOrder] = useState<number[]>(() => Array.from({ length: 9 }, (_, i) => i));
   const [showManageBar, setShowManageBar] = useState(false);
 
@@ -47,10 +47,12 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
                 .map((path) => invoke<string>("authorize_media_file", { path })),
             );
             setPhotos(
-              authorized.flatMap((result) => result.status === "fulfilled" ? [result.value] : []),
+              authorized.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
             );
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       })
       .catch(() => {});
   }, []);
@@ -97,11 +99,14 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
   }, [savePhotos]);
 
   // 删除单张照片
-  const removePhoto = useCallback(async (idx: number) => {
-    const next = photos.filter((_, i) => i !== idx);
-    setPhotos(next);
-    await savePhotos(next);
-  }, [photos, savePhotos]);
+  const removePhoto = useCallback(
+    async (idx: number) => {
+      const next = photos.filter((_, i) => i !== idx);
+      setPhotos(next);
+      await savePhotos(next);
+    },
+    [photos, savePhotos],
+  );
 
   // 每 8 秒随机交换两张照片位置（照片≥2张时才有意义）
   const shuffle = useCallback(() => {
@@ -123,7 +128,9 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
       // 真实照片
       return {
         key: `photo-${photoIdx}`,
-        style: { backgroundImage: `url(${convertFileSrc(photos[photoIdx])})` } as React.CSSProperties,
+        style: {
+          backgroundImage: `url(${convertFileSrc(photos[photoIdx])})`,
+        } as React.CSSProperties,
         isPhoto: true,
         photoIdx,
       };
@@ -132,16 +139,21 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
     const gradIdx = (photoIdx - photos.length) % FALLBACK_GRADIENTS.length;
     return {
       key: `grad-${pos}`,
-      style: { backgroundImage: FALLBACK_GRADIENTS[gradIdx >= 0 ? gradIdx : photoIdx % FALLBACK_GRADIENTS.length] } as React.CSSProperties,
+      style: {
+        backgroundImage:
+          FALLBACK_GRADIENTS[gradIdx >= 0 ? gradIdx : photoIdx % FALLBACK_GRADIENTS.length],
+      } as React.CSSProperties,
       isPhoto: false,
       photoIdx: -1,
     };
   });
 
   return (
-    <div className={`photo-wall ${className}`}
+    <div
+      className={`photo-wall ${className}`}
       onMouseEnter={() => setShowManageBar(true)}
-      onMouseLeave={() => setShowManageBar(false)}>
+      onMouseLeave={() => setShowManageBar(false)}
+    >
       {tiles.map((tile) => (
         <div
           key={tile.key}

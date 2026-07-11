@@ -1,8 +1,7 @@
 import { useEditorStore } from "./editorStore";
 
 export function LayersPanel() {
-  const { widgets, selectedId, selectWidget, reorderWidget, removeWidget } =
-    useEditorStore();
+  const { widgets, selectedId, selectWidget, reorderWidget, removeWidget } = useEditorStore();
 
   const sorted = [...widgets].sort((a, b) => b.z_index - a.z_index);
 
@@ -23,12 +22,13 @@ export function LayersPanel() {
       </div>
       <div className="layer-list">
         {sorted.map((w) => (
-          <div
-            key={w.id}
-            className={`layer-item ${selectedId === w.id ? "selected" : ""}`}
-          >
-            <button className="layer-select" aria-label={`选择图层${w.name || w.widget_type}`}
-              aria-pressed={selectedId === w.id} onClick={() => selectWidget(w.id)}>
+          <div key={w.id} className={`layer-item ${selectedId === w.id ? "selected" : ""}`}>
+            <button
+              className="layer-select"
+              aria-label={`选择图层${w.name || w.widget_type}`}
+              aria-pressed={selectedId === w.id}
+              onClick={() => selectWidget(w.id)}
+            >
               <span className="layer-name">{w.name || w.widget_type}</span>
             </button>
             <div className="layer-actions">
@@ -68,9 +68,7 @@ export function LayersPanel() {
             </div>
           </div>
         ))}
-        {sorted.length === 0 && (
-          <div className="layer-empty">暂无组件</div>
-        )}
+        {sorted.length === 0 && <div className="layer-empty">暂无组件</div>}
       </div>
     </div>
   );

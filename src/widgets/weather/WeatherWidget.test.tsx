@@ -25,24 +25,33 @@ describe("WeatherWidget automatic location", () => {
     });
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
-      value: { getCurrentPosition: (_success: PositionCallback, failure: PositionErrorCallback) => failure({} as GeolocationPositionError) },
+      value: {
+        getCurrentPosition: (_success: PositionCallback, failure: PositionErrorCallback) =>
+          failure({} as GeolocationPositionError),
+      },
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ success: true, city: "上海", latitude: 31.2304, longitude: 121.4737 }),
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({ success: true, city: "上海", latitude: 31.2304, longitude: 121.4737 }),
+      }),
+    );
   });
 
   it("falls back to IP coordinates and fetches local weather", async () => {
     render(<WeatherWidget />);
 
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith("fetch_weather", {
-      config: {
-        url: null,
-        timeout_ms: 10000,
-        extra: { lat: 31.2304, lon: 121.4737, city: "上海" },
-      },
-    }));
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("fetch_weather", {
+        config: {
+          url: null,
+          timeout_ms: 10000,
+          extra: { lat: 31.2304, lon: 121.4737, city: "上海" },
+        },
+      }),
+    );
     expect(await screen.findByRole("button", { name: "上海 ▾" })).toBeInTheDocument();
   });
 

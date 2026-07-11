@@ -33,9 +33,7 @@ export function VideoPlayer({
     try {
       const selected = await open({
         multiple: false,
-        filters: [
-          { name: "Video", extensions: ["mp4", "webm", "ogg", "mov"] },
-        ],
+        filters: [{ name: "Video", extensions: ["mp4", "webm", "ogg", "mov"] }],
         title: "选择视频文件",
       });
       if (selected) {
@@ -70,7 +68,9 @@ export function VideoPlayer({
       <div className={`video-player video-empty ${className}`}>
         <div className="video-empty-icon">🎬</div>
         <div className="video-empty-text">选择视频文件</div>
-        <button className="video-pick-btn" onClick={pickFile}>选择文件</button>
+        <button className="video-pick-btn" onClick={pickFile}>
+          选择文件
+        </button>
       </div>
     );
   }
@@ -92,8 +92,12 @@ export function VideoPlayer({
         <button className="video-ctrl-btn" onClick={togglePlay}>
           {playing ? "⏸" : "▶"}
         </button>
-        <span className="video-time">{formatTime(currentTime)} / {formatTime(duration)}</span>
-        <button className="video-ctrl-btn" onClick={pickFile}>📂</button>
+        <span className="video-time">
+          {formatTime(currentTime)} / {formatTime(duration)}
+        </span>
+        <button className="video-ctrl-btn" onClick={pickFile}>
+          📂
+        </button>
       </div>
     </div>
   );

@@ -39,35 +39,57 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
   useEffect(() => {
     invoke<NetworkSpeedData>("get_network_speed").catch(() => {});
     const initTimer = setTimeout(() => {
-      invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {});
+      invoke<NetworkSpeedData>("get_network_speed")
+        .then(setSpeed)
+        .catch(() => {});
     }, 1000);
     return () => clearTimeout(initTimer);
   }, []);
-  useScheduler(() => invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {}), 5000);
+  useScheduler(
+    () =>
+      invoke<NetworkSpeedData>("get_network_speed")
+        .then(setSpeed)
+        .catch(() => {}),
+    5000,
+  );
 
   // Local IP + Public IP
   useEffect(() => {
-    invoke<LocalNetworkInfo>("get_local_network_info").then((info) => {
-      setLocalIp(info.local_ip || "未知");
-    }).catch(() => setLocalIp("获取失败"));
+    invoke<LocalNetworkInfo>("get_local_network_info")
+      .then((info) => {
+        setLocalIp(info.local_ip || "未知");
+      })
+      .catch(() => setLocalIp("获取失败"));
 
-    invoke<string>("get_public_ip").then(setPublicIp).catch(() => setPublicIp("获取失败"));
+    invoke<string>("get_public_ip")
+      .then(setPublicIp)
+      .catch(() => setPublicIp("获取失败"));
   }, []);
 
   // Latency
-  useScheduler(async () => {
+  useScheduler(
+    async () => {
       try {
-        const result = await invoke<HttpStatusResult>("check_http_status", { url: "https://api.github.com" });
+        const result = await invoke<HttpStatusResult>("check_http_status", {
+          url: "https://api.github.com",
+        });
         setLatency(result.response_time_ms > 0 ? `${result.response_time_ms}ms` : "超时");
-      } catch { setLatency("超时"); }
-  }, 300000, { immediate: true });
+      } catch {
+        setLatency("超时");
+      }
+    },
+    300000,
+    { immediate: true },
+  );
 
   const hasSpeed = speed && (speed.rx_bytes_per_sec > 0 || speed.tx_bytes_per_sec > 0);
 
   return (
     <div className={`network-speed ${className}`}>
       <div className="net-header">
-        <span className="net-icon" style={{ color: "var(--neon-green)" }}>🌐</span>
+        <span className="net-icon" style={{ color: "var(--neon-green)" }}>
+          🌐
+        </span>
         <span className="net-label">网络信息</span>
       </div>
       <div className="net-details">
@@ -75,11 +97,15 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
           <>
             <div className="net-row">
               <span className="net-key">↓ 下载</span>
-              <span className="net-value" style={{ color: "var(--neon-green)" }}>{speed!.rx_display}</span>
+              <span className="net-value" style={{ color: "var(--neon-green)" }}>
+                {speed!.rx_display}
+              </span>
             </div>
             <div className="net-row">
               <span className="net-key">↑ 上传</span>
-              <span className="net-value" style={{ color: "var(--neon-cyan)" }}>{speed!.tx_display}</span>
+              <span className="net-value" style={{ color: "var(--neon-cyan)" }}>
+                {speed!.tx_display}
+              </span>
             </div>
           </>
         ) : (

@@ -65,9 +65,7 @@ export function PropertiesPanel() {
             <input
               type="number"
               value={Math.round(selected.width)}
-              onChange={(e) =>
-                handleChange("width", Math.max(20, Number(e.target.value)))
-              }
+              onChange={(e) => handleChange("width", Math.max(20, Number(e.target.value)))}
               onBlur={pushHistory}
             />
           </label>
@@ -76,9 +74,7 @@ export function PropertiesPanel() {
             <input
               type="number"
               value={Math.round(selected.height)}
-              onChange={(e) =>
-                handleChange("height", Math.max(20, Number(e.target.value)))
-              }
+              onChange={(e) => handleChange("height", Math.max(20, Number(e.target.value)))}
               onBlur={pushHistory}
             />
           </label>
@@ -96,9 +92,7 @@ export function PropertiesPanel() {
             <input
               type="number"
               value={selected.z_index}
-              onChange={(e) =>
-                handleChange("z_index", Math.max(0, Number(e.target.value)))
-              }
+              onChange={(e) => handleChange("z_index", Math.max(0, Number(e.target.value)))}
               onBlur={pushHistory}
             />
           </label>

@@ -40,25 +40,49 @@ function nextWidgetPosition(): { x: number; y: number } {
 
 const MODE_DEFAULTS: Record<WindowMode, Partial<CreateWindowOpts>> = {
   normal: {
-    width: 1200, height: 800, minWidth: 600, minHeight: 400,
-    decorations: true, resizable: true, center: true, showInTaskbar: true,
+    width: 1200,
+    height: 800,
+    minWidth: 600,
+    minHeight: 400,
+    decorations: true,
+    resizable: true,
+    center: true,
+    showInTaskbar: true,
   },
   frameless: {
-    width: 1200, height: 800, minWidth: 400, minHeight: 300,
-    decorations: false, resizable: true, center: true, showInTaskbar: true,
+    width: 1200,
+    height: 800,
+    minWidth: 400,
+    minHeight: 300,
+    decorations: false,
+    resizable: true,
+    center: true,
+    showInTaskbar: true,
   },
   widget: {
-    width: 380, height: 240, minWidth: 100, minHeight: 100,
-    decorations: false, resizable: true, alwaysOnTop: true,
-    showInTaskbar: false, transparent: true,
+    width: 380,
+    height: 240,
+    minWidth: 100,
+    minHeight: 100,
+    decorations: false,
+    resizable: true,
+    alwaysOnTop: true,
+    showInTaskbar: false,
+    transparent: true,
   },
   embedded: {
-    width: 380, height: 240, decorations: false, 
-    showInTaskbar: false, transparent: true,
+    width: 380,
+    height: 240,
+    decorations: false,
+    showInTaskbar: false,
+    transparent: true,
   },
   fullscreen: {
-    fullscreen: true, decorations: false, resizable: false,
-    alwaysOnTop: true, showInTaskbar: false,
+    fullscreen: true,
+    decorations: false,
+    resizable: false,
+    alwaysOnTop: true,
+    showInTaskbar: false,
   },
 };
 
@@ -157,8 +181,10 @@ export async function createWidgetWindow(
         input: {
           window_id: windowId,
           window_type: "widget",
-          x: opts?.x ?? 80, y: opts?.y ?? 80,
-          width: opts?.width ?? 380, height: opts?.height ?? 240,
+          x: opts?.x ?? 80,
+          y: opts?.y ?? 80,
+          width: opts?.width ?? 380,
+          height: opts?.height ?? 240,
           always_on_top: opts?.alwaysOnTop ?? true,
           skip_taskbar: !(opts?.showInTaskbar ?? false),
           decorations: opts?.decorations ?? false,
@@ -168,7 +194,9 @@ export async function createWidgetWindow(
           visible: true,
           config: JSON.stringify({ mode: "widget", widget_type: widgetType, widget_id: widgetId }),
         },
-      }).catch(() => { /* 上层 createWindow 已保存过基础信息 */ });
+      }).catch(() => {
+        /* 上层 createWindow 已保存过基础信息 */
+      });
     }
     return win;
   });
@@ -177,7 +205,11 @@ export async function createWidgetWindow(
 export async function closeWindow(windowId: string): Promise<void> {
   const win = windows.get(windowId);
   if (win) {
-    try { await win.close(); } catch { /* already closed */ }
+    try {
+      await win.close();
+    } catch {
+      /* already closed */
+    }
     windows.delete(windowId);
   }
 }

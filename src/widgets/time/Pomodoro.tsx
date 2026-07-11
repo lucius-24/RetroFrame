@@ -44,7 +44,10 @@ export function Pomodoro({
 
   const saveConfig = async (w: number, b: number) => {
     try {
-      await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify({ work: w, break_: b }) });
+      await invoke("set_setting", {
+        key: STORAGE_KEY,
+        value: JSON.stringify({ work: w, break_: b }),
+      });
     } catch {}
   };
 
@@ -103,19 +106,41 @@ export function Pomodoro({
   return (
     <div className={`pomodoro-widget ${className}`}>
       <svg viewBox="0 0 120 120" className="pomodoro-ring">
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="6" />
         <circle
-          cx="60" cy="60" r={radius}
-          fill="none" stroke={color} strokeWidth="6"
-          strokeDasharray={circumference} strokeDashoffset={dashOffset}
-          strokeLinecap="round" transform="rotate(-90 60 60)"
-          style={{ filter: `drop-shadow(0 0 6px ${color}80)`, transition: "stroke-dashoffset 1s linear" }}
+          cx="60"
+          cy="60"
+          r={radius}
+          fill="none"
+          stroke="rgba(255,255,255,0.05)"
+          strokeWidth="6"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          strokeLinecap="round"
+          transform="rotate(-90 60 60)"
+          style={{
+            filter: `drop-shadow(0 0 6px ${color}80)`,
+            transition: "stroke-dashoffset 1s linear",
+          }}
         />
         <text x="60" y="55" textAnchor="middle" className="pomodoro-time" fill={color}>
           {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
         </text>
         <text x="60" y="72" textAnchor="middle" className="pomodoro-state">
-          {state === "idle" ? "READY" : state === "working" ? "WORK" : state === "break" ? "BREAK" : "PAUSED"}
+          {state === "idle"
+            ? "READY"
+            : state === "working"
+              ? "WORK"
+              : state === "break"
+                ? "BREAK"
+                : "PAUSED"}
         </text>
       </svg>
 
@@ -123,31 +148,45 @@ export function Pomodoro({
         <button className="pomodoro-btn" onClick={toggle}>
           {state === "idle" ? "▶" : state === "paused" ? "▶" : "⏸"}
         </button>
-        <button className="pomodoro-btn" onClick={reset}>■</button>
-        <button className="pomodoro-btn" onClick={() => setShowSettings(!showSettings)}>⚙</button>
+        <button className="pomodoro-btn" onClick={reset}>
+          ■
+        </button>
+        <button className="pomodoro-btn" onClick={() => setShowSettings(!showSettings)}>
+          ⚙
+        </button>
       </div>
 
       {showSettings && (
         <div className="pomodoro-settings">
           <div className="pomo-setting">
             <label>工作</label>
-            <input type="number" min={1} max={120} value={workMin}
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={workMin}
               onChange={(e) => {
                 const v = parseInt(e.target.value) || 25;
                 setWorkMin(v);
                 if (state === "idle") setSecondsLeft(v * 60);
                 saveConfig(v, breakMin);
-              }} />
+              }}
+            />
             <span>分钟</span>
           </div>
           <div className="pomo-setting">
             <label>休息</label>
-            <input type="number" min={1} max={60} value={breakMin}
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={breakMin}
               onChange={(e) => {
                 const v = parseInt(e.target.value) || 5;
                 setBreakMin(v);
                 saveConfig(workMin, v);
-              }} />
+              }}
+            />
             <span>分钟</span>
           </div>
         </div>

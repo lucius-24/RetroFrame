@@ -32,7 +32,11 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
   useEffect(() => {
     invoke<string>("get_setting", { key: STORAGE_KEY })
       .then((v) => {
-        try { setItems(JSON.parse(v || "[]")); } catch { setItems([]); }
+        try {
+          setItems(JSON.parse(v || "[]"));
+        } catch {
+          setItems([]);
+        }
       })
       .catch(() => setItems([]));
   }, []);
@@ -72,7 +76,9 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
   };
 
   const now = new Date();
-  const sorted = [...items].sort((a, b) => new Date(a.renewDate).getTime() - new Date(b.renewDate).getTime());
+  const sorted = [...items].sort(
+    (a, b) => new Date(a.renewDate).getTime() - new Date(b.renewDate).getTime(),
+  );
   const monthlyTotal = items.reduce((sum, s) => sum + s.amount, 0);
   const expiringCount = items.filter((s) => {
     const days = Math.ceil((new Date(s.renewDate).getTime() - now.getTime()) / 86400000);
@@ -92,20 +98,44 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
       {/* Add Form */}
       {showAdd && (
         <div className="sub-add-form">
-          <input className="sub-input" placeholder="名称" value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <input className="sub-input" type="number" placeholder="金额" value={form.amount}
-            onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-          <input className="sub-input" type="date" value={form.renewDate}
-            onChange={(e) => setForm({ ...form, renewDate: e.target.value })} />
-          <select className="sub-input" value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            <option>娱乐</option><option>存储</option><option>开发</option>
-            <option>办公</option><option>工具</option><option>其他</option>
+          <input
+            className="sub-input"
+            placeholder="名称"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            className="sub-input"
+            type="number"
+            placeholder="金额"
+            value={form.amount}
+            onChange={(e) => setForm({ ...form, amount: e.target.value })}
+          />
+          <input
+            className="sub-input"
+            type="date"
+            value={form.renewDate}
+            onChange={(e) => setForm({ ...form, renewDate: e.target.value })}
+          />
+          <select
+            className="sub-input"
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+          >
+            <option>娱乐</option>
+            <option>存储</option>
+            <option>开发</option>
+            <option>办公</option>
+            <option>工具</option>
+            <option>其他</option>
           </select>
           <div className="sub-form-actions">
-            <button className="sub-btn sub-btn-add" onClick={addItem}>添加</button>
-            <button className="sub-btn" onClick={() => setShowAdd(false)}>取消</button>
+            <button className="sub-btn sub-btn-add" onClick={addItem}>
+              添加
+            </button>
+            <button className="sub-btn" onClick={() => setShowAdd(false)}>
+              取消
+            </button>
           </div>
         </div>
       )}
@@ -115,23 +145,40 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
         {sorted.length === 0 && !showAdd && (
           <div className="sub-empty">
             <span>暂无订阅</span>
-            <button className="sub-btn sub-btn-add" onClick={() => setShowAdd(true)}>+ 添加</button>
+            <button className="sub-btn sub-btn-add" onClick={() => setShowAdd(true)}>
+              + 添加
+            </button>
           </div>
         )}
         {sorted.map((item) => {
-          const daysLeft = Math.ceil((new Date(item.renewDate).getTime() - now.getTime()) / 86400000);
+          const daysLeft = Math.ceil(
+            (new Date(item.renewDate).getTime() - now.getTime()) / 86400000,
+          );
           const urgency = daysLeft <= 3 ? "urgent" : daysLeft <= 7 ? "warning" : "normal";
 
           if (editing === item.id) {
             return (
               <div key={item.id} className="sub-item sub-editing">
-                <input className="sub-input" defaultValue={item.name}
-                  onBlur={(e) => updateItem(item.id, { name: e.target.value })} />
-                <input className="sub-input" type="number" defaultValue={item.amount}
-                  onBlur={(e) => updateItem(item.id, { amount: parseFloat(e.target.value) || 0 })} />
-                <input className="sub-input" type="date" defaultValue={item.renewDate}
-                  onBlur={(e) => updateItem(item.id, { renewDate: e.target.value })} />
-                <button className="sub-btn" onClick={() => setEditing(null)}>✓</button>
+                <input
+                  className="sub-input"
+                  defaultValue={item.name}
+                  onBlur={(e) => updateItem(item.id, { name: e.target.value })}
+                />
+                <input
+                  className="sub-input"
+                  type="number"
+                  defaultValue={item.amount}
+                  onBlur={(e) => updateItem(item.id, { amount: parseFloat(e.target.value) || 0 })}
+                />
+                <input
+                  className="sub-input"
+                  type="date"
+                  defaultValue={item.renewDate}
+                  onBlur={(e) => updateItem(item.id, { renewDate: e.target.value })}
+                />
+                <button className="sub-btn" onClick={() => setEditing(null)}>
+                  ✓
+                </button>
               </div>
             );
           }
@@ -149,8 +196,15 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
                 </span>
               </div>
               <div className="sub-actions">
-                <button className="sub-action-btn" onClick={() => setEditing(item.id)}>✎</button>
-                <button className="sub-action-btn sub-action-delete" onClick={() => deleteItem(item.id)}>✕</button>
+                <button className="sub-action-btn" onClick={() => setEditing(item.id)}>
+                  ✎
+                </button>
+                <button
+                  className="sub-action-btn sub-action-delete"
+                  onClick={() => deleteItem(item.id)}
+                >
+                  ✕
+                </button>
               </div>
             </div>
           );
@@ -159,7 +213,9 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
 
       {/* Add button at bottom */}
       {items.length > 0 && !showAdd && (
-        <button className="sub-btn sub-btn-add sub-add-bottom" onClick={() => setShowAdd(true)}>+ 添加订阅</button>
+        <button className="sub-btn sub-btn-add sub-add-bottom" onClick={() => setShowAdd(true)}>
+          + 添加订阅
+        </button>
       )}
     </div>
   );

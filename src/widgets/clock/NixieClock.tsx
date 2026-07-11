@@ -23,11 +23,14 @@ export function NixieClock({ className = "" }: NixieClockProps) {
   return (
     <div className={`nixie-clock ${className}`}>
       <div className="nixie-digits">
-        <NixieDigit value={h[0]} /><NixieDigit value={h[1]} />
+        <NixieDigit value={h[0]} />
+        <NixieDigit value={h[1]} />
         <span className="nixie-colon">:</span>
-        <NixieDigit value={m[0]} /><NixieDigit value={m[1]} />
+        <NixieDigit value={m[0]} />
+        <NixieDigit value={m[1]} />
         <span className="nixie-colon">:</span>
-        <NixieDigit value={s[0]} /><NixieDigit value={s[1]} />
+        <NixieDigit value={s[0]} />
+        <NixieDigit value={s[1]} />
       </div>
     </div>
   );

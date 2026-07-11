@@ -21,7 +21,14 @@ interface SystemMetrics {
 export function SystemUptime({ className = "" }: SystemUptimeProps) {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
 
-  useScheduler(() => invoke<SystemMetrics>("get_system_metrics").then(setMetrics).catch(() => {}), 5000, { immediate: true });
+  useScheduler(
+    () =>
+      invoke<SystemMetrics>("get_system_metrics")
+        .then(setMetrics)
+        .catch(() => {}),
+    5000,
+    { immediate: true },
+  );
 
   const formatUptime = (seconds: number) => {
     const days = Math.floor(seconds / 86400);
@@ -34,7 +41,11 @@ export function SystemUptime({ className = "" }: SystemUptimeProps) {
   };
 
   if (!metrics) {
-    return <div className={`system-uptime ${className}`}><div className="su-loading">加载中...</div></div>;
+    return (
+      <div className={`system-uptime ${className}`}>
+        <div className="su-loading">加载中...</div>
+      </div>
+    );
   }
 
   return (

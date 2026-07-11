@@ -9,7 +9,7 @@
   align-items: baseline;
   gap: 6px;
   padding: 8px 12px;
-  font-family: 'Orbitron', monospace;
+  font-family: "Orbitron", monospace;
 }
 
 .clock-time {
@@ -36,8 +36,13 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ── Flip Clock ──────────────────────────────────────────
@@ -71,7 +76,7 @@
 /* Shared digit text style — macOS 风格：白色数字、无发光 */
 .flip-digit-text,
 .flip-number {
-  font-family: 'Orbitron', 'Helvetica Neue', sans-serif;
+  font-family: "Orbitron", "Helvetica Neue", sans-serif;
   font-size: clamp(1.8rem, 8cqmin, 4.5rem);
   font-weight: 700;
   color: #f5f5f5;
@@ -186,7 +191,7 @@
 }
 
 .flip-label {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: clamp(0.5rem, 1.5cqmin, 0.6rem);
   text-transform: uppercase;
   color: var(--text-dim);
@@ -194,7 +199,7 @@
 }
 
 .flip-colon {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: clamp(1.2rem, 5cqmin, 2.5rem);
   font-weight: 700;
   color: #f5f5f5;
@@ -214,7 +219,7 @@
 }
 
 .date-value {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: 3px;
@@ -237,7 +242,7 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .monitor-header {
@@ -247,7 +252,7 @@
 }
 
 .monitor-label {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -299,7 +304,7 @@
   align-items: center;
   gap: 4px;
   width: 100%;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .gauge-header {
@@ -311,14 +316,14 @@
 }
 
 .gauge-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.65rem;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 
 .gauge-value {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -335,13 +340,13 @@
 }
 
 .gauge-percent {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 22px;
   font-weight: 700;
 }
 
 .gauge-unit {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   font-size: 10px;
   fill: var(--text-dim);
 }
@@ -503,7 +508,7 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .weather-main {
@@ -518,7 +523,7 @@
 }
 
 .weather-temp {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2.8rem;
   font-weight: 700;
   color: var(--neon-yellow);
@@ -567,7 +572,7 @@
   gap: 8px;
   width: 100%;
   max-height: 200px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .rss-header {
@@ -579,7 +584,7 @@
 }
 
 .rss-title {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.7rem;
   letter-spacing: 2px;
   color: var(--neon-orange);
@@ -644,7 +649,7 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .gh-header {
@@ -654,7 +659,7 @@
 }
 
 .gh-repo {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 0.75rem;
   letter-spacing: 1px;
   color: var(--neon-purple);
@@ -688,7 +693,7 @@
 }
 
 .gh-stat-value {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--neon-purple);
@@ -723,7 +728,9 @@
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
   z-index: 5;
 }
 
@@ -794,8 +801,12 @@
 }
 
 @keyframes albumFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Ken Burns - slow zoom + pan */
@@ -804,9 +815,15 @@
 }
 
 @keyframes albumKenBurns {
-  0% { transform: scale(1.0) translate(0, 0); }
-  50% { transform: scale(1.15) translate(-3%, -2%); }
-  100% { transform: scale(1.0) translate(0, 0); }
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.15) translate(-3%, -2%);
+  }
+  100% {
+    transform: scale(1) translate(0, 0);
+  }
 }
 
 /* Film - warm tones + grain + vignette */
@@ -848,11 +865,21 @@
 }
 
 @keyframes vhsTracking {
-  0% { transform: translateX(0); }
-  25% { transform: translateX(-1px); }
-  50% { transform: translateX(1px); }
-  75% { transform: translateX(-0.5px); }
-  100% { transform: translateX(0); }
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+  75% {
+    transform: translateX(-0.5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
 }
 
 .album-vhs-overlay {
@@ -871,8 +898,12 @@
 }
 
 @keyframes vhsScan {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 100%; }
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 100%;
+  }
 }
 
 /* Vintage - warm sepia + soft */
@@ -882,13 +913,13 @@
 
 /* Vignette - dark edges */
 .album-effect-vignette .album-image {
-  filter: contrast(1.05) brightness(1.0);
+  filter: contrast(1.05) brightness(1);
 }
 
 .album-vignette-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.6) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -906,11 +937,21 @@
 }
 
 @keyframes grainShift {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 1px); }
-  50% { transform: translate(1px, -1px); }
-  75% { transform: translate(-1px, 2px); }
-  100% { transform: translate(0, 0); }
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-2px, 1px);
+  }
+  50% {
+    transform: translate(1px, -1px);
+  }
+  75% {
+    transform: translate(-1px, 2px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
 }
 
 /* Effect picker */
@@ -977,7 +1018,7 @@
 }
 
 .weather-temp {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 3.5rem;
   font-weight: 700;
   color: var(--neon-yellow);
@@ -1066,7 +1107,7 @@
 }
 
 .flip-number {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 3rem;
   font-weight: 700;
   color: var(--neon-cyan);
@@ -1085,7 +1126,7 @@
 }
 
 .flip-colon {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2.5rem;
   color: var(--neon-cyan);
   opacity: 0.6;
@@ -1157,7 +1198,7 @@
 }
 
 .flip-number {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2.2rem;
   font-weight: 700;
   color: var(--neon-cyan);
@@ -1176,7 +1217,7 @@
 }
 
 .flip-colon {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 1.8rem;
   color: var(--neon-cyan);
   opacity: 0.6;
@@ -1248,7 +1289,7 @@
 }
 
 .flip-number {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 2.8rem;
   font-weight: 700;
   color: var(--neon-cyan);
@@ -1279,7 +1320,7 @@
 }
 
 .flip-colon {
-  font-family: 'Orbitron', sans-serif;
+  font-family: "Orbitron", sans-serif;
   font-size: 1.8rem;
   color: var(--neon-cyan);
   opacity: 0.6;
@@ -1336,7 +1377,8 @@
   transition: all 0.15s;
 }
 
-.ms-mode-btn:hover, .ms-mode-btn.active {
+.ms-mode-btn:hover,
+.ms-mode-btn.active {
   border-color: var(--neon-pink, #ff6b9d);
   color: var(--neon-pink, #ff6b9d);
 }

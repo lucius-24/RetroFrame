@@ -23,7 +23,10 @@ describe("sceneStore", () => {
 
     await store.deleteCustomScene(scene.id);
     expect(store.getAllScenes().some((item) => item.id === scene.id)).toBe(false);
-    expect(invoke).toHaveBeenCalledWith("set_setting", expect.objectContaining({ key: "custom_scenes" }));
+    expect(invoke).toHaveBeenCalledWith(
+      "set_setting",
+      expect.objectContaining({ key: "custom_scenes" }),
+    );
   });
 
   it("falls back to the default scene when persisted state is invalid", async () => {
@@ -54,14 +57,16 @@ describe("sceneStore", () => {
   it("persists built-in scene edits as overrides without mutating defaults", async () => {
     const store = await import("./sceneStore");
     const originalCount = store.BUILTIN_SCENES[0].widgets.length;
-    const replacement = [{
-      id: "edited",
-      widgetId: "com.retroframe.clock.digital",
-      x: 0,
-      y: 0,
-      w: 2,
-      h: 1,
-    }];
+    const replacement = [
+      {
+        id: "edited",
+        widgetId: "com.retroframe.clock.digital",
+        x: 0,
+        y: 0,
+        w: 2,
+        h: 1,
+      },
+    ];
 
     await store.replaceSceneWidgets("default", replacement);
 

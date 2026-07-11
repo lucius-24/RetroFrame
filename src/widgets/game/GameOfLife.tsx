@@ -12,7 +12,7 @@ const CELL = 12;
 // 随机初始化网格
 function initGrid(): number[][] {
   return Array.from({ length: ROWS }, () =>
-    Array.from({ length: COLS }, () => (Math.random() < 0.3 ? 1 : 0))
+    Array.from({ length: COLS }, () => (Math.random() < 0.3 ? 1 : 0)),
   );
 }
 

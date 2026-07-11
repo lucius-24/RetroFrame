@@ -34,7 +34,7 @@ function parseWidgetConfig(config?: string): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(config);
     return typeof value === "object" && value !== null && !Array.isArray(value)
-      ? value as Record<string, unknown>
+      ? (value as Record<string, unknown>)
       : {};
   } catch {
     return {};
@@ -66,7 +66,9 @@ if (!hasValidInitialWidget) {
 }
 
 export function WidgetDisplay() {
-  const [widgetType, setWidgetType] = useState<string | null>(hasValidInitialWidget ? initialWidgetType : null);
+  const [widgetType, setWidgetType] = useState<string | null>(
+    hasValidInitialWidget ? initialWidgetType : null,
+  );
   const [definition, setDefinition] = useState<WidgetDefinition | null>(null);
   const [hovered, setHovered] = useState(false);
   const [showSizePicker, setShowSizePicker] = useState(false);
@@ -90,7 +92,9 @@ export function WidgetDisplay() {
     setWidgetType(type);
     stateRef.current.widgetType = type;
 
-    getWidgetDefinition(type).then(setDefinition).catch(() => {});
+    getWidgetDefinition(type)
+      .then(setDefinition)
+      .catch(() => {});
 
     // 恢复已保存的窗口状态（locked / ignoreCursor / alwaysOnTop）
     const win = getCurrentWindow();
@@ -109,9 +113,13 @@ export function WidgetDisplay() {
             setAlwaysOnTop(cfg.alwaysOnTop);
             win.setAlwaysOnTop(cfg.alwaysOnTop).catch(() => {});
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       })
-      .catch(() => { /* 新窗口无状态 */ });
+      .catch(() => {
+        /* 新窗口无状态 */
+      });
 
     // 卸载时保存窗口位置 / 状态
     return () => {
@@ -210,7 +218,7 @@ export function WidgetDisplay() {
   };
 
   const toggleLock = () => {
-    setLocked(v => !v);
+    setLocked((v) => !v);
   };
 
   const toggleIgnoreCursor = async () => {
@@ -273,14 +281,18 @@ export function WidgetDisplay() {
     if (locked) return; // 锁定位置时禁止拖动
     const target = e.target as HTMLElement;
     // 排除交互元素及其子元素
-    if (target.closest(
-      'button, select, input, textarea, a, [role="button"], .ms-mode-btn, .widget-ctrl-btn, .widget-size-btn, .widget-size-picker, .widget-monitor-picker, .widget-monitor-btn, option, .auto-rule-delete',
-    )) {
+    if (
+      target.closest(
+        'button, select, input, textarea, a, [role="button"], .ms-mode-btn, .widget-ctrl-btn, .widget-size-btn, .widget-size-picker, .widget-monitor-picker, .widget-monitor-btn, option, .auto-rule-delete',
+      )
+    ) {
       return;
     }
     // 避免右键和中键触发
     if (e.button !== 0) return;
-    getCurrentWindow().startDragging().catch(() => {});
+    getCurrentWindow()
+      .startDragging()
+      .catch(() => {});
   };
 
   if (!widgetType || !hasValidInitialWidget) {
@@ -310,17 +322,23 @@ export function WidgetDisplay() {
             className={`widget-ctrl-btn ${alwaysOnTop ? "active" : ""}`}
             onClick={toggleAlwaysOnTop}
             title={alwaysOnTop ? "取消置顶" : "置顶"}
-          >📌</button>
+          >
+            📌
+          </button>
           <button
             className={`widget-ctrl-btn ${locked ? "active" : ""}`}
             onClick={toggleLock}
             title={locked ? "解锁位置" : "锁定位置"}
-          >🔒</button>
+          >
+            🔒
+          </button>
           <button
             className={`widget-ctrl-btn ${ignoreCursor ? "active" : ""}`}
             onClick={toggleIgnoreCursor}
             title={ignoreCursor ? "恢复鼠标点击" : "忽略鼠标（点击穿透）"}
-          >🖱</button>
+          >
+            🖱
+          </button>
           <button
             className="widget-ctrl-btn"
             onClick={async () => {
@@ -329,18 +347,37 @@ export function WidgetDisplay() {
               setShowSizePicker(false);
             }}
             title="切换显示器"
-          >🖥</button>
-          <button className="widget-ctrl-btn" onClick={() => { setShowSizePicker(!showSizePicker); setShowMonitorPicker(false); }} title="尺寸">⬜</button>
+          >
+            🖥
+          </button>
+          <button
+            className="widget-ctrl-btn"
+            onClick={() => {
+              setShowSizePicker(!showSizePicker);
+              setShowMonitorPicker(false);
+            }}
+            title="尺寸"
+          >
+            ⬜
+          </button>
           <button
             className={`widget-ctrl-btn ${glassMode ? "active" : ""}`}
             onClick={() => setGlassMode(!glassMode)}
             title={glassMode ? "毛玻璃模式（点击切换不透明）" : "不透明模式（点击切换毛玻璃）"}
-          >🔮</button>
-          <button className="widget-ctrl-btn" onClick={handleClose} title="关闭">✕</button>
+          >
+            🔮
+          </button>
+          <button className="widget-ctrl-btn" onClick={handleClose} title="关闭">
+            ✕
+          </button>
           {showSizePicker && (
             <div className="widget-size-picker">
               {Object.entries(WIDGET_SIZES).map(([key, size]) => (
-                <button key={key} className="widget-size-btn" onClick={() => handleResize(key as WidgetSizeKey)}>
+                <button
+                  key={key}
+                  className="widget-size-btn"
+                  onClick={() => handleResize(key as WidgetSizeKey)}
+                >
                   {size.label} {size.width}×{size.height}
                 </button>
               ))}
@@ -348,7 +385,9 @@ export function WidgetDisplay() {
           )}
           {showMonitorPicker && (
             <div className="widget-monitor-picker widget-size-picker">
-              {monitors.length === 0 && <div style={{ padding: "4px 8px", color: "#888" }}>无可用显示器</div>}
+              {monitors.length === 0 && (
+                <div style={{ padding: "4px 8px", color: "#888" }}>无可用显示器</div>
+              )}
               {monitors.map((m, idx) => (
                 <button
                   key={`${m.name}-${idx}`}

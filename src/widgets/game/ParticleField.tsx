@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 const W = 300;
 const H = 200;
 const COUNT = 50;
-const LINK_DIST = 60;  // 连线距离阈值
+const LINK_DIST = 60; // 连线距离阈值
 
 type P = { x: number; y: number; vx: number; vy: number };
 

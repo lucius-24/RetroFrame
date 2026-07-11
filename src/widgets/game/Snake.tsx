@@ -4,9 +4,9 @@
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 
-const GRID = 15;          // 网格大小
-const CELL = 20;          // 单元像素
-const SPEED = 130;        // 每步间隔(ms)
+const GRID = 15; // 网格大小
+const CELL = 20; // 单元像素
+const SPEED = 130; // 每步间隔(ms)
 const BEST_KEY = "snake_best_score";
 
 type Pt = { x: number; y: number };
@@ -45,8 +45,10 @@ export function Snake({ className = "" }: { className?: string }) {
     const onKey = (e: KeyboardEvent) => {
       const d = dirRef.current;
       const map: Record<string, Pt> = {
-        ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
-        ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
+        ArrowUp: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 },
       };
       const nd = map[e.key];
       if (!nd) return;
@@ -79,8 +81,13 @@ export function Snake({ className = "" }: { className?: string }) {
       const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
       // 撞墙或撞自己 => 游戏结束
-      if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID ||
-          snake.some((s) => s.x === head.x && s.y === head.y)) {
+      if (
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= GRID ||
+        head.y >= GRID ||
+        snake.some((s) => s.x === head.x && s.y === head.y)
+      ) {
         setOver(true);
         setBest((b) => {
           const nb = Math.max(b, score);
@@ -113,9 +120,14 @@ export function Snake({ className = "" }: { className?: string }) {
 
   return (
     <div className={`snake-game ${className}`}>
-      <div className="sg-score">分数 {score} · 最高 {best}{over ? " · 已结束" : ""}</div>
+      <div className="sg-score">
+        分数 {score} · 最高 {best}
+        {over ? " · 已结束" : ""}
+      </div>
       <canvas ref={canvasRef} className="sg-canvas" />
-      <button className="sg-btn" onClick={reset}>{over ? "重新开始" : "重置"}</button>
+      <button className="sg-btn" onClick={reset}>
+        {over ? "重新开始" : "重置"}
+      </button>
     </div>
   );
 }

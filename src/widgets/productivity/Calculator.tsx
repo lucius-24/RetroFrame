@@ -87,7 +87,9 @@ export function Calculator({ className = "" }: { className?: string }) {
         <div className="calc-result">{result}</div>
       </div>
       <div className="calc-grid">
-        <button className="calc-key calc-clear" onClick={() => press("C")}>C</button>
+        <button className="calc-key calc-clear" onClick={() => press("C")}>
+          C
+        </button>
         {keys.map((k) => (
           <button
             key={k}

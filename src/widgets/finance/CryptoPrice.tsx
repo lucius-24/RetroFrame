@@ -24,16 +24,16 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
 
   // 每 30 秒模拟价格波动（±2%）与涨跌幅波动
   useScheduler(() => {
-      setCryptos((prev) =>
-        prev.map((c) => {
-          const delta = c.price * (Math.random() - 0.5) * 0.02;
-          return {
-            ...c,
-            price: parseFloat((c.price + delta).toFixed(2)),
-            change24h: parseFloat((c.change24h + (Math.random() - 0.5) * 0.5).toFixed(2)),
-          };
-        })
-      );
+    setCryptos((prev) =>
+      prev.map((c) => {
+        const delta = c.price * (Math.random() - 0.5) * 0.02;
+        return {
+          ...c,
+          price: parseFloat((c.price + delta).toFixed(2)),
+          change24h: parseFloat((c.change24h + (Math.random() - 0.5) * 0.5).toFixed(2)),
+        };
+      }),
+    );
   }, 30000);
 
   return (
@@ -50,7 +50,10 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
               </div>
               <div className="cp-right">
                 <span className="cp-price">${c.price.toLocaleString()}</span>
-                <span className="cp-change" style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}>
+                <span
+                  className="cp-change"
+                  style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
+                >
                   {up ? "▲" : "▼"} {Math.abs(c.change24h).toFixed(2)}%
                 </span>
               </div>

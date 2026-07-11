@@ -27,15 +27,22 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
   useEffect(() => {
     invoke<string>("get_setting", { key: STORAGE_KEY })
       .then((v) => {
-        try { setItems(JSON.parse(v || "[]")); } catch { setItems([]); }
+        try {
+          setItems(JSON.parse(v || "[]"));
+        } catch {
+          setItems([]);
+        }
       })
       .catch(() => setItems([]));
   }, []);
 
   const saveItems = async (newItems: Anniversary[]) => {
     setItems(newItems);
-    try { await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(newItems) }); }
-    catch (e) { console.error("Save failed:", e); }
+    try {
+      await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(newItems) });
+    } catch (e) {
+      console.error("Save failed:", e);
+    }
   };
 
   const addItem = () => {
@@ -46,7 +53,7 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
   };
 
   const deleteItem = (id: string) => {
-    saveItems(items.filter(i => i.id !== id));
+    saveItems(items.filter((i) => i.id !== id));
   };
 
   const now = new Date();
@@ -55,18 +62,32 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
     <div className={`anniversary-widget ${className}`}>
       <div className="ann-header">
         <span className="ann-title">💕 纪念日</span>
-        <button className="ann-add-btn" onClick={() => setShowAdd(!showAdd)}>+</button>
+        <button className="ann-add-btn" onClick={() => setShowAdd(!showAdd)}>
+          +
+        </button>
       </div>
 
       {showAdd && (
         <div className="ann-form">
-          <input className="ann-input" placeholder="名称" value={form.name}
-            onChange={e => setForm({ ...form, name: e.target.value })} />
-          <input className="ann-input" type="date" value={form.date}
-            onChange={e => setForm({ ...form, date: e.target.value })} />
+          <input
+            className="ann-input"
+            placeholder="名称"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            className="ann-input"
+            type="date"
+            value={form.date}
+            onChange={(e) => setForm({ ...form, date: e.target.value })}
+          />
           <div className="ann-form-actions">
-            <button className="ann-btn ann-btn-add" onClick={addItem}>添加</button>
-            <button className="ann-btn" onClick={() => setShowAdd(false)}>取消</button>
+            <button className="ann-btn ann-btn-add" onClick={addItem}>
+              添加
+            </button>
+            <button className="ann-btn" onClick={() => setShowAdd(false)}>
+              取消
+            </button>
           </div>
         </div>
       )}
@@ -78,7 +99,7 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
       )}
 
       <div className="ann-list">
-        {items.map(item => {
+        {items.map((item) => {
           const target = new Date(item.date);
           const diffMs = now.getTime() - target.getTime();
           const days = Math.floor(diffMs / 86400000);
@@ -104,7 +125,9 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
                 ) : (
                   <span className="ann-days ann-past">第 {absDays} 天</span>
                 )}
-                <button className="ann-delete" onClick={() => deleteItem(item.id)}>✕</button>
+                <button className="ann-delete" onClick={() => deleteItem(item.id)}>
+                  ✕
+                </button>
               </div>
             </div>
           );

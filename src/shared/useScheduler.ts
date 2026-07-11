@@ -102,7 +102,9 @@ export function useScheduler(
       const result = callbackRef.current();
       if (result instanceof Promise) {
         inFlight = true;
-        return result.finally(() => { inFlight = false; });
+        return result.finally(() => {
+          inFlight = false;
+        });
       }
       return result;
     };
@@ -114,6 +116,9 @@ export function useScheduler(
 export function getActiveSchedulerStats() {
   return {
     bucketCount: buckets.size,
-    subscriberCount: [...buckets.values()].reduce((total, bucket) => total + bucket.callbacks.size, 0),
+    subscriberCount: [...buckets.values()].reduce(
+      (total, bucket) => total + bucket.callbacks.size,
+      0,
+    ),
   };
 }

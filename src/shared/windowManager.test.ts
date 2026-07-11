@@ -8,7 +8,11 @@ const mocks = vi.hoisted(() => {
     setFocus: ReturnType<typeof vi.fn>;
     close: ReturnType<typeof vi.fn>;
   }> = [];
-  const WebviewWindow = vi.fn(function (this: object, label: string, options: Record<string, unknown>) {
+  const WebviewWindow = vi.fn(function (
+    this: object,
+    label: string,
+    options: Record<string, unknown>,
+  ) {
     const instance = {
       label,
       options,
@@ -38,7 +42,13 @@ describe("windowManager", () => {
     await manager.createWidgetWindow("clock", "com.retroframe.clock.digital");
     await manager.createWidgetWindow("weather", "com.retroframe.weather");
 
-    expect(mocks.instances[0].options).toMatchObject({ x: 80, y: 80, width: 380, height: 240, shadow: false });
+    expect(mocks.instances[0].options).toMatchObject({
+      x: 80,
+      y: 80,
+      width: 380,
+      height: 240,
+      shadow: false,
+    });
     expect(mocks.instances[1].options).toMatchObject({ x: 140, y: 140, width: 380, height: 240 });
     expect(mocks.invoke).toHaveBeenCalledWith(
       "save_window_state",

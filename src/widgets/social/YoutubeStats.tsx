@@ -57,16 +57,16 @@ export function YoutubeStats({
 
   // Fetch data
   const fetchData = useCallback(async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await invoke<YoutubeData>("fetch_youtube_stats", { channelId });
-        setData(result);
-      } catch (e) {
-        console.error("YouTube fetch failed:", e);
-        setError(String(e));
-      }
-      setLoading(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await invoke<YoutubeData>("fetch_youtube_stats", { channelId });
+      setData(result);
+    } catch (e) {
+      console.error("YouTube fetch failed:", e);
+      setError(String(e));
+    }
+    setLoading(false);
   }, [channelId]);
   useEffect(() => {
     fetchData();
@@ -95,12 +95,17 @@ export function YoutubeStats({
               onChange={(e) => setEditChannel(e.target.value)}
               placeholder="@handle 或 channel/UC..."
             />
-            <button className="social-save" onClick={saveChannel}>✓</button>
+            <button className="social-save" onClick={saveChannel}>
+              ✓
+            </button>
           </div>
         ) : (
           <div
             className="social-name"
-            onClick={() => { setEditing(true); setEditChannel(channelId); }}
+            onClick={() => {
+              setEditing(true);
+              setEditChannel(channelId);
+            }}
             title="点击修改频道"
           >
             {data?.title || channelId}

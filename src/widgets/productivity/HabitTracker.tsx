@@ -42,9 +42,7 @@ const streak = (dates: string[]) => {
 };
 
 export function HabitTracker({ className = "" }: { className?: string }) {
-  const [habits, setHabits] = useState<Habit[]>([
-    { id: 1, name: "阅读 30 分钟", dates: [] },
-  ]);
+  const [habits, setHabits] = useState<Habit[]>([{ id: 1, name: "阅读 30 分钟", dates: [] }]);
   const [text, setText] = useState("");
 
   useEffect(() => {
@@ -73,7 +71,7 @@ export function HabitTracker({ className = "" }: { className?: string }) {
           ...h,
           dates: has ? h.dates.filter((d) => d !== dateStr) : [...h.dates, dateStr],
         };
-      })
+      }),
     );
   };
 
@@ -89,7 +87,9 @@ export function HabitTracker({ className = "" }: { className?: string }) {
       <div className="ht-header">习惯打卡</div>
       <div className="ht-week-labels">
         {["日", "一", "二", "三", "四", "五", "六"].map((w) => (
-          <span key={w} className="ht-wlabel">{w}</span>
+          <span key={w} className="ht-wlabel">
+            {w}
+          </span>
         ))}
       </div>
       {habits.map((h) => (
@@ -120,7 +120,9 @@ export function HabitTracker({ className = "" }: { className?: string }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
         />
-        <button className="ht-add-btn" onClick={add}>+</button>
+        <button className="ht-add-btn" onClick={add}>
+          +
+        </button>
       </div>
     </div>
   );

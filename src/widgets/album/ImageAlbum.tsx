@@ -84,16 +84,22 @@ export function ImageAlbum({
   // Save directory to DB
   const saveDirectory = async (dir: string) => {
     setDirectory(dir);
-    try { await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(dir) }); }
-    catch (e) { console.error("Failed to save album directory:", e); }
+    try {
+      await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(dir) });
+    } catch (e) {
+      console.error("Failed to save album directory:", e);
+    }
   };
 
   // Save effect to DB
   const saveEffect = async (eff: string) => {
     setEffect(eff);
     setShowEffectPicker(false);
-    try { await invoke("set_setting", { key: EFFECT_KEY, value: JSON.stringify(eff) }); }
-    catch (e) { console.error("Failed to save album effect:", e); }
+    try {
+      await invoke("set_setting", { key: EFFECT_KEY, value: JSON.stringify(eff) });
+    } catch (e) {
+      console.error("Failed to save album effect:", e);
+    }
   };
 
   // Load images from directory
@@ -132,8 +138,9 @@ export function ImageAlbum({
   }, [directory, loadImages]);
 
   // Auto-advance timer
-  useScheduler(() => {
-    if (images.length <= 1 || paused) return;
+  useScheduler(
+    () => {
+      if (images.length <= 1 || paused) return;
       setCurrentIndex((prev) => {
         if (mode === "random" || mode === "shuffle") {
           let next = Math.floor(Math.random() * images.length);
@@ -144,7 +151,9 @@ export function ImageAlbum({
         }
         return (prev + 1) % images.length;
       });
-  }, Math.max(1, intervalSec) * 1000);
+    },
+    Math.max(1, intervalSec) * 1000,
+  );
 
   // Pick directory via Tauri dialog
   const pickDirectory = async () => {
@@ -157,8 +166,12 @@ export function ImageAlbum({
     }
   };
 
-  const goNext = () => { if (images.length > 0) setCurrentIndex((prev) => (prev + 1) % images.length); };
-  const goPrev = () => { if (images.length > 0) setCurrentIndex((prev) => (prev - 1 + images.length) % images.length); };
+  const goNext = () => {
+    if (images.length > 0) setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+  const goPrev = () => {
+    if (images.length > 0) setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
 
   const handleMediaError = useCallback(() => {
     setCorruptCount((count) => count + 1);
@@ -172,7 +185,9 @@ export function ImageAlbum({
       <div className={`album-empty ${className}`}>
         <div className="album-empty-icon">📷</div>
         <div className="album-empty-text">{error || "未配置图片目录"}</div>
-        <button className="album-pick-btn" onClick={pickDirectory}>选择目录</button>
+        <button className="album-pick-btn" onClick={pickDirectory}>
+          选择目录
+        </button>
       </div>
     );
   }
@@ -213,28 +228,43 @@ export function ImageAlbum({
         {/* CRT scanlines */}
         {effect === "crt" && <div className="album-crt-overlay" />}
         {/* Vignette */}
-        {(effect === "vignette" || effect === "film" || effect === "vintage") && <div className="album-vignette-overlay" />}
+        {(effect === "vignette" || effect === "film" || effect === "vintage") && (
+          <div className="album-vignette-overlay" />
+        )}
         {/* Film grain */}
         {(effect === "film" || effect === "vintage") && <div className="album-grain-overlay" />}
       </div>
 
       {/* Controls */}
       <div className="album-controls">
-        <button className="album-ctrl-btn" onClick={goPrev}>‹</button>
+        <button className="album-ctrl-btn" onClick={goPrev}>
+          ‹
+        </button>
         <button className="album-ctrl-btn" onClick={() => setPaused(!paused)}>
           {paused ? "▶" : "⏸"}
         </button>
-        <button className="album-ctrl-btn" onClick={goNext}>›</button>
-        <button className="album-ctrl-btn" onClick={() => setShowEffectPicker(!showEffectPicker)}>🎨</button>
-        <button className="album-ctrl-btn album-dir-btn" onClick={pickDirectory}>📂</button>
+        <button className="album-ctrl-btn" onClick={goNext}>
+          ›
+        </button>
+        <button className="album-ctrl-btn" onClick={() => setShowEffectPicker(!showEffectPicker)}>
+          🎨
+        </button>
+        <button className="album-ctrl-btn album-dir-btn" onClick={pickDirectory}>
+          📂
+        </button>
       </div>
 
       {/* Effect picker */}
       {showEffectPicker && (
         <div className="album-effect-picker">
-          {EFFECTS.map(e => (
-            <button key={e.id} className={`album-effect-btn ${e.id === effect ? "active" : ""}`}
-              onClick={() => saveEffect(e.id)}>{e.label}</button>
+          {EFFECTS.map((e) => (
+            <button
+              key={e.id}
+              className={`album-effect-btn ${e.id === effect ? "active" : ""}`}
+              onClick={() => saveEffect(e.id)}
+            >
+              {e.label}
+            </button>
           ))}
         </div>
       )}
@@ -242,8 +272,13 @@ export function ImageAlbum({
       {/* Info */}
       {showInfo && (
         <div className="album-info">
-          <span className="album-counter">{currentIndex + 1} / {images.length}</span>
-          <span className="album-filename">{fileName}{isVideo ? " 🎬" : ""}</span>
+          <span className="album-counter">
+            {currentIndex + 1} / {images.length}
+          </span>
+          <span className="album-filename">
+            {fileName}
+            {isVideo ? " 🎬" : ""}
+          </span>
           <span className="album-mode">
             {paused ? "已暂停" : mode === "random" ? "随机" : "顺序"}
             {corruptCount > 0 && ` · ⚠${corruptCount}损坏`}

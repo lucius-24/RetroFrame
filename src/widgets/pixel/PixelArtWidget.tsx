@@ -56,19 +56,39 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
       particles = [];
       if (animType === "fire") {
         for (let i = 0; i < 200; i++) {
-          particles.push({ x: Math.random() * w, y: h - Math.random() * 10, v: -Math.random() * 2 - 0.5, c: 0 });
+          particles.push({
+            x: Math.random() * w,
+            y: h - Math.random() * 10,
+            v: -Math.random() * 2 - 0.5,
+            c: 0,
+          });
         }
       } else if (animType === "rain") {
         for (let i = 0; i < 100; i++) {
-          particles.push({ x: Math.random() * w, y: Math.random() * h, v: Math.random() * 3 + 1, c: Math.floor(Math.random() * 6) });
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            v: Math.random() * 3 + 1,
+            c: Math.floor(Math.random() * 6),
+          });
         }
       } else if (animType === "starfield") {
         for (let i = 0; i < 80; i++) {
-          particles.push({ x: Math.random() * w, y: Math.random() * h, v: Math.random() * 0.5 + 0.1, c: Math.floor(Math.random() * 4) });
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            v: Math.random() * 0.5 + 0.1,
+            c: Math.floor(Math.random() * 4),
+          });
         }
       } else if (animType === "matrix") {
         for (let i = 0; i < 30; i++) {
-          particles.push({ x: Math.floor(Math.random() * w), y: Math.random() * h, v: Math.random() * 2 + 0.5, c: Math.floor(Math.random() * 5) });
+          particles.push({
+            x: Math.floor(Math.random() * w),
+            y: Math.random() * h,
+            v: Math.random() * 2 + 0.5,
+            c: Math.floor(Math.random() * 5),
+          });
         }
       }
     };
@@ -80,7 +100,7 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
       ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
       ctx.fillRect(0, 0, w, h);
 
-      const colors = (animType in COLORS ? COLORS[animType as keyof typeof COLORS] : COLORS.fire);
+      const colors = animType in COLORS ? COLORS[animType as keyof typeof COLORS] : COLORS.fire;
 
       if (animType === "fire") {
         // Fire rises from bottom
@@ -112,7 +132,10 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
         // Stars twinkle
         for (const p of particles) {
           p.x += p.v;
-          if (p.x > w) { p.x = 0; p.y = Math.random() * h; }
+          if (p.x > w) {
+            p.x = 0;
+            p.y = Math.random() * h;
+          }
           const brightness = 0.5 + 0.5 * Math.sin(frameRef.current * 0.05 + p.x);
           ctx.globalAlpha = brightness;
           ctx.fillStyle = colors[p.c % colors.length];
@@ -123,8 +146,11 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
         // Matrix rain
         for (const p of particles) {
           p.y += p.v;
-          if (p.y > h) { p.y = 0; p.x = Math.floor(Math.random() * w); }
-          const char = String.fromCharCode(0x30A0 + Math.floor(Math.random() * 96));
+          if (p.y > h) {
+            p.y = 0;
+            p.x = Math.floor(Math.random() * w);
+          }
+          const char = String.fromCharCode(0x30a0 + Math.floor(Math.random() * 96));
           ctx.fillStyle = colors[p.c % colors.length];
           ctx.font = "3px monospace";
           ctx.fillText(char, p.x, p.y);
@@ -178,20 +204,23 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
             onClick={() => setShowPicker(!showPicker)}
             title="切换动画"
           >
-            {ANIMATIONS.find(a => a.id === animType)?.label || "选择"}
+            {ANIMATIONS.find((a) => a.id === animType)?.label || "选择"}
           </button>
         </div>
       </div>
 
       {showPicker && (
         <div className="pa-picker" onClick={(e) => e.stopPropagation()}>
-          {ANIMATIONS.map(a => (
+          {ANIMATIONS.map((a) => (
             <button
               key={a.id}
               className={`pa-option ${a.id === animType ? "active" : ""}`}
               onClick={() => {
-                if (a.id === "image") { pickImage(); }
-                else { setAnimType(a.id as AnimationType); }
+                if (a.id === "image") {
+                  pickImage();
+                } else {
+                  setAnimType(a.id as AnimationType);
+                }
                 setShowPicker(false);
               }}
             >
