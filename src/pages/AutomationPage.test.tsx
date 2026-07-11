@@ -5,7 +5,7 @@ import { dismissAllNotifications, NotificationToast, setDnd } from "../shared/no
 
 const invoke = vi.hoisted(() => vi.fn());
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri: () => true }));
 
 describe("AutomationPage", () => {
   beforeEach(() => {

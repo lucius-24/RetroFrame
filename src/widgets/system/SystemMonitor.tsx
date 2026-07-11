@@ -4,7 +4,7 @@
  */
 
 import { useState, useCallback, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface SystemMonitorProps {
@@ -40,6 +40,7 @@ export function SystemMonitor({
   // 通过 useScheduler 统一调度：窗口不可见时自动暂停，可见时恢复并立即刷新
   // （PRD 21.13）。5s 间隔：后端已有 2s 缓存，无需高频拉取。
   const fetch = useCallback(async () => {
+    if (!isTauri()) return;
     try {
       if (type === "memory") {
         const info = await invoke<MemoryInfo>("get_memory_info");

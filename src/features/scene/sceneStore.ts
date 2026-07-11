@@ -6,7 +6,7 @@
  * 小卡片 1×1: CPU/内存/磁盘/网络/运行时间/日期/倒计时/纪念日/番茄钟/秒表
  */
 
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../themes/themeEngine";
 
 export interface WidgetSlot {
@@ -252,6 +252,12 @@ async function loadCustomScenes() {
 }
 
 export async function initScene() {
+  if (!isTauri()) {
+    currentSceneId = "default";
+    const previewTheme = BUILTIN_THEMES.find((theme) => theme.id === getCurrentScene().theme);
+    if (previewTheme) applyTheme(previewTheme);
+    return;
+  }
   try {
     await loadCustomScenes();
   } catch (e) {

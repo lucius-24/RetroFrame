@@ -5,7 +5,7 @@
  */
 
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface DiskInfo {
@@ -28,13 +28,23 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
   const [disks, setDisks] = useState<DiskInfo[]>([]);
 
   useScheduler(
-    () =>
-      invoke<DiskInfo[]>("get_disk_space")
+    () => {
+      if (!isTauri()) return;
+      return invoke<DiskInfo[]>("get_disk_space")
         .then(setDisks)
-        .catch(() => {}),
+        .catch(() => {});
+    },
     30000,
     { immediate: true },
   );
+
+  if (!isTauri()) {
+    return (
+      <div className={`disk-space ${className}`}>
+        <div className="disk-empty">磁盘信息仅在桌面应用中可用</div>
+      </div>
+    );
+  }
 
   if (disks.length === 0) {
     return (

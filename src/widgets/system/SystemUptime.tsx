@@ -5,7 +5,7 @@
  */
 
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface SystemUptimeProps {
@@ -22,13 +22,23 @@ export function SystemUptime({ className = "" }: SystemUptimeProps) {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
 
   useScheduler(
-    () =>
-      invoke<SystemMetrics>("get_system_metrics")
+    () => {
+      if (!isTauri()) return;
+      return invoke<SystemMetrics>("get_system_metrics")
         .then(setMetrics)
-        .catch(() => {}),
+        .catch(() => {});
+    },
     5000,
     { immediate: true },
   );
+
+  if (!isTauri()) {
+    return (
+      <div className={`system-uptime ${className}`}>
+        <div className="su-loading">运行时间仅在桌面应用中可用</div>
+      </div>
+    );
+  }
 
   const formatUptime = (seconds: number) => {
     const days = Math.floor(seconds / 86400);

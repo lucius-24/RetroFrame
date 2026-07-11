@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface BilibiliStatsProps {
@@ -42,6 +42,7 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
 
   // Load saved uid from settings
   useEffect(() => {
+    if (!isTauri()) return;
     invoke<string>("get_setting", { key: UID_KEY })
       .catch(() => "")
       .then((saved) => {
@@ -57,6 +58,11 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    if (!isTauri()) {
+      setError("B站数据仅在桌面应用中可用");
+      setLoading(false);
+      return;
+    }
     try {
       const result = await invoke<BilibiliData>("fetch_bilibili_stats", { uid });
       setData(result);

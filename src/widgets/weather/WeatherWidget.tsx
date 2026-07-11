@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface WeatherData {
@@ -210,6 +210,10 @@ export function WeatherWidget({
 
   const fetchWeather = useCallback(async () => {
     if (lat == null || lon == null) return;
+    if (!isTauri()) {
+      setError("天气数据仅在桌面应用中可用");
+      return;
+    }
     try {
       const result = await invoke<WeatherData>("fetch_weather", {
         config: { url: null, timeout_ms: 10000, extra: { lat, lon, city: selectedCity } },

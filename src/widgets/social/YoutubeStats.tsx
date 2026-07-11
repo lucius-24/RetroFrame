@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface YoutubeStatsProps {
@@ -44,6 +44,7 @@ export function YoutubeStats({
 
   // Load saved channel from settings
   useEffect(() => {
+    if (!isTauri()) return;
     invoke<string>("get_setting", { key: CHANNEL_KEY })
       .catch(() => "")
       .then((saved) => {
@@ -59,6 +60,11 @@ export function YoutubeStats({
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    if (!isTauri()) {
+      setError("YouTube 数据仅在桌面应用中可用");
+      setLoading(false);
+      return;
+    }
     try {
       const result = await invoke<YoutubeData>("fetch_youtube_stats", { channelId });
       setData(result);

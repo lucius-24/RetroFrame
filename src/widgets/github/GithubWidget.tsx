@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface GithubWidgetProps {
@@ -47,6 +47,7 @@ export function GithubWidget({
 
   // Load saved repo from DB
   useEffect(() => {
+    if (!isTauri()) return;
     Promise.all([
       invoke<string>("get_setting", { key: OWNER_KEY }).catch(() => ""),
       invoke<string>("get_setting", { key: REPO_KEY }).catch(() => ""),
@@ -66,6 +67,11 @@ export function GithubWidget({
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    if (!isTauri()) {
+      setError("GitHub 数据仅在桌面应用中可用");
+      setLoading(false);
+      return;
+    }
     try {
       const result = await invoke<GithubData>("fetch_github_repo", { owner, repo });
       setData(result);
@@ -77,6 +83,7 @@ export function GithubWidget({
   }, [owner, repo]);
 
   const fetchStats = useCallback(async () => {
+    if (!isTauri()) return;
     try {
       const result = await invoke<GithubStats>("fetch_github_stats", { owner, repo });
       setStats(result);
