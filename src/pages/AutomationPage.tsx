@@ -6,6 +6,7 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
+import { getErrorMessage } from "../shared/errors";
 import { getAllScenes } from "../features/scene/sceneStore";
 import { WIDGET_BY_ID, WIDGET_CATALOG } from "../widgets/catalog";
 
@@ -162,11 +163,14 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
   }, []);
 
   const saveRules = async (newRules: Rule[]) => {
-    setRules(newRules);
     try {
       await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(newRules) });
+      setRules(newRules);
+      return true;
     } catch (e) {
       console.error("Save failed:", e);
+      notify("error", "自动化规则保存失败", getErrorMessage(e), false);
+      return false;
     }
   };
 
@@ -183,7 +187,7 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
     setFieldValues(init);
   };
 
-  const confirmCreate = () => {
+  const confirmCreate = async () => {
     if (!activeTemplate || !ruleName.trim()) return;
     const tpl = activeTemplate;
 
@@ -232,21 +236,21 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
       actionConfig: JSON.stringify(actionConfig),
       enabled: true,
     };
-    saveRules([...rules, newRule]);
+    if (!(await saveRules([...rules, newRule]))) return;
     setActiveTemplate(null);
     setFieldValues({});
     setRuleName("");
     notify("success", "规则已创建", newRule.name);
   };
 
-  const toggleRule = (id: string) => {
-    saveRules(rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
+  const toggleRule = async (id: string) => {
+    await saveRules(rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
   };
 
-  const deleteRule = (id: string) => {
+  const deleteRule = async (id: string) => {
     const rule = rules.find((item) => item.id === id);
     if (!window.confirm(`确定删除规则“${rule?.name || id}”吗？`)) return;
-    saveRules(rules.filter((r) => r.id !== id));
+    await saveRules(rules.filter((r) => r.id !== id));
   };
 
   const parseConfig = (s: string): Record<string, string> => {

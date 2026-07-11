@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
+import { notify } from "../shared/notifications";
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -72,8 +73,11 @@ export function SettingsPage({
   const save = async (key: string, value: string) => {
     try {
       await invoke("set_setting", { key, value: JSON.stringify(value) });
+      return true;
     } catch (e) {
       console.error("Save failed:", e);
+      notify("error", "保存设置失败", getErrorMessage(e), false);
+      return false;
     }
   };
 
@@ -83,12 +87,13 @@ export function SettingsPage({
       setAutoStart(result);
     } catch (e) {
       console.error("Auto-start toggle failed:", e);
+      notify("error", "开机启动设置失败", getErrorMessage(e), false);
     }
   };
 
   const clearCache = async () => {
     // 当前未实现缓存层，此处仅提示用户
-    alert("当前版本未使用本地缓存，无需清理。");
+    notify("info", "无需清理", "当前版本未使用本地缓存");
   };
 
   const checkForUpdates = async () => {
@@ -160,31 +165,37 @@ export function SettingsPage({
             label="启动后最小化"
             value={startMinimized}
             desc="启动后最小化到系统托盘"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = startMinimized;
               setStartMinimized(v);
-              save("start_minimized", String(v));
+              if (!(await save("start_minimized", String(v)))) setStartMinimized(previous);
             }}
           />
           <SettingsToggle
             label="关闭时最小化到托盘"
             value={closeToTray}
             desc="点击关闭按钮时最小化而非退出"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = closeToTray;
               setCloseToTray(v);
-              save("close_to_tray", String(v));
+              if (!(await save("close_to_tray", String(v)))) setCloseToTray(previous);
             }}
           />
           <SettingsSelect
             label="主题"
             value={BUILTIN_THEMES[themeIdx].id}
             options={BUILTIN_THEMES.map((t) => ({ value: t.id, label: t.name }))}
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previousIdx = themeIdx;
               const idx = BUILTIN_THEMES.findIndex((t) => t.id === v);
               if (idx >= 0) {
                 onThemeChange(idx);
                 applyTheme(BUILTIN_THEMES[idx]);
               }
-              save("theme", v);
+              if (!(await save("theme", v)) && previousIdx >= 0) {
+                onThemeChange(previousIdx);
+                applyTheme(BUILTIN_THEMES[previousIdx]);
+              }
             }}
           />
           <SettingsSelect
@@ -194,9 +205,10 @@ export function SettingsPage({
               { value: "24h", label: "24 小时制" },
               { value: "12h", label: "12 小时制" },
             ]}
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = hourFormat;
               setHourFormat(v);
-              save("hour_format", v);
+              if (!(await save("hour_format", v))) setHourFormat(previous);
             }}
           />
         </div>
@@ -212,27 +224,30 @@ export function SettingsPage({
               { value: "reduced", label: "减少动画" },
               { value: "none", label: "关闭动画" },
             ]}
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = animationLevel;
               setAnimationLevel(v);
-              save("animation_level", v);
+              if (!(await save("animation_level", v))) setAnimationLevel(previous);
             }}
           />
           <SettingsToggle
             label="透明效果"
             value={transparency}
             desc="窗口和组件的透明/毛玻璃效果"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = transparency;
               setTransparency(v);
-              save("transparency", String(v));
+              if (!(await save("transparency", String(v)))) setTransparency(previous);
             }}
           />
           <SettingsToggle
             label="低功耗模式"
             value={lowPower}
             desc="降低刷新频率，减少动画，节省电量"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = lowPower;
               setLowPower(v);
-              save("low_power", String(v));
+              if (!(await save("low_power", String(v)))) setLowPower(previous);
             }}
           />
           <SettingsInfo label="默认显示器" value="主显示器（暂不支持切换）" />
@@ -267,9 +282,11 @@ export function SettingsPage({
               className="settings-action-btn"
               onClick={async () => {
                 try {
-                  await invoke<string>("export_config_file");
+                  const path = await invoke<string>("export_config_file");
+                  notify("success", "配置已导出", path);
                 } catch (e) {
                   console.error("Export failed:", e);
+                  notify("error", "配置导出失败", getErrorMessage(e), false);
                 }
               }}
             >
@@ -283,9 +300,10 @@ export function SettingsPage({
               onClick={async () => {
                 try {
                   await invoke<string>("import_config_file");
-                  alert("配置已导入，重启后生效");
+                  notify("success", "配置已导入", "重启 RetroFrame 后生效", false);
                 } catch (e) {
                   console.error("Import failed:", e);
+                  notify("error", "配置导入失败", getErrorMessage(e), false);
                 }
               }}
             >
@@ -301,27 +319,30 @@ export function SettingsPage({
             label="遥测"
             value={telemetry}
             desc="匿名使用数据（当前未实现）"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = telemetry;
               setTelemetry(v);
-              save("telemetry", String(v));
+              if (!(await save("telemetry", String(v)))) setTelemetry(previous);
             }}
           />
           <SettingsToggle
             label="崩溃报告"
             value={crashReport}
             desc="本地保存崩溃日志，不上传"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = crashReport;
               setCrashReport(v);
-              save("crash_report", String(v));
+              if (!(await save("crash_report", String(v)))) setCrashReport(previous);
             }}
           />
           <SettingsToggle
             label="网络请求日志"
             value={networkLog}
             desc="记录所有 HTTP 请求（调试用）"
-            onChange={(v) => {
+            onChange={async (v) => {
+              const previous = networkLog;
               setNetworkLog(v);
-              save("network_log", String(v));
+              if (!(await save("network_log", String(v)))) setNetworkLog(previous);
             }}
           />
           <SettingsInfo label="API Key 存储" value="未实现（数据源暂不使用密钥）" />

@@ -16,6 +16,7 @@ import { DataSourcePage } from "./DataSourcePage";
 import { NotificationToast } from "../shared/notifications";
 import { WidgetErrorBoundary } from "../features/scene/WidgetErrorBoundary";
 import { notify } from "../shared/notifications";
+import { getErrorMessage } from "../shared/errors";
 import {
   getCurrentScene,
   setCurrentScene,
@@ -182,6 +183,7 @@ export function HomePage() {
       await createWidgetWindow(id, type);
     } catch (e) {
       console.error(e);
+      notify("error", "组件窗口打开失败", getErrorMessage(e), false);
     }
   };
 
@@ -211,6 +213,7 @@ export function HomePage() {
       }
     } catch (e) {
       console.error(e);
+      notify("error", "窗口设置失败", getErrorMessage(e), false);
     }
   };
 
