@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
+import { WidgetErrorBoundary } from "../features/scene/WidgetErrorBoundary";
 
 function lazyNamed<T extends ComponentType<Record<string, unknown>>>(
   loader: () => Promise<Record<string, unknown>>,
@@ -252,15 +253,17 @@ function WidgetContent({
 
 export function WidgetRenderer(props: WidgetRendererProps) {
   return (
-    <Suspense
-      fallback={
-        <div className={`widget-loading ${props.className ?? ""}`.trim()} role="status">
-          <span className="widget-loading__indicator" aria-hidden="true" />
-          <span>正在加载组件…</span>
-        </div>
-      }
-    >
-      <WidgetContent {...props} />
-    </Suspense>
+    <WidgetErrorBoundary widgetId={props.widgetId} onRetry={() => window.location.reload()}>
+      <Suspense
+        fallback={
+          <div className={`widget-loading ${props.className ?? ""}`.trim()} role="status">
+            <span className="widget-loading__indicator" aria-hidden="true" />
+            <span>正在加载组件…</span>
+          </div>
+        }
+      >
+        <WidgetContent {...props} />
+      </Suspense>
+    </WidgetErrorBoundary>
   );
 }

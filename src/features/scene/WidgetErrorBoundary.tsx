@@ -4,6 +4,7 @@ interface Props {
   widgetId: string;
   children: ReactNode;
   fallback?: ReactNode;
+  onRetry?: () => void;
 }
 
 interface State {
@@ -37,7 +38,13 @@ export class WidgetErrorBoundary extends Component<Props, State> {
           <span className="widget-error-msg">{this.props.widgetId} 加载失败</span>
           <button
             className="widget-error-retry"
-            onClick={() => this.setState({ hasError: false, error: null })}
+            onClick={() => {
+              if (this.props.onRetry) {
+                this.props.onRetry();
+                return;
+              }
+              this.setState({ hasError: false, error: null });
+            }}
           >
             重试
           </button>

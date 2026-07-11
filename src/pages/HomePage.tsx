@@ -14,6 +14,7 @@ import { AutomationPage } from "./AutomationPage";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 import { DataSourcePage } from "./DataSourcePage";
 import { NotificationToast } from "../shared/notifications";
+import { WidgetErrorBoundary } from "../features/scene/WidgetErrorBoundary";
 import { notify } from "../shared/notifications";
 import {
   getCurrentScene,
@@ -386,22 +387,24 @@ export function HomePage() {
       )}
       {overlay === "editor" && (
         <div className="overlay-page">
-          <Suspense
-            fallback={
-              <div className="page-loading" role="status">
-                正在加载场景编辑器…
-              </div>
-            }
-          >
-            <SceneEditor
-              sceneId={(editingScene || scene).id}
-              initialScene={editingScene || scene}
-              onClose={() => {
-                setEditingScene(null);
-                setOverlay("none");
-              }}
-            />
-          </Suspense>
+          <WidgetErrorBoundary widgetId="场景编辑器" onRetry={() => window.location.reload()}>
+            <Suspense
+              fallback={
+                <div className="page-loading" role="status">
+                  正在加载场景编辑器…
+                </div>
+              }
+            >
+              <SceneEditor
+                sceneId={(editingScene || scene).id}
+                initialScene={editingScene || scene}
+                onClose={() => {
+                  setEditingScene(null);
+                  setOverlay("none");
+                }}
+              />
+            </Suspense>
+          </WidgetErrorBoundary>
         </div>
       )}
       {overlay === "diagnostics" && (
