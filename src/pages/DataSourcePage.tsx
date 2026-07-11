@@ -9,8 +9,6 @@ import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
 import { getErrorMessage } from "../shared/errors";
-import "../widgets/widgets.css";
-import "../styles/pages.css";
 
 interface DataSourcePageProps {
   onBack: () => void;

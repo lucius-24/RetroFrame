@@ -8,8 +8,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
 import { getAllScenes } from "../features/scene/sceneStore";
 import { WIDGET_BY_ID, WIDGET_CATALOG } from "../widgets/catalog";
-import "../widgets/widgets.css";
-import "../styles/pages.css";
 
 interface Rule {
   id: string;

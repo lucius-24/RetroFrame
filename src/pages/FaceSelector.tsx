@@ -9,8 +9,6 @@ import { useState } from "react";
 import { BUILTIN_FACES, type Face } from "../features/faces/faceEngine";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { WidgetRenderer } from "../widgets";
-import "../widgets/widgets.css";
-import "../styles/pages.css";
 
 interface FaceSelectorProps {
   onBack: () => void;

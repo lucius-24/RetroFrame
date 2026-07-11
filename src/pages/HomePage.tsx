@@ -27,9 +27,6 @@ import { BUILTIN_THEMES, applyTheme } from "../features/themes/themeEngine";
 import { getAppVersion, getMemoryInfo, type MemoryInfo } from "../shared/api/tauri";
 import { useScheduler } from "../shared/useScheduler";
 import retroFrameLogo from "../assets/retroframe-logo.png";
-import "../widgets/widgets.css";
-import "../App.css";
-import "../styles/pages.css";
 
 const SceneEditor = lazy(() =>
   import("../features/editor/SceneEditor").then((module) => ({ default: module.SceneEditor })),

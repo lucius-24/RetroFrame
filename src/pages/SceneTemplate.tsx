@@ -18,8 +18,6 @@ import {
 } from "../features/scene/sceneStore";
 import { WIDGET_BY_TYPE, WIDGET_CATALOG } from "../widgets/catalog";
 import { notify } from "../shared/notifications";
-import "../widgets/widgets.css";
-import "../styles/pages.css";
 
 interface SceneTemplateProps {
   onBack: () => void;

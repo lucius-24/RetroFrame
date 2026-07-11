@@ -8,8 +8,6 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
-import "../widgets/widgets.css";
-import "../styles/pages.css";
 
 interface SettingsPageProps {
   onBack: () => void;

@@ -9,7 +9,6 @@ import { useState, useEffect } from "react";
 import { WidgetRenderer } from "../widgets";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { useScheduler } from "../shared/useScheduler";
-import "../widgets/widgets.css";
 
 interface DisplayModeProps {
   widgets: string[];
