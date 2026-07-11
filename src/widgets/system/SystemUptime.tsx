@@ -4,8 +4,9 @@
  * Shows system uptime, battery, process count.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface SystemUptimeProps {
   className?: string;
@@ -20,14 +21,7 @@ interface SystemMetrics {
 export function SystemUptime({ className = "" }: SystemUptimeProps) {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
 
-  useEffect(() => {
-    const update = () => {
-      invoke<SystemMetrics>("get_system_metrics").then(setMetrics).catch(() => {});
-    };
-    update();
-    const timer = setInterval(update, 5000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => invoke<SystemMetrics>("get_system_metrics").then(setMetrics).catch(() => {}), 5000, { immediate: true });
 
   const formatUptime = (seconds: number) => {
     const days = Math.floor(seconds / 86400);

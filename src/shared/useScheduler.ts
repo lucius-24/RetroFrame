@@ -1,71 +1,119 @@
 /**
- * 统一定时调度器 hook (PRD 21.13: "禁止每个组件独立创建永久 setInterval"、
- * "窗口不可见时应暂停无意义刷新")。
- *
- * 用法：
- *   useScheduler(() => { fetchMetrics(); }, 5000);
- *
- * 特性：
- * 1. callback 通过 useRef 持有最新引用，interval 不会因 callback 重建而重置
- * 2. document.hidden 时自动暂停，可见时恢复（节省后台 CPU/IPC）
- * 3. immediate=true 时立即执行一次（默认 false）
- *
- * 替代 widget 中散落的 setInterval，便于后续统一观测与调优。
+ * Shared visibility-aware scheduler.
+ * Components using the same interval share one browser timer, which avoids
+ * dozens of duplicate wake-ups when the widget center renders every preview.
  */
 
 import { useEffect, useRef } from "react";
 
+type ScheduledCallback = () => void | Promise<void>;
+
+interface ScheduleBucket {
+  callbacks: Set<ScheduledCallback>;
+  timer: ReturnType<typeof setInterval> | null;
+}
+
+const buckets = new Map<number, ScheduleBucket>();
+let visibilityListenerAttached = false;
+
+function run(callback: ScheduledCallback) {
+  try {
+    const result = callback();
+    if (result instanceof Promise) void result.catch(() => {});
+  } catch {
+    // Individual polling failures are handled by the component. One callback
+    // must never prevent the remaining subscribers from running.
+  }
+}
+
+function tick(bucket: ScheduleBucket) {
+  bucket.callbacks.forEach(run);
+}
+
+function startBucket(intervalMs: number, bucket: ScheduleBucket) {
+  if (bucket.timer !== null || document.hidden || bucket.callbacks.size === 0) return;
+  bucket.timer = setInterval(() => tick(bucket), intervalMs);
+}
+
+function stopBucket(bucket: ScheduleBucket) {
+  if (bucket.timer === null) return;
+  clearInterval(bucket.timer);
+  bucket.timer = null;
+}
+
+function handleVisibilityChange() {
+  buckets.forEach((bucket, intervalMs) => {
+    if (document.hidden) {
+      stopBucket(bucket);
+    } else {
+      tick(bucket);
+      startBucket(intervalMs, bucket);
+    }
+  });
+}
+
+function ensureVisibilityListener() {
+  if (visibilityListenerAttached) return;
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  visibilityListenerAttached = true;
+}
+
+function removeVisibilityListenerIfIdle() {
+  if (buckets.size !== 0 || !visibilityListenerAttached) return;
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+  visibilityListenerAttached = false;
+}
+
+function subscribe(intervalMs: number, callback: ScheduledCallback) {
+  ensureVisibilityListener();
+  let bucket = buckets.get(intervalMs);
+  if (!bucket) {
+    bucket = { callbacks: new Set(), timer: null };
+    buckets.set(intervalMs, bucket);
+  }
+  bucket.callbacks.add(callback);
+  startBucket(intervalMs, bucket);
+
+  return () => {
+    const current = buckets.get(intervalMs);
+    if (!current) return;
+    current.callbacks.delete(callback);
+    if (current.callbacks.size === 0) {
+      stopBucket(current);
+      buckets.delete(intervalMs);
+      removeVisibilityListenerIfIdle();
+    }
+  };
+}
+
 export function useScheduler(
-  callback: () => void | Promise<void>,
+  callback: ScheduledCallback,
   intervalMs: number,
   options?: { immediate?: boolean },
 ): void {
-  const { immediate = false } = options || {};
-
-  // 持有最新 callback，避免依赖变化导致 interval 重建
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
+  const immediate = options?.immediate ?? false;
 
   useEffect(() => {
-    // 立即执行一次
-    if (immediate) {
-      callbackRef.current();
-    }
-
-    let timer: ReturnType<typeof setInterval> | null = null;
-
-    const start = () => {
-      if (timer !== null) return;
-      timer = setInterval(() => callbackRef.current(), intervalMs);
-    };
-
-    const stop = () => {
-      if (timer === null) return;
-      clearInterval(timer);
-      timer = null;
-    };
-
-    // 根据初始可见性决定是否启动
-    if (!document.hidden) {
-      start();
-    }
-
-    // 可见性变化时暂停/恢复
-    const onVisibility = () => {
-      if (document.hidden) {
-        stop();
-      } else {
-        start();
-        // 恢复可见时立即刷新一次（避免显示过期数据）
-        callbackRef.current();
+    let inFlight = false;
+    const subscriber = () => {
+      if (inFlight) return;
+      const result = callbackRef.current();
+      if (result instanceof Promise) {
+        inFlight = true;
+        return result.finally(() => { inFlight = false; });
       }
+      return result;
     };
-    document.addEventListener("visibilitychange", onVisibility);
-
-    return () => {
-      stop();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-    // 只依赖 intervalMs，callback 通过 ref 读取
+    if (immediate && !document.hidden) run(subscriber);
+    return subscribe(intervalMs, subscriber);
   }, [intervalMs, immediate]);
+}
+
+export function getActiveSchedulerStats() {
+  return {
+    bucketCount: buckets.size,
+    subscriberCount: [...buckets.values()].reduce((total, bucket) => total + bucket.callbacks.size, 0),
+  };
 }

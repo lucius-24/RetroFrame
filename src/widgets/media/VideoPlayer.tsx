@@ -5,7 +5,7 @@
  */
 
 import { useState, useRef } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 interface VideoPlayerProps {
@@ -39,7 +39,8 @@ export function VideoPlayer({
         title: "选择视频文件",
       });
       if (selected) {
-        const url = convertFileSrc(selected as string);
+        const path = await invoke<string>("authorize_media_file", { path: selected });
+        const url = convertFileSrc(path);
         setSrc(url);
         setPlaying(true);
       }

@@ -2,7 +2,8 @@
  * CryptoPrice Widget — 加密货币价格
  * 显示 BTC/ETH/BNB/SOL 价格与 24h 涨跌幅，模拟数据 + 随机波动，每 30 秒更新
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface Crypto {
   code: string;
@@ -22,8 +23,7 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
   const [cryptos, setCryptos] = useState<Crypto[]>(INITIAL);
 
   // 每 30 秒模拟价格波动（±2%）与涨跌幅波动
-  useEffect(() => {
-    const timer = setInterval(() => {
+  useScheduler(() => {
       setCryptos((prev) =>
         prev.map((c) => {
           const delta = c.price * (Math.random() - 0.5) * 0.02;
@@ -34,9 +34,7 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
           };
         })
       );
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  }, 30000);
 
   return (
     <div className={`crypto-price ${className}`}>

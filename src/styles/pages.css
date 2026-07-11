@@ -4,21 +4,39 @@
 
 /* ── Header Buttons ── */
 .header-btn {
-  background: transparent;
+  background: color-mix(in srgb, var(--bg-panel) 78%, transparent);
   border: 1px solid var(--border);
   color: var(--text-secondary);
-  padding: 4px 12px;
+  min-height: 30px;
+  padding: 5px 11px;
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.65rem;
   font-family: 'Orbitron', sans-serif;
   letter-spacing: 1px;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .header-btn:hover {
   border-color: var(--neon-green);
   color: var(--neon-green);
+}
+
+.header-btn[aria-pressed="true"] {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: color-mix(in srgb, var(--neon-green) 9%, var(--bg-panel));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--neon-green) 55%, transparent);
+}
+
+.header-btn:focus-visible,
+.header-select:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
 }
 
 /* ── Launcher Bar ── */
@@ -220,6 +238,14 @@
 
 .settings-select:focus {
   border-color: var(--neon-green);
+}
+
+.settings-select:focus-visible,
+.header-select:focus-visible {
+  outline: none;
+  outline-offset: 0;
+  border-color: var(--neon-cyan);
+  box-shadow: none;
 }
 
 .settings-select option {
@@ -3055,8 +3081,9 @@ select option:checked {
   font-weight: 700;
   flex-shrink: 0;
 }
-.tl-list {
+.tl-items {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -3070,15 +3097,15 @@ select option:checked {
   color: var(--text-primary);
   padding: clamp(2px, 1cqmin, 4px);
 }
-.tl-item.done { text-decoration: line-through; opacity: 0.5; }
-.tl-checkbox {
+.tl-item.tl-done .tl-text { text-decoration: line-through; opacity: 0.5; }
+.tl-item input[type="checkbox"] {
   width: clamp(10px, 4cqmin, 16px);
   height: clamp(10px, 4cqmin, 16px);
   cursor: pointer;
   accent-color: var(--neon-green);
   flex-shrink: 0;
 }
-.tl-delete {
+.tl-del {
   margin-left: auto;
   background: transparent;
   border: none;
@@ -3086,10 +3113,91 @@ select option:checked {
   cursor: pointer;
   font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
 }
+.tl-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.tl-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  font-size: clamp(0.7rem, 3cqmin, 1rem);
+  text-align: center;
+}
+.tl-input-row { display: flex; width: 100%; gap: clamp(4px, 1.5cqmin, 8px); }
 .tl-count {
   font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
   color: var(--text-dim);
   text-align: center;
+}
+
+/* Unified rendering contract: scene cells, desktop cards and previews all own
+   a real size-query container and give widget roots the same fill behavior. */
+.wc-preview-surface,
+.wc-preview-surface .fit-scaler-content {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wc-preview-content {
+  container: widget-preview / size;
+  width: 100%;
+  height: clamp(220px, 30vw, 360px);
+  min-height: 220px;
+  padding: 8px;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.wc-preview-surface {
+  container-type: size;
+  container-name: widget;
+}
+
+.scene-widget > *,
+.fit-scaler-content > *,
+.wc-preview-surface .fit-scaler-content > * {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.wc-header-leading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wc-back { flex: 0 0 auto; }
+
+.weather-city {
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 2px 0;
+  font: inherit;
+  color: var(--text-dim);
+}
+
+.weather-state {
+  align-items: center;
+  text-align: center;
+}
+
+.weather-retry {
+  border: 1px solid var(--neon-cyan);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--neon-cyan) 10%, transparent);
+  color: var(--neon-cyan);
+  padding: 5px 12px;
+  cursor: pointer;
+  font: inherit;
 }
 
 /* ── 习惯打卡 ── */

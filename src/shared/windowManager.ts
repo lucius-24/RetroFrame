@@ -103,7 +103,7 @@ export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindo
       alwaysOnTop: merged.alwaysOnTop,
       skipTaskbar: !merged.showInTaskbar,
       transparent: merged.transparent,
-      
+      shadow: merged.mode !== "widget" && merged.mode !== "embedded",
     });
 
     windows.set(opts.windowId, win);

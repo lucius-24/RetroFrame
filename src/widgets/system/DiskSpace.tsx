@@ -4,8 +4,9 @@
  * Shows disk usage for all drives with progress bars.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface DiskInfo {
   drive: string;
@@ -26,14 +27,7 @@ interface DiskSpaceProps {
 export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
   const [disks, setDisks] = useState<DiskInfo[]>([]);
 
-  useEffect(() => {
-    const update = () => {
-      invoke<DiskInfo[]>("get_disk_space").then(setDisks).catch(() => {});
-    };
-    update();
-    const timer = setInterval(update, 30000); // 30s refresh
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => invoke<DiskInfo[]>("get_disk_space").then(setDisks).catch(() => {}), 30000, { immediate: true });
 
   if (disks.length === 0) {
     return (

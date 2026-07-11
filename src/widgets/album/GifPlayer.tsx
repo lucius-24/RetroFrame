@@ -4,8 +4,8 @@
  * Play GIF/APNG files with file picker, play/pause, drag-drop.
  */
 
-import { useState, useRef } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { useEffect, useState, useRef } from "react";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 interface GifPlayerProps {
@@ -19,6 +19,13 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
   const [paused, setPaused] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
+  const restartTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const objectUrl = useRef<string | null>(null);
+
+  useEffect(() => () => {
+    if (restartTimer.current) clearTimeout(restartTimer.current);
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+  }, []);
 
   // Pick GIF file via dialog
   const pickFile = async () => {
@@ -31,7 +38,8 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
         title: "选择 GIF 文件",
       });
       if (selected) {
-        const url = convertFileSrc(selected as string);
+        const path = await invoke<string>("authorize_media_file", { path: selected });
+        const url = convertFileSrc(path);
         setSrc(url);
         setPaused(false);
       }
@@ -65,7 +73,8 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
   const restart = () => {
     if (!imgRef.current) return;
     imgRef.current.src = "";
-    setTimeout(() => {
+    if (restartTimer.current) clearTimeout(restartTimer.current);
+    restartTimer.current = setTimeout(() => {
       if (imgRef.current) imgRef.current.src = src;
     }, 50);
     setPaused(false);
@@ -77,7 +86,9 @@ export function GifPlayer({ src: propSrc, className = "" }: GifPlayerProps) {
     setDragOver(false);
     const file = e.dataTransfer.files[0];
     if (file && (file.type === "image/gif" || file.type === "image/apng" || file.type === "image/png")) {
-      setSrc(URL.createObjectURL(file));
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+      objectUrl.current = URL.createObjectURL(file);
+      setSrc(objectUrl.current);
       setPaused(false);
     }
   };

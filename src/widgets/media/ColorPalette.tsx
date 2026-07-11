@@ -2,7 +2,8 @@
  * Color Palette Widget — 调色板组件
  * 5组预设配色，每组5个颜色，每3秒切换下一组，点击复制到剪贴板
  */
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 // 5组预设配色方案
 const PALETTES: string[][] = [
@@ -16,13 +17,12 @@ const PALETTES: string[][] = [
 export function ColorPalette({ className = "" }: { className?: string }) {
   const [idx, setIdx] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // 每3秒切换到下一组
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIdx((prev) => (prev + 1) % PALETTES.length);
-    }, 3000);
-    return () => clearInterval(timer);
+  useScheduler(() => setIdx((prev) => (prev + 1) % PALETTES.length), 3000);
+  useEffect(() => () => {
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
   }, []);
 
   // 复制颜色到剪贴板
@@ -30,7 +30,8 @@ export function ColorPalette({ className = "" }: { className?: string }) {
     try {
       await navigator.clipboard.writeText(color);
       setCopied(color);
-      setTimeout(() => setCopied((c) => (c === color ? null : c)), 1000);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied((c) => (c === color ? null : c)), 1000);
     } catch {
       /* 剪贴板不可用时静默忽略 */
     }

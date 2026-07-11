@@ -48,6 +48,8 @@ interface EditorStore {
 
   // Dirty
   isDirty: boolean;
+  isSaving: boolean;
+  saveError: string | null;
   lastSavedAt: number | null;
 
   // Actions
@@ -68,6 +70,7 @@ interface EditorStore {
   undo: () => void;
   redo: () => void;
   pushHistory: () => void;
+  markSaved: () => void;
 
   // Save
   saveScene: () => Promise<void>;
@@ -91,6 +94,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   snapToGrid: true,
   gridSize: 20,
   isDirty: false,
+  isSaving: false,
+  saveError: null,
   lastSavedAt: null,
 
   setScene: (sceneId, sceneName, widgets) => {
@@ -106,6 +111,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       history: [entry],
       historyIndex: 0,
       isDirty: false,
+      isSaving: false,
+      saveError: null,
       lastSavedAt: null,
     });
   },
@@ -136,6 +143,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
   reorderWidget: (id, newZIndex) => {
     get().updateWidget(id, { z_index: newZIndex });
+    get().pushHistory();
   },
 
   setZoom: (zoom) => set({ zoom: Math.max(0.25, Math.min(3, zoom)) }),
@@ -180,33 +188,27 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     });
   },
 
+  markSaved: () => set({ isDirty: false, isSaving: false, saveError: null, lastSavedAt: Date.now() }),
+
   saveScene: async () => {
     const { sceneId, widgets } = get();
     if (!sceneId) return;
-
-    // Save each widget's position/size to backend
-    for (const w of widgets) {
-      await invoke("save_window_state", {
-        input: {
-          window_id: `widget-${w.id}`,
-          window_type: "widget",
-          x: w.x,
-          y: w.y,
-          width: w.width,
-          height: w.height,
-          locked: false,
-          visible: w.enabled,
-          config: JSON.stringify({
-            widget_type: w.widget_type,
-            name: w.name,
-            z_index: w.z_index,
-            rotation: w.rotation,
-            style_config: w.style_config,
-            data_config: w.data_config,
-          }),
-        },
+    set({ isSaving: true, saveError: null });
+    try {
+      const saved = await invoke<EditorWidget[]>("save_scene_widgets", {
+        sceneId,
+        widgets,
       });
+      set({
+        widgets: saved,
+        isDirty: false,
+        isSaving: false,
+        saveError: null,
+        lastSavedAt: Date.now(),
+      });
+    } catch (error) {
+      set({ isSaving: false, saveError: error instanceof Error ? error.message : String(error) });
+      throw error;
     }
-    set({ isDirty: false, lastSavedAt: Date.now() });
   },
 }));

@@ -99,10 +99,10 @@ pub fn redact_sensitive(input: &str) -> String {
 pub fn get_webview2_version() -> String {
     #[cfg(windows)]
     {
+        use windows::core::PCWSTR;
         use windows::Win32::System::Registry::{
             RegOpenKeyExW, RegQueryValueExW, HKEY_LOCAL_MACHINE, KEY_READ, REG_VALUE_TYPE,
         };
-        use windows::core::PCWSTR;
 
         // HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}\pv
         let subkey: Vec<u16> = "SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -140,8 +140,7 @@ pub fn get_webview2_version() -> String {
                 return "未安装或无法读取".to_string();
             }
             let len = (buf_len as usize) / 2;
-            let version = String::from_utf16_lossy(&buf[..len.saturating_sub(1)]);
-            return version;
+            String::from_utf16_lossy(&buf[..len.saturating_sub(1)])
         }
     }
     #[cfg(not(windows))]

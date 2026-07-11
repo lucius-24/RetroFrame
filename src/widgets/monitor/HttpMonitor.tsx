@@ -4,8 +4,9 @@
  * Customizable endpoint monitoring with CRUD.
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface HttpEndpoint {
   id: string;
@@ -18,6 +19,17 @@ interface HttpEndpoint {
 
 interface HttpMonitorProps {
   className?: string;
+}
+
+interface SavedHttpEndpoint {
+  id: string;
+  name: string;
+  url: string;
+}
+
+interface HttpStatusResult {
+  status: number;
+  response_time_ms: number;
 }
 
 const DEFAULT_ENDPOINTS = [
@@ -39,9 +51,9 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
     invoke<string>("get_setting", { key: STORAGE_KEY })
       .then((v) => {
         try {
-          const saved = JSON.parse(v || "[]");
+          const saved = JSON.parse(v || "[]") as SavedHttpEndpoint[];
           if (saved.length > 0) {
-            setEndpoints(saved.map((e: any) => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
+            setEndpoints(saved.map((e) => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
           } else {
             setEndpoints(DEFAULT_ENDPOINTS.map(e => ({ ...e, status: "checking" as const, statusCode: 0, responseTime: 0 })));
           }
@@ -70,18 +82,16 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
   const endpointsRef = useRef(endpoints);
   endpointsRef.current = endpoints;
 
-  useEffect(() => {
-    if (endpoints.length === 0) return;
-
-    const checkAll = async () => {
+  const checkAll = useCallback(async () => {
       const current = endpointsRef.current;
+      if (current.length === 0) return;
       // Promise.allSettled 并发请求所有 endpoint，避免串行 5s × N 的卡顿。
       const results = await Promise.allSettled(
-        current.map(ep => invoke<any>("check_http_status", { url: ep.url }).then(r => ({ id: ep.id, result: r })))
+        current.map(ep => invoke<HttpStatusResult>("check_http_status", { url: ep.url }).then(r => ({ id: ep.id, result: r })))
       );
       // 单次 setEndpoints 减少 re-render 次数（N 次 → 1 次）
       setEndpoints(prev => prev.map(e => {
-        const r = results.find((res): res is PromiseFulfilledResult<{ id: string; result: any }> =>
+        const r = results.find((res): res is PromiseFulfilledResult<{ id: string; result: HttpStatusResult }> =>
           res.status === "fulfilled" && res.value.id === e.id
         );
         if (r) {
@@ -96,13 +106,12 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
         // rejected = 该 endpoint 请求失败，标记为 down
         return { ...e, status: "down" as const, statusCode: 0, responseTime: 0 };
       }));
-    };
-
+  }, []);
+  useEffect(() => {
+    if (endpoints.length === 0) return;
     checkAll();
-    const timer = setInterval(checkAll, 60000);
-    return () => clearInterval(timer);
-    // 依赖只看 length，避免每次状态更新都重建 interval
-  }, [endpoints.length]);
+  }, [checkAll, endpoints.length]);
+  useScheduler(checkAll, 60000);
 
   const addEndpoint = () => {
     if (!form.name || !form.url) return;

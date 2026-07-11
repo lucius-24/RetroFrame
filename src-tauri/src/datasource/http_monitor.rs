@@ -31,6 +31,11 @@ impl DataSourceAdapter for HttpMonitorAdapter {
             message: "URL is required for HTTP monitor".into(),
             retryable: false,
         })?;
+        let url = crate::security::validate_http_url(url).map_err(|message| DataSourceError {
+            code: "INVALID_CONFIG".into(),
+            message,
+            retryable: false,
+        })?;
 
         let timeout_ms = config.timeout_ms.unwrap_or(10000);
         let start = Instant::now();
@@ -45,7 +50,7 @@ impl DataSourceAdapter for HttpMonitorAdapter {
                 retryable: false,
             })?;
 
-        let result = client.get(url).send();
+        let result = client.get(url.clone()).send();
         let latency = start.elapsed().as_millis() as u64;
 
         let (status_code, is_up, error) = match result {
@@ -134,5 +139,21 @@ mod tests {
         };
         let result = HttpMonitorAdapter.fetch(&config);
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_rejects_url_credentials() {
+        let config = DataSourceConfig {
+            url: Some("https://user:pass@example.com".into()),
+            method: None,
+            headers: None,
+            body: None,
+            timeout_ms: None,
+            cache_ttl_ms: None,
+            retry_count: None,
+            extra: None,
+        };
+        let error = HttpMonitorAdapter.fetch(&config).unwrap_err();
+        assert_eq!(error.code, "INVALID_CONFIG");
     }
 }

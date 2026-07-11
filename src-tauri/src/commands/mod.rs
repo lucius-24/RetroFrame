@@ -12,7 +12,7 @@ use crate::error::AppResult;
 use crate::media;
 use crate::scene::SceneWithWidgets;
 use crate::system::{self, MemoryInfo, SystemMetrics};
-use tauri::State;
+use tauri::{Manager, State};
 
 // ── App Info ──────────────────────────────────────────────────────
 
@@ -29,7 +29,8 @@ pub fn get_app_version() -> String {
 #[tauri::command]
 pub fn get_diagnostics(db: State<'_, Database>) -> AppResult<serde_json::Value> {
     let schema_version: i32 = db.with_conn(crate::database::settings_repo::schema_version)?;
-    let diag = crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
+    let diag =
+        crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
 
     // 显示器信息
     let monitors = crate::system::list_monitors();
@@ -64,11 +65,15 @@ pub fn get_diagnostics(db: State<'_, Database>) -> AppResult<serde_json::Value> 
 
 /// 导出诊断包：把诊断 JSON + 日志文件打包到用户选择的路径，强制过 redact_sensitive 脱敏。
 #[tauri::command]
-pub fn export_diagnostic_package(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<String> {
+pub fn export_diagnostic_package(
+    app: tauri::AppHandle,
+    db: State<'_, Database>,
+) -> AppResult<String> {
     use tauri_plugin_dialog::DialogExt;
 
     let schema_version: i32 = db.with_conn(crate::database::settings_repo::schema_version)?;
-    let diag = crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
+    let diag =
+        crate::diagnostics::collect_diagnostics(schema_version, db.path().display().to_string());
 
     // 收集诊断 JSON（脱敏）
     let diag_json = serde_json::to_string_pretty(&diag).unwrap_or_default();
@@ -83,7 +88,11 @@ pub fn export_diagnostic_package(app: tauri::AppHandle, db: State<'_, Database>)
                 if let Ok(content) = std::fs::read_to_string(entry.path()) {
                     logs_redacted.push_str(&format!(
                         "\n===== {} =====\n",
-                        entry.path().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+                        entry
+                            .path()
+                            .file_name()
+                            .map(|n| n.to_string_lossy().to_string())
+                            .unwrap_or_default()
                     ));
                     logs_redacted.push_str(&crate::diagnostics::redact_sensitive(&content));
                 }
@@ -102,14 +111,16 @@ pub fn export_diagnostic_package(app: tauri::AppHandle, db: State<'_, Database>)
         .dialog()
         .file()
         .add_filter("Text", &["txt"])
-        .set_file_name(&format!("retroframe-diagnostic-{}.txt", chrono::Local::now().format("%Y%m%d-%H%M%S")))
+        .set_file_name(format!(
+            "retroframe-diagnostic-{}.txt",
+            chrono::Local::now().format("%Y%m%d-%H%M%S")
+        ))
         .blocking_save_file();
 
     match file_path {
         Some(path) => {
             let path_str = path.to_string();
-            std::fs::write(&path_str, &bundle)
-                .map_err(|e| crate::error::AppError::IoError(e))?;
+            std::fs::write(&path_str, &bundle).map_err(crate::error::AppError::IoError)?;
             Ok(path_str)
         }
         None => Err(crate::error::AppError::InvalidConfig("用户取消保存".into())),
@@ -172,6 +183,17 @@ pub fn list_widget_instances(
     scene_id: String,
 ) -> AppResult<Vec<WidgetInstance>> {
     db.with_conn(|c| crate::database::widget_repo::list_by_scene(c, &scene_id))
+}
+
+#[tauri::command]
+pub fn save_scene_widgets(
+    db: State<'_, Database>,
+    scene_id: String,
+    widgets: Vec<crate::database::widget_repo::SaveSceneWidgetInput>,
+) -> AppResult<Vec<WidgetInstance>> {
+    db.with_conn(|connection| {
+        crate::database::widget_repo::save_scene_widgets(connection, &scene_id, &widgets)
+    })
 }
 
 #[tauri::command]
@@ -330,21 +352,25 @@ pub fn get_cpu_cores() -> usize {
 /// 通过 spawn_blocking 把阻塞调用丢到 tokio 阻塞线程池，IPC worker
 /// 立即释放，可继续处理其他命令（PRD 21.13: 不阻塞主线程）。
 #[tauri::command]
-pub async fn fetch_weather(config: crate::datasource::DataSourceConfig) -> AppResult<serde_json::Value> {
+pub async fn fetch_weather(
+    config: crate::datasource::DataSourceConfig,
+) -> AppResult<serde_json::Value> {
     let adapter = crate::datasource::weather::WeatherAdapter;
-    let result = tokio::task::spawn_blocking(move || {
-        adapter.fetch(&config)
-    })
-    .await
-    .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
-    .map_err(|e| crate::error::AppError::DataSourceError(e.message))?;
+    let result = tokio::task::spawn_blocking(move || adapter.fetch(&config))
+        .await
+        .map_err(|e| {
+            crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e))
+        })?
+        .map_err(|e| crate::error::AppError::DataSourceError(e.message))?;
     Ok(result.data)
 }
 
 // ── Data Source Center (P1-4, PRD 6.4) ────────────────────────────
 
 #[tauri::command]
-pub fn list_data_sources(db: State<'_, Database>) -> AppResult<Vec<crate::database::data_source_repo::DataSource>> {
+pub fn list_data_sources(
+    db: State<'_, Database>,
+) -> AppResult<Vec<crate::database::data_source_repo::DataSource>> {
     db.with_conn(crate::database::data_source_repo::list)
 }
 
@@ -374,15 +400,14 @@ pub fn delete_data_source(db: State<'_, Database>, id: String) -> AppResult<()> 
 ///
 /// 根据 type 字段选择适配器，执行一次 fetch，返回成功/失败与延迟。
 #[tauri::command]
-pub async fn test_data_source(
-    db: State<'_, Database>,
-    id: String,
-) -> AppResult<serde_json::Value> {
+pub async fn test_data_source(db: State<'_, Database>, id: String) -> AppResult<serde_json::Value> {
     let ds = db.with_conn(|c| crate::database::data_source_repo::get_by_id(c, &id))?;
 
     // 解析 config JSON 到 DataSourceConfig
-    let config: crate::datasource::DataSourceConfig = serde_json::from_str(&ds.config)
-        .map_err(|e| crate::error::AppError::InvalidConfig(format!("Parse data source config: {}", e)))?;
+    let config: crate::datasource::DataSourceConfig =
+        serde_json::from_str(&ds.config).map_err(|e| {
+            crate::error::AppError::InvalidConfig(format!("Parse data source config: {}", e))
+        })?;
 
     let start = std::time::Instant::now();
     let source_type = ds.source_type.clone();
@@ -401,20 +426,30 @@ pub async fn test_data_source(
                 }
             })
             .await
-            .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
-            .map_err(|e| e)
+            .map_err(|e| {
+                crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e))
+            })?
         }
         _ => {
             // 未知类型：直接尝试异步 HTTP GET（如果 config 有 url）
             let url = config.url.as_deref().ok_or_else(|| {
-                crate::error::AppError::InvalidConfig(format!("Unknown data source type '{}' and no url in config", ds.source_type))
+                crate::error::AppError::InvalidConfig(format!(
+                    "Unknown data source type '{}' and no url in config",
+                    ds.source_type
+                ))
             })?;
             let client = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_millis(config.timeout_ms.unwrap_or(5000) as u64))
+                .timeout(std::time::Duration::from_millis(
+                    config.timeout_ms.unwrap_or(5000) as u64,
+                ))
                 .build()
-                .map_err(|e| crate::error::AppError::DataSourceError(format!("Client build: {}", e)))?;
-            let resp = client.get(url).send().await
-                .map_err(|e| crate::error::AppError::DataSourceError(format!("Request: {}", e)))?;
+                .map_err(|e| {
+                    crate::error::AppError::DataSourceError(format!("Client build: {}", e))
+                })?;
+            let resp =
+                client.get(url).send().await.map_err(|e| {
+                    crate::error::AppError::DataSourceError(format!("Request: {}", e))
+                })?;
             let status = resp.status().as_u16();
             return Ok(serde_json::json!({
                 "success": (200..400).contains(&status),
@@ -437,8 +472,12 @@ pub async fn test_data_source(
         }
         Err(e) => {
             // 测试失败，记录 last_error
-            let _ = db.with_conn(|c| crate::database::data_source_repo::record_error(c, &id, &e.message));
-            Err(crate::error::AppError::DataSourceError(format!("{}: {}", e.code, e.message)))
+            let _ = db
+                .with_conn(|c| crate::database::data_source_repo::record_error(c, &id, &e.message));
+            Err(crate::error::AppError::DataSourceError(format!(
+                "{}: {}",
+                e.code, e.message
+            )))
         }
     }
 }
@@ -446,6 +485,8 @@ pub async fn test_data_source(
 /// Fetch and parse an RSS feed.
 #[tauri::command]
 pub async fn fetch_rss(url: String, max_items: Option<usize>) -> AppResult<serde_json::Value> {
+    let url =
+        crate::security::validate_http_url(&url).map_err(crate::error::AppError::InvalidConfig)?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(5))
         .build()
@@ -466,7 +507,10 @@ pub async fn fetch_rss(url: String, max_items: Option<usize>) -> AppResult<serde
     // Simple XML parsing for RSS items
     for item_xml in body.split("<item>").skip(1).take(max) {
         let title = extract_xml_tag(item_xml, "title").unwrap_or_default();
-        let link = extract_xml_tag(item_xml, "link").unwrap_or_default();
+        let link = extract_xml_tag(item_xml, "link")
+            .and_then(|value| crate::security::validate_http_url(&value).ok())
+            .map(|value| value.to_string())
+            .unwrap_or_default();
         let description = extract_xml_tag(item_xml, "description").unwrap_or_default();
         let pub_date = extract_xml_tag(item_xml, "pubDate").unwrap_or_default();
 
@@ -651,8 +695,11 @@ pub fn list_settings(db: State<'_, Database>) -> AppResult<Vec<(String, String)>
 /// 可能阻塞 IPC worker 数秒。丢到 spawn_blocking 线程池执行，IPC worker
 /// 立即释放（PRD 21.13: 不阻塞主线程）。
 #[tauri::command]
-pub async fn list_images_in_dir(directory: String) -> AppResult<Vec<String>> {
-    tokio::task::spawn_blocking(move || -> AppResult<Vec<String>> {
+pub async fn list_images_in_dir(
+    app: tauri::AppHandle,
+    directory: String,
+) -> AppResult<Vec<String>> {
+    let images = tokio::task::spawn_blocking(move || -> AppResult<Vec<String>> {
         let dir = std::path::PathBuf::from(&directory);
         if !dir.is_dir() {
             return Err(crate::error::AppError::FileNotAccessible(format!(
@@ -674,7 +721,9 @@ pub async fn list_images_in_dir(directory: String) -> AppResult<Vec<String>> {
             if path.is_file() {
                 if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                     let ext_lower = ext.to_lowercase();
-                    if image_exts.contains(&ext_lower.as_str()) || video_exts.contains(&ext_lower.as_str()) {
+                    if image_exts.contains(&ext_lower.as_str())
+                        || video_exts.contains(&ext_lower.as_str())
+                    {
                         images.push(path.to_string_lossy().to_string());
                     }
                 }
@@ -685,7 +734,51 @@ pub async fn list_images_in_dir(directory: String) -> AppResult<Vec<String>> {
         Ok(images)
     })
     .await
-    .map_err(|e| crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e)))?
+    .map_err(|e| {
+        crate::error::AppError::DataSourceError(format!("spawn_blocking join: {}", e))
+    })??;
+
+    let scope = app.asset_protocol_scope();
+    for image in &images {
+        scope.allow_file(image).map_err(|e| {
+            crate::error::AppError::FileNotAccessible(format!("Failed to authorize media: {}", e))
+        })?;
+    }
+    Ok(images)
+}
+
+#[tauri::command]
+pub fn authorize_media_file(app: tauri::AppHandle, path: String) -> AppResult<String> {
+    let canonical = std::path::PathBuf::from(&path)
+        .canonicalize()
+        .map_err(|e| {
+            crate::error::AppError::FileNotAccessible(format!("Invalid media path: {}", e))
+        })?;
+    if !canonical.is_file() {
+        return Err(crate::error::AppError::FileNotAccessible(
+            "Media path is not a file".into(),
+        ));
+    }
+    const MEDIA_EXTENSIONS: &[&str] = &[
+        "jpg", "jpeg", "png", "gif", "webp", "apng", "bmp", "mp4", "webm", "mov", "mkv", "avi",
+        "m4v", "ogg",
+    ];
+    let extension = canonical
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    if !MEDIA_EXTENSIONS.contains(&extension.as_str()) {
+        return Err(crate::error::AppError::FileNotAccessible(
+            "Unsupported media type".into(),
+        ));
+    }
+    app.asset_protocol_scope()
+        .allow_file(&canonical)
+        .map_err(|e| {
+            crate::error::AppError::FileNotAccessible(format!("Failed to authorize media: {}", e))
+        })?;
+    Ok(canonical.to_string_lossy().into_owned())
 }
 
 /// Convert a local file path to a Tauri asset URL.
@@ -769,6 +862,8 @@ pub fn get_network_speed() -> crate::network::NetworkSpeed {
 /// Check HTTP endpoint status. Returns status code and response time.
 #[tauri::command]
 pub async fn check_http_status(url: String) -> AppResult<serde_json::Value> {
+    let url =
+        crate::security::validate_http_url(&url).map_err(crate::error::AppError::InvalidConfig)?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(5))
         .build()
@@ -785,24 +880,8 @@ pub async fn check_http_status(url: String) -> AppResult<serde_json::Value> {
     Ok(serde_json::json!({
         "status": response.status().as_u16(),
         "response_time_ms": elapsed,
-        "url": url,
+        "url": url.as_str(),
     }))
-}
-
-// ── File System Operations ─────────────────────────────────────
-
-/// Write content to a file (for scene export).
-#[tauri::command]
-pub fn write_file_content(path: String, content: String) -> AppResult<()> {
-    std::fs::write(&path, &content)
-        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("{}: {}", path, e)))
-}
-
-/// Read content from a file (for scene import).
-#[tauri::command]
-pub fn read_file_content(path: String) -> AppResult<String> {
-    std::fs::read_to_string(&path)
-        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("{}: {}", path, e)))
 }
 
 // ── Local IP ────────────────────────────────────────────────
@@ -881,11 +960,8 @@ pub fn set_default_scene(db: State<'_, Database>, scene_id: String) -> AppResult
             .map_err(|e| crate::error::AppError::DatabaseError(e.to_string()))?;
 
         // Set new default
-        c.execute(
-            "UPDATE scenes SET is_default = 1 WHERE id = ?1",
-            [scene_id],
-        )
-        .map_err(|e| crate::error::AppError::DatabaseError(e.to_string()))?;
+        c.execute("UPDATE scenes SET is_default = 1 WHERE id = ?1", [scene_id])
+            .map_err(|e| crate::error::AppError::DatabaseError(e.to_string()))?;
 
         Ok(())
     })
@@ -926,7 +1002,9 @@ pub async fn get_public_ip() -> AppResult<String> {
         }
     }
 
-    Err(crate::error::AppError::DataSourceError("Failed to parse IP from cip.cc".into()))
+    Err(crate::error::AppError::DataSourceError(
+        "Failed to parse IP from cip.cc".into(),
+    ))
 }
 
 // ── Stock Quote (Yahoo Finance) ─────────────────────────────
@@ -964,10 +1042,20 @@ pub async fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
 
     if let Some(data) = result {
         let meta = data.get("meta").unwrap_or(&serde_json::Value::Null);
-        let price = meta.get("regularMarketPrice").and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let prev_close = meta.get("previousClose").and_then(|v| v.as_f64()).unwrap_or(price);
+        let price = meta
+            .get("regularMarketPrice")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let prev_close = meta
+            .get("previousClose")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(price);
         let change = price - prev_close;
-        let change_pct = if prev_close > 0.0 { (change / prev_close) * 100.0 } else { 0.0 };
+        let change_pct = if prev_close > 0.0 {
+            (change / prev_close) * 100.0
+        } else {
+            0.0
+        };
 
         Ok(serde_json::json!({
             "symbol": symbol,
@@ -977,7 +1065,10 @@ pub async fn fetch_stock_quote(symbol: String) -> AppResult<serde_json::Value> {
             "currency": meta.get("currency").and_then(|v| v.as_str()).unwrap_or("USD"),
         }))
     } else {
-        Err(crate::error::AppError::DataSourceError(format!("No data for {}", symbol)))
+        Err(crate::error::AppError::DataSourceError(format!(
+            "No data for {}",
+            symbol
+        )))
     }
 }
 
@@ -992,16 +1083,35 @@ pub async fn fetch_github_stats(owner: String, repo: String) -> AppResult<serde_
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
     // Fetch PRs
-    let prs_url = format!("https://api.github.com/repos/{}/{}/pulls?state=open&per_page=1", owner, repo);
-    let prs_resp = client.get(&prs_url).header("User-Agent", "RetroFrame").send().await;
+    let prs_url = format!(
+        "https://api.github.com/repos/{}/{}/pulls?state=open&per_page=1",
+        owner, repo
+    );
+    let prs_resp = client
+        .get(&prs_url)
+        .header("User-Agent", "RetroFrame")
+        .send()
+        .await;
     let open_prs = prs_resp
         .ok()
-        .and_then(|r| r.headers().get("link").and_then(|l| l.to_str().ok()).map(|l| parse_link_last(l)))
+        .and_then(|r| {
+            r.headers()
+                .get("link")
+                .and_then(|l| l.to_str().ok())
+                .map(parse_link_last)
+        })
         .unwrap_or(0);
 
     // Fetch recent commits
-    let commits_url = format!("https://api.github.com/repos/{}/{}/commits?per_page=5", owner, repo);
-    let commits_resp = client.get(&commits_url).header("User-Agent", "RetroFrame").send().await;
+    let commits_url = format!(
+        "https://api.github.com/repos/{}/{}/commits?per_page=5",
+        owner, repo
+    );
+    let commits_resp = client
+        .get(&commits_url)
+        .header("User-Agent", "RetroFrame")
+        .send()
+        .await;
     let commits: Vec<serde_json::Value> = match commits_resp {
         Ok(r) => r.json::<Vec<serde_json::Value>>().await.unwrap_or_default(),
         Err(_) => Vec::new(),
@@ -1051,7 +1161,10 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
 
     let body = client
         .get(&url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .header("Accept-Language", "en-US,en;q=0.9")
         .send()
         .await
@@ -1108,7 +1221,16 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
     let parse_count = |text: &str| -> u64 {
         let cleaned: String = text
             .chars()
-            .filter(|c| c.is_ascii_digit() || *c == '.' || *c == 'K' || *c == 'k' || *c == 'M' || *c == 'm' || *c == 'B' || *c == 'b')
+            .filter(|c| {
+                c.is_ascii_digit()
+                    || *c == '.'
+                    || *c == 'K'
+                    || *c == 'k'
+                    || *c == 'M'
+                    || *c == 'm'
+                    || *c == 'B'
+                    || *c == 'b'
+            })
             .collect();
         let trimmed = cleaned.trim();
         if trimmed.is_empty() {
@@ -1123,7 +1245,10 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
         } else {
             1.0
         };
-        let num_str = &trimmed[..trimmed.len().saturating_sub(if multiplier > 1.0 { 1 } else { 0 })];
+        let num_str =
+            &trimmed[..trimmed
+                .len()
+                .saturating_sub(if multiplier > 1.0 { 1 } else { 0 })];
         num_str.parse::<f64>().unwrap_or(0.0) as u64 * multiplier as u64
     };
 
@@ -1152,7 +1277,10 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
     let stat_url = format!("https://api.bilibili.com/x/relation/stat?vmid={}", uid);
     let stat_resp = client
         .get(&stat_url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .send()
         .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
@@ -1168,7 +1296,10 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
     let info_url = format!("https://api.bilibili.com/x/space/acc/info?mid={}", uid);
     let info_resp = client
         .get(&info_url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .send()
         .await;
 
@@ -1176,8 +1307,14 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
         let info_data: serde_json::Value = resp.json().await.unwrap_or_default();
         let d = info_data.get("data").unwrap_or(&serde_json::Value::Null);
         (
-            d.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            d.get("face").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            d.get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            d.get("face")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
             d.get("level").and_then(|v| v.as_i64()).unwrap_or(0),
         )
     } else {
@@ -1188,7 +1325,10 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
     let view_url = format!("https://api.bilibili.com/x/space/upstat?mid={}", uid);
     let view_resp = client
         .get(&view_url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
         .send()
         .await;
 
@@ -1197,7 +1337,10 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
         let d = view_data.get("data").unwrap_or(&serde_json::Value::Null);
         (
             d.get("likes").and_then(|v| v.as_i64()).unwrap_or(0),
-            d.get("archive").and_then(|a| a.get("view")).and_then(|v| v.as_i64()).unwrap_or(0),
+            d.get("archive")
+                .and_then(|a| a.get("view"))
+                .and_then(|v| v.as_i64())
+                .unwrap_or(0),
         )
     } else {
         (0, 0)
@@ -1242,20 +1385,141 @@ pub fn export_config(db: State<'_, Database>) -> AppResult<serde_json::Value> {
     })
 }
 
+fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String, String)>> {
+    if data.get("version").and_then(|value| value.as_str()) != Some("1.0") {
+        return Err(crate::error::AppError::InvalidConfig(
+            "不支持的配置版本".into(),
+        ));
+    }
+    let settings = data
+        .get("settings")
+        .and_then(|value| value.as_object())
+        .ok_or_else(|| crate::error::AppError::InvalidConfig("缺少 settings 对象".into()))?;
+    if settings.len() > 500 {
+        return Err(crate::error::AppError::InvalidConfig(
+            "配置项数量超过限制".into(),
+        ));
+    }
+    settings
+        .iter()
+        .map(|(key, value)| {
+            if key.is_empty()
+                || key.len() > 128
+                || !key
+                    .chars()
+                    .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
+            {
+                return Err(crate::error::AppError::InvalidConfig(format!(
+                    "无效的配置键: {}",
+                    key
+                )));
+            }
+            let value = value.as_str().ok_or_else(|| {
+                crate::error::AppError::InvalidConfig(format!("配置值必须是字符串: {}", key))
+            })?;
+            if value.len() > 1024 * 1024 {
+                return Err(crate::error::AppError::InvalidConfig(format!(
+                    "配置值过大: {}",
+                    key
+                )));
+            }
+            Ok((key.clone(), value.to_string()))
+        })
+        .collect()
+}
+
 /// Import settings from JSON.
 #[tauri::command]
 pub fn import_config(db: State<'_, Database>, data: serde_json::Value) -> AppResult<()> {
-    if let Some(settings) = data.get("settings").and_then(|s| s.as_object()) {
-        db.with_conn(|c| {
-            for (key, value) in settings {
-                if let Some(v) = value.as_str() {
-                    let _ = crate::database::settings_repo::set(c, key, v);
-                }
-            }
-            Ok(())
-        })?;
+    let validated = validate_imported_settings(&data)?;
+    db.with_conn(|connection| {
+        for (key, value) in validated {
+            crate::database::settings_repo::set(connection, &key, &value)?;
+        }
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+mod config_import_tests {
+    use super::validate_imported_settings;
+
+    #[test]
+    fn accepts_exported_config_shape() {
+        let data = serde_json::json!({
+            "version": "1.0",
+            "settings": { "theme": "\"crt-terminal\"", "low_power": "\"false\"" }
+        });
+        let settings = validate_imported_settings(&data).expect("valid config");
+        assert_eq!(settings.len(), 2);
     }
-    Ok(())
+
+    #[test]
+    fn rejects_invalid_version_keys_and_value_types() {
+        assert!(validate_imported_settings(&serde_json::json!({
+            "version": "2.0", "settings": {}
+        }))
+        .is_err());
+        assert!(validate_imported_settings(&serde_json::json!({
+            "version": "1.0", "settings": { "../secret": "value" }
+        }))
+        .is_err());
+        assert!(validate_imported_settings(&serde_json::json!({
+            "version": "1.0", "settings": { "theme": { "nested": true } }
+        }))
+        .is_err());
+    }
+}
+
+/// Export settings through a native save dialog, without exposing arbitrary write access.
+#[tauri::command]
+pub fn export_config_file(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let content = serde_json::to_string_pretty(&export_config(db)?)
+        .map_err(|e| crate::error::AppError::InvalidConfig(e.to_string()))?;
+    let selected = app
+        .dialog()
+        .file()
+        .add_filter("JSON", &["json"])
+        .set_file_name("retroframe-config.json")
+        .blocking_save_file()
+        .ok_or_else(|| crate::error::AppError::InvalidConfig("用户取消导出".into()))?;
+    let path = selected
+        .into_path()
+        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("无效的导出路径: {}", e)))?;
+    std::fs::write(&path, content)
+        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("写入配置失败: {}", e)))?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Import settings through a native file dialog with size and JSON validation.
+#[tauri::command]
+pub fn import_config_file(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let selected = app
+        .dialog()
+        .file()
+        .add_filter("JSON", &["json"])
+        .blocking_pick_file()
+        .ok_or_else(|| crate::error::AppError::InvalidConfig("用户取消导入".into()))?;
+    let path = selected
+        .into_path()
+        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("无效的导入路径: {}", e)))?;
+    let metadata = std::fs::metadata(&path)
+        .map_err(|e| crate::error::AppError::FileNotAccessible(e.to_string()))?;
+    if metadata.len() > 2 * 1024 * 1024 {
+        return Err(crate::error::AppError::InvalidConfig(
+            "配置文件不能超过 2 MB".into(),
+        ));
+    }
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| crate::error::AppError::FileNotAccessible(e.to_string()))?;
+    let data = serde_json::from_str(&content)
+        .map_err(|e| crate::error::AppError::InvalidConfig(format!("配置 JSON 无效: {}", e)))?;
+    import_config(db, data)?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 // ── Updater (P0-3, PRD Section 16) ──────────────────────────────────
@@ -1288,8 +1552,9 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::V
         }));
     }
 
-    let updater = tauri_plugin_updater::UpdaterExt::updater(&app)
-        .map_err(|e| crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e)))?;
+    let updater = tauri_plugin_updater::UpdaterExt::updater(&app).map_err(|e| {
+        crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e))
+    })?;
 
     match updater.check().await {
         Ok(Some(update)) => Ok(serde_json::json!({
@@ -1307,7 +1572,8 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::V
             "message": "已是最新版本"
         })),
         Err(e) => Err(crate::error::AppError::DataSourceError(format!(
-            "Update check failed: {}", e
+            "Update check failed: {}",
+            e
         ))),
     }
 }
@@ -1315,15 +1581,21 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::V
 /// 下载并安装已检查到的更新。安装完成后应用会自动重启。
 #[tauri::command]
 pub async fn install_update(app: tauri::AppHandle) -> AppResult<()> {
-    let updater = tauri_plugin_updater::UpdaterExt::updater(&app)
-        .map_err(|e| crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e)))?;
+    let updater = tauri_plugin_updater::UpdaterExt::updater(&app).map_err(|e| {
+        crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e))
+    })?;
 
-    let update = updater.check().await
-        .map_err(|e| crate::error::AppError::DataSourceError(format!("Update check failed: {}", e)))?
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| {
+            crate::error::AppError::DataSourceError(format!("Update check failed: {}", e))
+        })?
         .ok_or_else(|| crate::error::AppError::InvalidConfig("没有可安装的更新".into()))?;
 
     // download_and_install 需要两个回调：on_chunk (下载进度) 与 on_download_finish
-    update.download_and_install(|_chunk_len, _total| {}, || {})
+    update
+        .download_and_install(|_chunk_len, _total| {}, || {})
         .await
         .map_err(|e| crate::error::AppError::DataSourceError(format!("Install failed: {}", e)))?;
 

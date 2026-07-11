@@ -8,6 +8,7 @@
 import { useState, useEffect } from "react";
 import { WidgetRenderer } from "../widgets";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
+import { useScheduler } from "../shared/useScheduler";
 import "../widgets/widgets.css";
 
 interface DisplayModeProps {
@@ -24,10 +25,8 @@ export function DisplayMode({ widgets, theme = "crt-terminal", className = "" }:
     const idx = BUILTIN_THEMES.findIndex(t => t.id === theme);
     if (idx >= 0) applyTheme(BUILTIN_THEMES[idx]);
 
-    // Update clock
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
   }, [theme]);
+  useScheduler(() => setTime(new Date()), 1000);
 
   return (
     <div className={`display-mode ${className}`}>

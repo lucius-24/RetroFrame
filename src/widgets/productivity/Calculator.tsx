@@ -4,6 +4,53 @@
  */
 import { useState } from "react";
 
+export function evaluateExpression(input: string): number {
+  const matchedTokens = input.match(/\d+(?:\.\d+)?|[()+\-*/]/g);
+  if (!matchedTokens || matchedTokens.join("") !== input.replace(/\s/g, "")) {
+    throw new Error("Invalid expression");
+  }
+  const tokens: string[] = matchedTokens;
+  let position = 0;
+
+  const parsePrimary = (): number => {
+    const token = tokens[position++];
+    if (token === "+") return parsePrimary();
+    if (token === "-") return -parsePrimary();
+    if (token === "(") {
+      const value = parseAdditive();
+      if (tokens[position++] !== ")") throw new Error("Missing closing parenthesis");
+      return value;
+    }
+    const value = Number(token);
+    if (!token || !Number.isFinite(value)) throw new Error("Expected a number");
+    return value;
+  };
+
+  const parseMultiplicative = (): number => {
+    let value = parsePrimary();
+    while (tokens[position] === "*" || tokens[position] === "/") {
+      const operator = tokens[position++];
+      const right = parsePrimary();
+      value = operator === "*" ? value * right : value / right;
+    }
+    return value;
+  };
+
+  function parseAdditive(): number {
+    let value = parseMultiplicative();
+    while (tokens[position] === "+" || tokens[position] === "-") {
+      const operator = tokens[position++];
+      const right = parseMultiplicative();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+
+  const result = parseAdditive();
+  if (position !== tokens.length || !Number.isFinite(result)) throw new Error("Invalid expression");
+  return result;
+}
+
 export function Calculator({ className = "" }: { className?: string }) {
   const [expr, setExpr] = useState("");
   const [result, setResult] = useState("0");
@@ -21,8 +68,7 @@ export function Calculator({ className = "" }: { className?: string }) {
         return;
       }
       try {
-        // eslint-disable-next-line no-eval
-        const r = eval(expr || "0");
+        const r = evaluateExpression(expr || "0");
         setResult(Number.isFinite(r) ? String(r) : "错误");
       } catch {
         setResult("错误");

@@ -3,8 +3,9 @@
  * Real Yahoo Finance API with improved editing UI.
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface StockItem {
   symbol: string;
@@ -12,6 +13,13 @@ interface StockItem {
   price: number;
   change: number;
   changePercent: number;
+  currency: string;
+}
+
+interface StockQuote {
+  price: number;
+  change: number;
+  change_percent: number;
   currency: string;
 }
 
@@ -62,10 +70,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   const watchlistRef = useRef(watchlist);
   watchlistRef.current = watchlist;
 
-  useEffect(() => {
-    if (watchlist.length === 0) return;
-
-    const fetchAll = async () => {
+  const fetchAll = useCallback(async () => {
       const current = watchlistRef.current.slice(0, 5);
       if (current.length === 0) return;
       setLoading(true);
@@ -73,7 +78,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
       // 5 个股票串行最长 25s 无响应，并发后降到单次最长 5s。
       const results = await Promise.allSettled(
         current.map(item =>
-          invoke<any>("fetch_stock_quote", { symbol: item.symbol })
+          invoke<StockQuote>("fetch_stock_quote", { symbol: item.symbol })
             .then(data => ({ symbol: item.symbol, name: item.name, data }))
         )
       );
@@ -99,13 +104,12 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
       }
       setLastUpdate(new Date().toLocaleTimeString("zh-CN", { hour12: false }));
       setLoading(false);
-    };
-
+  }, []);
+  useEffect(() => {
+    if (watchlist.length === 0) return;
     fetchAll();
-    const timer = setInterval(fetchAll, 60000);
-    return () => clearInterval(timer);
-    // 依赖只看 length，避免每次状态更新都重建 interval
-  }, [watchlist.length]);
+  }, [fetchAll, watchlist.length]);
+  useScheduler(fetchAll, 60000);
 
   const saveWatchlist = async (items: { symbol: string; name: string }[]) => {
     setWatchlist(items);
@@ -132,7 +136,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
     // First try to fetch the quote to validate
     try {
       setLoading(true);
-      const data = await invoke<any>("fetch_stock_quote", { symbol });
+      const data = await invoke<StockQuote>("fetch_stock_quote", { symbol });
       const newItem = { symbol, name: symbol };
 
       // Update watchlist

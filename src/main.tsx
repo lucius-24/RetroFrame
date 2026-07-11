@@ -1,15 +1,17 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { HomePage } from "./pages/HomePage";
-import { WidgetDisplay } from "./WidgetDisplay";
 import "./App.css";
 import "./widgets/widgets.css";
 // pages.css 必须最后导入，确保覆盖所有组件级 CSS (widgets.css 等)
 import "./styles/pages.css";
+import retroFrameLogo from "./assets/retroframe-logo.png";
 
 const params = new URLSearchParams(window.location.search);
 const widgetParam = params.get("widget");
 const isWidgetDisplay = widgetParam != null && widgetParam.trim() !== "";
+
+const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
+const WidgetDisplay = lazy(() => import("./WidgetDisplay").then((module) => ({ default: module.WidgetDisplay })));
 
 // 如果有 widget 参数但值为空，立即尝试关闭窗口
 if (params.has("widget") && !isWidgetDisplay) {
@@ -20,6 +22,8 @@ if (params.has("widget") && !isWidgetDisplay) {
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {isWidgetDisplay ? <WidgetDisplay /> : <HomePage />}
+    <Suspense fallback={<div className="app-loading app-loading-brand" role="status"><img src={retroFrameLogo} alt="" />正在加载 RetroFrame…</div>}>
+      {isWidgetDisplay ? <WidgetDisplay /> : <HomePage />}
+    </Suspense>
   </React.StrictMode>,
 );

@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 interface PixelArtWidgetProps {
@@ -155,7 +155,8 @@ export function PixelArtWidget({ className = "" }: PixelArtWidgetProps) {
         title: "选择像素图片",
       });
       if (selected) {
-        setImageSrc(convertFileSrc(selected as string));
+        const path = await invoke<string>("authorize_media_file", { path: selected });
+        setImageSrc(convertFileSrc(path));
         setAnimType("image");
       }
     } catch (err) {

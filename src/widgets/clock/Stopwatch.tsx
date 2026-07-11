@@ -19,7 +19,6 @@ export function Stopwatch({ className = "" }: StopwatchProps) {
 
   useEffect(() => {
     if (running) {
-      startRef.current = Date.now() - elapsed;
       timerRef.current = setInterval(() => {
         setElapsed(Date.now() - startRef.current);
       }, 10);
@@ -36,7 +35,10 @@ export function Stopwatch({ className = "" }: StopwatchProps) {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(cents).padStart(2, "0")}`;
   };
 
-  const toggle = () => setRunning(!running);
+  const toggle = () => {
+    if (!running) startRef.current = Date.now() - elapsed;
+    setRunning(!running);
+  };
   const reset = () => { setRunning(false); setElapsed(0); setLaps([]); };
   const lap = () => { if (running) setLaps(prev => [elapsed, ...prev]); };
 

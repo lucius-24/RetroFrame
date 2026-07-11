@@ -3,6 +3,7 @@
  * 大数字显示杯数，+1 / 重置按钮，进度条显示目标完成度，按日期自动重置
  */
 import { useState, useEffect } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 const STORAGE_KEY = "water_count";
 const GOAL = 8;
@@ -27,16 +28,13 @@ export function WaterReminder({ className = "" }: { className?: string }) {
   }, []);
 
   // 每分钟检查是否跨日，跨日则重置
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const today = todayKey();
-      if (today !== date) {
-        setDate(today);
-        setCount(0);
-      }
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [date]);
+  useScheduler(() => {
+    const today = todayKey();
+    if (today !== date) {
+      setDate(today);
+      setCount(0);
+    }
+  }, 60000);
 
   const persist = (next: number) => {
     setCount(next);

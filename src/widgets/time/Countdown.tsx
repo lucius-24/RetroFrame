@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface CountdownProps {
   targetDate?: string;
@@ -48,7 +49,7 @@ export function Countdown({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [targetDate]);
 
   // Save config to DB
   const saveConfig = async (t: string, l: string) => {
@@ -62,11 +63,7 @@ export function Countdown({
     }
   };
 
-  useEffect(() => {
-    if (!target) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [target]);
+  useScheduler(() => { if (target) setNow(Date.now()); }, 1000);
 
   const confirmTarget = () => {
     if (!dateStr) return;

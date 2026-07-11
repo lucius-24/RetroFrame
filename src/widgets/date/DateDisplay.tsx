@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface DateDisplayProps {
   dateFormat?: string;
@@ -15,10 +16,7 @@ export function DateDisplay({
 }: DateDisplayProps) {
   const [date, setDate] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setDate(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setDate(new Date()), 60000);
 
   const year = date.getFullYear();
   const month = (date.getMonth() + 1).toString().padStart(2, "0");

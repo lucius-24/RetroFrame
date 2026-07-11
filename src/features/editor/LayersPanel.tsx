@@ -26,9 +26,11 @@ export function LayersPanel() {
           <div
             key={w.id}
             className={`layer-item ${selectedId === w.id ? "selected" : ""}`}
-            onClick={() => selectWidget(w.id)}
           >
-            <span className="layer-name">{w.name || w.widget_type}</span>
+            <button className="layer-select" aria-label={`选择图层${w.name || w.widget_type}`}
+              aria-pressed={selectedId === w.id} onClick={() => selectWidget(w.id)}>
+              <span className="layer-name">{w.name || w.widget_type}</span>
+            </button>
             <div className="layer-actions">
               <button
                 className="layer-btn"
@@ -37,6 +39,7 @@ export function LayersPanel() {
                   moveUp(w.id);
                 }}
                 title="上移"
+                aria-label={`上移${w.name || w.widget_type}`}
               >
                 ▲
               </button>
@@ -47,6 +50,7 @@ export function LayersPanel() {
                   moveDown(w.id);
                 }}
                 title="下移"
+                aria-label={`下移${w.name || w.widget_type}`}
               >
                 ▼
               </button>
@@ -57,6 +61,7 @@ export function LayersPanel() {
                   removeWidget(w.id);
                 }}
                 title="删除"
+                aria-label={`删除${w.name || w.widget_type}`}
               >
                 ✕
               </button>

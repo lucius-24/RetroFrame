@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
+import { getErrorMessage } from "../shared/errors";
 import "../widgets/widgets.css";
 import "../styles/pages.css";
 
@@ -43,10 +44,10 @@ const DS_TYPES = [
 
 const DEFAULT_CONFIG_BY_TYPE: Record<string, string> = {
   http: JSON.stringify({ url: "", method: "GET", headers: {}, timeout_ms: 5000 }, null, 2),
-  weather: JSON.stringify({ city: "", api_key: "", units: "metric", timeout_ms: 5000 }, null, 2),
+  weather: JSON.stringify({ city: "", units: "metric", timeout_ms: 5000 }, null, 2),
   rss: JSON.stringify({ url: "", timeout_ms: 5000 }, null, 2),
-  github: JSON.stringify({ repo: "", token: "", timeout_ms: 5000 }, null, 2),
-  stock: JSON.stringify({ symbol: "", api_key: "", timeout_ms: 5000 }, null, 2),
+  github: JSON.stringify({ repo: "", timeout_ms: 5000 }, null, 2),
+  stock: JSON.stringify({ symbol: "", timeout_ms: 5000 }, null, 2),
   crypto: JSON.stringify({ symbol: "", currency: "usd", timeout_ms: 5000 }, null, 2),
   custom: "{}",
 };
@@ -80,8 +81,8 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
     try {
       const list = await invoke<DataSource[]>("list_data_sources");
       setSources(list);
-    } catch (e: any) {
-      notify("error", "加载数据源失败", String(e?.message || e));
+    } catch (e: unknown) {
+      notify("error", "加载数据源失败", getErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -159,8 +160,8 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
       }
       closeEditor();
       await reload();
-    } catch (e: any) {
-      notify("error", "保存失败", String(e?.message || e));
+    } catch (e: unknown) {
+      notify("error", "保存失败", getErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -176,8 +177,8 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
         notify("warning", "测试未通过", `${ds.name}: ${result.message}`);
       }
       await reload();
-    } catch (e: any) {
-      notify("error", "测试失败", `${ds.name}: ${String(e?.message || e)}`);
+    } catch (e: unknown) {
+      notify("error", "测试失败", `${ds.name}: ${getErrorMessage(e)}`);
       await reload();
     } finally {
       setTestingIds(s => { const n = new Set(s); n.delete(ds.id); return n; });
@@ -190,8 +191,8 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
       await invoke("delete_data_source", { id: ds.id });
       notify("success", "已删除", `数据源 "${ds.name}" 已删除`);
       await reload();
-    } catch (e: any) {
-      notify("error", "删除失败", String(e?.message || e));
+    } catch (e: unknown) {
+      notify("error", "删除失败", getErrorMessage(e));
     }
   };
 
@@ -202,8 +203,8 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
         input: { enabled: !ds.enabled },
       });
       await reload();
-    } catch (e: any) {
-      notify("error", "切换失败", String(e?.message || e));
+    } catch (e: unknown) {
+      notify("error", "切换失败", getErrorMessage(e));
     }
   };
 
@@ -224,8 +225,9 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
           <div className="settings-section">
             <div className="settings-title">{editorMode === "create" ? "新建数据源" : "编辑数据源"}</div>
             <div className="settings-row">
-              <span>名称</span>
+              <label htmlFor="data-source-name">名称</label>
               <input
+                id="data-source-name"
                 className="settings-input"
                 style={{ flex: 1, minWidth: 200 }}
                 value={fName}
@@ -234,8 +236,9 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
               />
             </div>
             <div className="settings-row">
-              <span>类型</span>
+              <label htmlFor="data-source-type">类型</label>
               <select
+                id="data-source-type"
                 className="header-select"
                 value={fType}
                 onChange={(e) => onTypeChange(e.target.value)}
@@ -246,8 +249,9 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
               </select>
             </div>
             <div className="settings-row">
-              <span>刷新间隔 (秒)</span>
+              <label htmlFor="data-source-refresh">刷新间隔 (秒)</label>
               <input
+                id="data-source-refresh"
                 className="settings-input"
                 type="number"
                 min={5}
@@ -257,16 +261,18 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
               />
             </div>
             <div className="settings-row">
-              <span>启用</span>
+              <label htmlFor="data-source-enabled">启用</label>
               <input
+                id="data-source-enabled"
                 type="checkbox"
                 checked={fEnabled}
                 onChange={(e) => setFEnabled(e.target.checked)}
               />
             </div>
             <div className="settings-row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-              <span style={{ marginBottom: 6 }}>配置 (JSON)</span>
+              <label htmlFor="data-source-config" style={{ marginBottom: 6 }}>配置 (JSON)</label>
               <textarea
+                id="data-source-config"
                 className="settings-input"
                 style={{ width: "100%", minHeight: 160, fontFamily: "var(--font-mono, monospace)", fontSize: 12 }}
                 value={fConfig}
@@ -341,7 +347,7 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
         <div className="settings-section">
           <div className="settings-title">提示</div>
           <div className="settings-row"><span className="settings-value" style={{ fontSize: 12, lineHeight: 1.6 }}>
-            • 配置 JSON 中的敏感字段（如 api_key、token）会自动脱敏后写入日志。<br />
+            • 配置 JSON 不允许保存 API Key、Token、密码等敏感凭据。<br />
             • "测试" 会执行一次实际请求并记录成功/失败到数据库，可在诊断页面查看。<br />
             • 刷新间隔最小 5 秒；后台调度器按间隔自动拉取数据并写入缓存。
           </span></div>

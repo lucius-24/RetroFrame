@@ -2,7 +2,8 @@
  * MonthCalendar Widget — 月历组件
  * 显示当前月份的日历网格，高亮今天
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -10,10 +11,7 @@ export function MonthCalendar({ className = "" }: { className?: string }) {
   const [date, setDate] = useState(new Date());
 
   // 每分钟刷新一次，跨日时高亮今天
-  useEffect(() => {
-    const timer = setInterval(() => setDate(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setDate(new Date()), 60000);
 
   const year = date.getFullYear();
   const month = date.getMonth();

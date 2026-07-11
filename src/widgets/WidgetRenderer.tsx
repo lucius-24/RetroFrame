@@ -54,13 +54,15 @@ interface WidgetRendererProps {
   widgetId: string;
   config?: Record<string, unknown>;
   className?: string;
+  mode?: "scene" | "standalone" | "preview";
 }
 
-export function WidgetRenderer({ widgetId, config = {}, className = "" }: WidgetRendererProps) {
+export function WidgetRenderer({ widgetId, config = {}, className = "", mode = "scene" }: WidgetRendererProps) {
+  const renderClassName = `widget-render widget-render--${mode} ${className}`.trim();
 
   switch (widgetId) {
     case "com.retroframe.clock.digital":
-      return <DigitalClock format={config.format as "12h" | "24h"} showSeconds={config.show_seconds as boolean} className={className} />;
+      return <DigitalClock format={config.format as "12h" | "24h"} showSeconds={config.show_seconds as boolean} className={renderClassName} />;
     case "com.retroframe.clock.flip":
       return <FlipClock format={config.format as "12h" | "24h"} showSeconds={config.show_seconds as boolean} className={className} />;
     case "com.retroframe.clock.analog":
@@ -93,7 +95,7 @@ export function WidgetRenderer({ widgetId, config = {}, className = "" }: Widget
     case "com.retroframe.system.uptime":
       return <SystemUptime className={className} />;
     case "com.retroframe.weather":
-      return <WeatherWidget city={config.city as string} lat={config.lat as number} lon={config.lon as number} className={className} />;
+      return <WeatherWidget city={config.city as string} lat={config.lat as number} lon={config.lon as number} configurable={mode !== "preview"} className={renderClassName} />;
     case "com.retroframe.github":
       return <GithubWidget owner={config.owner as string} repo={config.repo as string} className={className} />;
     case "com.retroframe.time.countdown":

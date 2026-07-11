@@ -21,10 +21,10 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https://api.open-meteo.com https://api.github.com https://cip.cc; img-src 'self' asset: https: data: blob: http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self'",
+      "csp": "default-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.github.com https://ipwho.is; img-src 'self' asset: https: data: blob: http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["**"]
+        "scope": []
       }
     }
   },
@@ -50,7 +50,7 @@
     "category": "Utility",
     "shortDescription": "RetroFrame - 复古桌面信息与氛围展示系统",
     "longDescription": "RetroFrame 将你的桌面、副屏或闲置显示器转化为复古风智能信息终端。支持动态相册、智能表盘、桌面组件、系统监控和自定义场景。",
-    "copyright": "Copyright © 2024 lucius-24"
+    "copyright": "Copyright © 2026 lucius-24"
   },
   "plugins": {
     "updater": {

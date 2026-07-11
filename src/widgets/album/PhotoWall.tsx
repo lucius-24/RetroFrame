@@ -6,8 +6,7 @@
  * 之前版本只是 9 个硬编码渐变色块，本次重做支持真实照片加载。
  */
 import { useState, useEffect, useCallback } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useScheduler } from "../../shared/useScheduler";
 
@@ -38,11 +37,18 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
   // 加载已保存的照片路径
   useEffect(() => {
     invoke<string>("get_setting", { key: STORAGE_KEY })
-      .then((v) => {
+      .then(async (v) => {
         try {
-          const saved = JSON.parse(v || "[]");
+          const saved: unknown = JSON.parse(v || "[]");
           if (Array.isArray(saved) && saved.length > 0) {
-            setPhotos(saved);
+            const authorized = await Promise.allSettled(
+              saved
+                .filter((path): path is string => typeof path === "string")
+                .map((path) => invoke<string>("authorize_media_file", { path })),
+            );
+            setPhotos(
+              authorized.flatMap((result) => result.status === "fulfilled" ? [result.value] : []),
+            );
           }
         } catch { /* ignore */ }
       })
@@ -66,7 +72,10 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
         filters: [{ name: "图片", extensions: ["jpg", "jpeg", "png", "gif", "webp", "bmp"] }],
       });
       if (!selected) return;
-      const paths = Array.isArray(selected) ? selected : [selected];
+      const selectedPaths = Array.isArray(selected) ? selected : [selected];
+      const paths = await Promise.all(
+        selectedPaths.map((path) => invoke<string>("authorize_media_file", { path })),
+      );
       if (paths.length === 0) return;
       // 合并去重后保存（最多 9 张，匹配 3x3 网格）
       const merged = [...photos];
@@ -123,7 +132,7 @@ export function PhotoWall({ className = "" }: PhotoWallProps) {
     const gradIdx = (photoIdx - photos.length) % FALLBACK_GRADIENTS.length;
     return {
       key: `grad-${pos}`,
-      style: { background: FALLBACK_GRADIENTS[gradIdx >= 0 ? gradIdx : photoIdx % FALLBACK_GRADIENTS.length] } as React.CSSProperties,
+      style: { backgroundImage: FALLBACK_GRADIENTS[gradIdx >= 0 ? gradIdx : photoIdx % FALLBACK_GRADIENTS.length] } as React.CSSProperties,
       isPhoto: false,
       photoIdx: -1,
     };

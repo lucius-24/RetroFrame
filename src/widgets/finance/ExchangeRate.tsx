@@ -2,7 +2,8 @@
  * ExchangeRate Widget — 美元汇率
  * 展示美元对人民币/欧元/日元/英镑汇率，模拟数据 + 随机微小波动，每 30 秒更新
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface Rate {
   code: string;
@@ -22,17 +23,14 @@ export function ExchangeRate({ className = "" }: { className?: string }) {
   const [rates, setRates] = useState<Rate[]>(INITIAL);
 
   // 每 30 秒模拟汇率波动（±0.5%）
-  useEffect(() => {
-    const timer = setInterval(() => {
+  useScheduler(() => {
       setRates((prev) =>
         prev.map((r) => {
           const delta = r.rate * (Math.random() - 0.5) * 0.01;
           return { ...r, prev: r.rate, rate: parseFloat((r.rate + delta).toFixed(4)) };
         })
       );
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  }, 30000);
 
   return (
     <div className={`exchange-rate ${className}`}>

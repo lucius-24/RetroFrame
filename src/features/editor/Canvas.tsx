@@ -1,6 +1,6 @@
-import { useRef, useCallback, useEffect, useMemo, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useRef, useCallback, useEffect, useMemo, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Stage, Layer, Rect, Text, Group, Transformer } from "react-konva";
-import Konva from "konva";
+import type Konva from "konva";
 import { useEditorStore } from "./editorStore";
 
 interface CanvasProps {
@@ -97,7 +97,7 @@ export function Canvas({ width, height }: CanvasProps) {
 
   // Grid lines — useMemo 避免每次 selectedId/widgets/zoom 变化都重建数百个 Rect
   const gridLines = useMemo(() => {
-    const lines: any[] = [];
+    const lines: ReactNode[] = [];
     if (showGrid) {
       for (let i = 0; i <= width / gridSize; i++) {
         lines.push(
@@ -130,6 +130,8 @@ export function Canvas({ width, height }: CanvasProps) {
   return (
     <div
       className="editor-canvas"
+      role="region"
+      aria-label="场景画布"
       tabIndex={0}
       onKeyDown={(e: ReactKeyboardEvent) => {
         if (e.key === "Delete" || e.key === "Backspace") {

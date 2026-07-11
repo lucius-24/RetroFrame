@@ -5,18 +5,7 @@
 
 import { useState, useEffect, memo } from "react";
 import { listen } from "@tauri-apps/api/event";
-import {
-  DigitalClock, FlipClock, AnalogClock, DateDisplay, NixieClock, CrtClock,
-  WorldClock, LunarCalendar, Countdown, Anniversary, Pomodoro, Stopwatch,
-  ImageAlbum, GifPlayer, VideoPlayer, MusicSpectrum, PixelArtWidget,
-  SystemMonitor, WeatherWidget, GithubWidget, NetworkSpeed, DiskSpace,
-  SystemUptime, SubscriptionTracker, HttpMonitor, StockWidget,
-  PhotoWall, ColorPalette, JsonFormatter, RegexTester, TimestampConverter,
-  Snake, GameOfLife, ParticleField, MonthCalendar, TodoList, HabitTracker,
-  WaterReminder, QuickNote, Calculator, QrCode, UnitConverter,
-  ExchangeRate, CryptoPrice, FundPrice, GoldPrice,
-  RssWidget, NetworkInfo, YoutubeStats, BilibiliStats
-} from "../widgets";
+import { WidgetRenderer } from "../widgets";
 import { createWidgetWindow, } from "../shared/windowManager";
 import { WidgetCenter } from "./WidgetCenter";
 import { SceneTemplate } from "./SceneTemplate";
@@ -30,65 +19,11 @@ import { notify } from "../shared/notifications";
 import { getCurrentScene, setCurrentScene, onSceneChange, initScene, type SceneConfig } from "../features/scene/sceneStore";
 import { BUILTIN_THEMES, applyTheme } from "../features/themes/themeEngine";
 import { getAppVersion, getMemoryInfo, type MemoryInfo } from "../shared/api/tauri";
+import { useScheduler } from "../shared/useScheduler";
+import retroFrameLogo from "../assets/retroframe-logo.png";
 import "../widgets/widgets.css";
 import "../App.css";
 import "../styles/pages.css";
-
-const WIDGET_MAP: Record<string, () => any> = {
-  "com.retroframe.clock.digital": () => <DigitalClock />,
-  "com.retroframe.clock.flip": () => <FlipClock />,
-  "com.retroframe.clock.analog": () => <AnalogClock />,
-  "com.retroframe.clock.nixie": () => <NixieClock />,
-  "com.retroframe.clock.crt": () => <CrtClock />,
-  "com.retroframe.clock.world": () => <WorldClock />,
-  "com.retroframe.clock.lunar": () => <LunarCalendar />,
-  "com.retroframe.date": () => <DateDisplay />,
-  "com.retroframe.time.countdown": () => <Countdown />,
-  "com.retroframe.time.anniversary": () => <Anniversary />,
-  "com.retroframe.time.pomodoro": () => <Pomodoro />,
-  "com.retroframe.time.stopwatch": () => <Stopwatch />,
-  "com.retroframe.album.image": () => <ImageAlbum />,
-  "com.retroframe.album.gif": () => <GifPlayer />,
-  "com.retroframe.media.video": () => <VideoPlayer />,
-  "com.retroframe.music.spectrum": () => <MusicSpectrum />,
-  "com.retroframe.pixel": () => <PixelArtWidget />,
-  "com.retroframe.weather": () => <WeatherWidget />,
-  "com.retroframe.stock": () => <StockWidget />,
-  "com.retroframe.system.cpu": () => <SystemMonitor type="cpu" showChart color="var(--neon-green)" />,
-  "com.retroframe.system.memory": () => <SystemMonitor type="memory" showChart color="var(--neon-cyan)" />,
-  "com.retroframe.system.disk": () => <DiskSpace />,
-  "com.retroframe.system.network": () => <NetworkSpeed />,
-  "com.retroframe.system.uptime": () => <SystemUptime />,
-  "com.retroframe.github": () => <GithubWidget />,
-  "com.retroframe.http_monitor": () => <HttpMonitor />,
-  "com.retroframe.subscription": () => <SubscriptionTracker />,
-  // 新增组件
-  "com.retroframe.album.photowall": () => <PhotoWall />,
-  "com.retroframe.media.palette": () => <ColorPalette />,
-  "com.retroframe.dev.json": () => <JsonFormatter />,
-  "com.retroframe.dev.regex": () => <RegexTester />,
-  "com.retroframe.dev.timestamp": () => <TimestampConverter />,
-  "com.retroframe.game.snake": () => <Snake />,
-  "com.retroframe.game.life": () => <GameOfLife />,
-  "com.retroframe.game.particle": () => <ParticleField />,
-  "com.retroframe.date.calendar.month": () => <MonthCalendar />,
-  "com.retroframe.productivity.todo": () => <TodoList />,
-  "com.retroframe.productivity.habit": () => <HabitTracker />,
-  "com.retroframe.productivity.water": () => <WaterReminder />,
-  "com.retroframe.productivity.note": () => <QuickNote />,
-  "com.retroframe.productivity.calculator": () => <Calculator />,
-  "com.retroframe.dev.qrcode": () => <QrCode />,
-  "com.retroframe.dev.unit": () => <UnitConverter />,
-  "com.retroframe.finance.exchange": () => <ExchangeRate />,
-  "com.retroframe.finance.crypto": () => <CryptoPrice />,
-  "com.retroframe.finance.fund": () => <FundPrice />,
-  "com.retroframe.finance.gold": () => <GoldPrice />,
-  // 补充遗漏的组件注册（之前在 index.ts 导出但未在 WIDGET_MAP 注册，导致无法显示）
-  "com.retroframe.rss": () => <RssWidget url="https://feeds.bbci.co.uk/news/technology/rss.xml" maxItems={6} />,
-  "com.retroframe.network.info": () => <NetworkInfo />,
-  "com.retroframe.social.youtube": () => <YoutubeStats />,
-  "com.retroframe.social.bilibili": () => <BilibiliStats />,
-};
 
 /**
  * 单个 widget 渲染槽位，用 React.memo 包裹。
@@ -97,11 +32,7 @@ const WIDGET_MAP: Record<string, () => any> = {
  * 这避免了 3s 一次的 memory 轮询触发所有 widget 重渲染。
  */
 const WidgetSlot = memo(function WidgetSlot({ widgetId }: { widgetId: string }) {
-  const render = WIDGET_MAP[widgetId];
-  if (!render) {
-    return <div className="widget-unknown">{widgetId}</div>;
-  }
-  return render();
+  return <WidgetRenderer widgetId={widgetId} />;
 });
 
 /**
@@ -116,11 +47,7 @@ function StatusBar({ sceneName, themeName, widgetCount, version }: {
   version: string;
 }) {
   const [memory, setMemory] = useState<MemoryInfo | null>(null);
-  useEffect(() => {
-    const poll = setInterval(() => { getMemoryInfo().then(setMemory).catch(() => {}); }, 3000);
-    getMemoryInfo().then(setMemory).catch(() => {});
-    return () => clearInterval(poll);
-  }, []);
+  useScheduler(() => getMemoryInfo().then(setMemory).catch(() => {}), 3000, { immediate: true });
   return (
     <div className="status-bar">
       <span className="status-dot" /> {sceneName}
@@ -137,6 +64,7 @@ export function HomePage() {
   const [scene, setScene] = useState<SceneConfig>(getCurrentScene());
   const [themeIdx, setThemeIdx] = useState(0);
   const [overlay, setOverlay] = useState<"none" | "settings" | "automation" | "widgets" | "editor" | "diagnostics" | "datasources">("none");
+  const [editingScene, setEditingScene] = useState<SceneConfig | null>(null);
   const [showScene, setShowScene] = useState(false);
   const [showWin, setShowWin] = useState(false);
   const [winState, setWinState] = useState({ top: false, frame: false, fs: false, cursor: false });
@@ -147,7 +75,7 @@ export function HomePage() {
     initScene().then(() => {
       const s = getCurrentScene();
       setScene(s);
-      const idx = BUILTIN_THEMES.findIndex((t: any) => t.id === s.theme);
+      const idx = BUILTIN_THEMES.findIndex((t) => t.id === s.theme);
       if (idx >= 0) {
         setThemeIdx(idx);
         applyTheme(BUILTIN_THEMES[idx]);
@@ -160,7 +88,7 @@ export function HomePage() {
   useEffect(() => {
     const unsub = onSceneChange((next: SceneConfig) => {
       setScene(next);
-      const idx = BUILTIN_THEMES.findIndex((t: any) => t.id === next.theme);
+      const idx = BUILTIN_THEMES.findIndex((t) => t.id === next.theme);
       if (idx >= 0) {
         setThemeIdx(idx);
         applyTheme(BUILTIN_THEMES[idx]);
@@ -172,24 +100,34 @@ export function HomePage() {
   // 监听自动化规则触发的事件
   useEffect(() => {
     const unsubs: Array<() => void> = [];
-    listen<string>("automation-switch-scene", (e) => {
+    let disposed = false;
+    const register = (pending: Promise<() => void>) => {
+      pending.then((unlisten) => {
+        if (disposed) unlisten();
+        else unsubs.push(unlisten);
+      }).catch(() => {});
+    };
+    register(listen<string>("automation-switch-scene", (e) => {
       const sceneId = e.payload;
       setCurrentScene(sceneId);
       setScene(getCurrentScene());
-    }).then(u => unsubs.push(u));
-    listen<string>("automation-notify", (e) => {
-      console.log("Automation notify:", e.payload);
-    }).then(u => unsubs.push(u));
+    }));
+    register(listen<string>("automation-notify", (e) => {
+      notify("info", "自动化规则已触发", e.payload, true);
+    }));
     // 崩溃恢复：检测到上次非正常退出时提示用户（PRD 9.16）
-    listen("crash-detected", () => {
+    register(listen("crash-detected", () => {
       notify("warning", "检测到异常退出", "上次未正常关闭，小组件窗口位置已尝试恢复。如发现异常请检查诊断页面。", false);
-    }).then(u => unsubs.push(u));
+    }));
     // 鼠标控制恢复：托盘菜单/全局快捷键触发后，同步前端状态
-    listen("cursor-control-restored", () => {
+    register(listen("cursor-control-restored", () => {
       setWinState(s => ({ ...s, cursor: false }));
       notify("success", "鼠标控制已恢复", "可通过托盘菜单或 Ctrl+Shift+M 再次切换", true);
-    }).then(u => unsubs.push(u));
-    return () => unsubs.forEach(u => u());
+    }));
+    return () => {
+      disposed = true;
+      unsubs.forEach((unlisten) => unlisten());
+    };
   }, []);
 
   const handleTheme = (idx: number) => { setThemeIdx(idx); applyTheme(BUILTIN_THEMES[idx]); };
@@ -210,34 +148,39 @@ export function HomePage() {
     } catch (e) { console.error(e); }
   };
 
-  const maxCol = Math.max(...scene.widgets.map((w: any) => w.x + w.w), 4);
-  const maxRow = Math.max(...scene.widgets.map((w: any) => w.y + w.h), 3);
+  const maxCol = Math.max(...scene.widgets.map((w) => w.x + w.w), 4);
+  const maxRow = Math.max(...scene.widgets.map((w) => w.y + w.h), 3);
 
   return (
     <div className="app">
       <header className="app-header">
-        <h1>RetroFrame</h1>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select className="header-select" value={BUILTIN_THEMES[themeIdx].id}
-            onChange={(e) => { const i = BUILTIN_THEMES.findIndex((t: any) => t.id === e.target.value); if (i >= 0) handleTheme(i); }}>
-            {BUILTIN_THEMES.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        <h1 className="app-brand">
+          <img className="app-brand-logo" src={retroFrameLogo} alt="" aria-hidden="true" />
+          <span>RetroFrame</span>
+        </h1>
+        <nav className="header-actions" aria-label="应用工具栏">
+          <select className="header-select" aria-label="界面主题" value={BUILTIN_THEMES[themeIdx].id}
+            onChange={(e) => { const i = BUILTIN_THEMES.findIndex((t) => t.id === e.target.value); if (i >= 0) handleTheme(i); }}>
+            {BUILTIN_THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <button className="header-btn" onClick={() => setShowWin(!showWin)}>🖥 窗口</button>
-          <button className="header-btn" onClick={() => setShowScene(!showScene)}>🎭 场景模板</button>
-          <button className="header-btn" onClick={() => setOverlay("editor")}>✏ 编辑场景</button>
+          <button className="header-btn" aria-pressed={showWin} onClick={() => setShowWin(!showWin)}>🖥 窗口</button>
+          <button className="header-btn" aria-pressed={showScene} onClick={() => setShowScene(!showScene)}>🎭 场景模板</button>
           <button className="header-btn" onClick={() => setOverlay("widgets")}>🧩 组件</button>
           <button className="header-btn" onClick={() => setOverlay("settings")}>⚙ 设置</button>
           <button className="header-btn" onClick={() => setOverlay("automation")}>⚡ 规则</button>
           <button className="header-btn" onClick={() => setOverlay("diagnostics")}>🩺 诊断</button>
-          <button className="header-btn" onClick={() => setOverlay("datasources")}>📊 数据源</button>
           <span className="app-version">v{version}</span>
-        </div>
+        </nav>
       </header>
 
       <main className="app-main">
         {showScene && (
           <div className="overlay-page">
-            <SceneTemplate onBack={() => setShowScene(false)} />
+            <SceneTemplate onBack={() => setShowScene(false)} onEditScene={(target) => {
+              setEditingScene(target);
+              setShowScene(false);
+              setOverlay("editor");
+            }} />
           </div>
         )}
         {showWin && (
@@ -261,7 +204,7 @@ export function HomePage() {
         )}
 
         <div className="scene-grid" style={{ gridTemplateColumns: `repeat(${maxCol}, 1fr)`, gridTemplateRows: `repeat(${maxRow}, 1fr)` }}>
-          {scene.widgets.map((slot: any) => (
+          {scene.widgets.map((slot) => (
             <div key={slot.id} className="scene-widget" style={{ gridColumn: `${slot.x + 1} / span ${slot.w}`, gridRow: `${slot.y + 1} / span ${slot.h}` }}>
               <WidgetSlot widgetId={slot.widgetId} />
             </div>
@@ -276,12 +219,12 @@ export function HomePage() {
         />
       </main>
 
-      {overlay === "widgets" && <div className="overlay-page"><WidgetCenter onSelect={(w) => { launchWidget(w.id, w.type); setOverlay("none"); }} onClose={() => setOverlay("none")} /></div>}
-      {overlay === "settings" && <div className="overlay-page"><SettingsPage onBack={() => setOverlay("none")} themeIdx={themeIdx} onThemeChange={handleTheme} /></div>}
+      {overlay === "widgets" && <div className="overlay-page"><WidgetCenter onSelect={(w) => { launchWidget(w.id, w.type); }} onClose={() => setOverlay("none")} /></div>}
+      {overlay === "settings" && <div className="overlay-page"><SettingsPage onBack={() => setOverlay("none")} onOpenDataSources={() => setOverlay("datasources")} themeIdx={themeIdx} onThemeChange={handleTheme} /></div>}
       {overlay === "automation" && <div className="overlay-page"><AutomationPage onBack={() => setOverlay("none")} /></div>}
       {overlay === "editor" && (
         <div className="overlay-page">
-          <SceneEditor sceneId={scene.id} onClose={() => setOverlay("none")} />
+          <SceneEditor sceneId={(editingScene || scene).id} initialScene={editingScene || scene} onClose={() => { setEditingScene(null); setOverlay("none"); }} />
         </div>
       )}
       {overlay === "diagnostics" && (
@@ -291,7 +234,7 @@ export function HomePage() {
       )}
       {overlay === "datasources" && (
         <div className="overlay-page">
-          <DataSourcePage onBack={() => setOverlay("none")} />
+          <DataSourcePage onBack={() => setOverlay("settings")} />
         </div>
       )}
       <NotificationToast />

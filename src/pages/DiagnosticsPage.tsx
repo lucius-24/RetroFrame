@@ -8,6 +8,7 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
+import { getErrorMessage } from "../shared/errors";
 import "../widgets/widgets.css";
 import "../styles/pages.css";
 
@@ -64,8 +65,8 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
       const path = await invoke<string>("export_diagnostic_package");
       setExportResult(`已导出到: ${path}`);
       notify("success", "诊断包已导出", path);
-    } catch (e: any) {
-      const msg = e?.message || String(e);
+    } catch (e: unknown) {
+      const msg = getErrorMessage(e);
       setExportResult(`导出失败: ${msg}`);
       if (!msg.includes("取消")) {
         notify("error", "导出失败", msg);

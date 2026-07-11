@@ -19,6 +19,11 @@ impl DataSourceAdapter for HttpAdapter {
             message: "URL is required for HTTP data source".into(),
             retryable: false,
         })?;
+        let url = crate::security::validate_http_url(url).map_err(|message| DataSourceError {
+            code: "INVALID_CONFIG".into(),
+            message,
+            retryable: false,
+        })?;
 
         let timeout_ms = config.timeout_ms.unwrap_or(10000);
         let method = config.method.as_deref().unwrap_or("GET");
@@ -35,7 +40,7 @@ impl DataSourceAdapter for HttpAdapter {
             })?;
 
         let mut req = match method.to_uppercase().as_str() {
-            "POST" => client.post(url),
+            "POST" => client.post(url.clone()),
             _ => client.get(url),
         };
 
@@ -125,5 +130,22 @@ mod tests {
         let result = adapter.fetch(&config);
         assert!(result.is_err());
         assert_eq!(result.unwrap_err().code, "INVALID_CONFIG");
+    }
+
+    #[test]
+    fn test_rejects_non_http_url() {
+        let adapter = HttpAdapter;
+        let config = DataSourceConfig {
+            url: Some("file:///C:/secret.txt".into()),
+            method: None,
+            headers: None,
+            body: None,
+            timeout_ms: None,
+            cache_ttl_ms: None,
+            retry_count: None,
+            extra: None,
+        };
+        let error = adapter.fetch(&config).unwrap_err();
+        assert_eq!(error.code, "INVALID_CONFIG");
     }
 }

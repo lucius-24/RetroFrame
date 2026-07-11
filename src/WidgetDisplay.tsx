@@ -9,7 +9,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { WidgetRenderer } from "./widgets";
-import { getWidgetDefinition } from "./shared/api/tauri";
+import { getWidgetDefinition, type WidgetDefinition } from "./shared/api/tauri";
 import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
@@ -23,6 +23,22 @@ interface MonitorInfo {
   y: number;
   width: number;
   height: number;
+}
+
+interface WindowState {
+  config: string;
+}
+
+function parseWidgetConfig(config?: string): Record<string, unknown> {
+  if (!config) return {};
+  try {
+    const value: unknown = JSON.parse(config);
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 function closeInvalidWindow(reason: string) {
@@ -51,7 +67,7 @@ if (!hasValidInitialWidget) {
 
 export function WidgetDisplay() {
   const [widgetType, setWidgetType] = useState<string | null>(hasValidInitialWidget ? initialWidgetType : null);
-  const [definition, setDefinition] = useState<any>(null);
+  const [definition, setDefinition] = useState<WidgetDefinition | null>(null);
   const [hovered, setHovered] = useState(false);
   const [showSizePicker, setShowSizePicker] = useState(false);
   const [showMonitorPicker, setShowMonitorPicker] = useState(false);
@@ -79,7 +95,7 @@ export function WidgetDisplay() {
     // 恢复已保存的窗口状态（locked / ignoreCursor / alwaysOnTop）
     const win = getCurrentWindow();
     const windowId = win.label;
-    invoke<any>("get_window_state", { windowId })
+    invoke<WindowState | null>("get_window_state", { windowId })
       .then((ws) => {
         if (!ws) return;
         try {
@@ -99,9 +115,9 @@ export function WidgetDisplay() {
 
     // 卸载时保存窗口位置 / 状态
     return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
       saveWindowState().catch(() => {});
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 保存当前窗口位置和状态到 window_states 表
@@ -352,8 +368,8 @@ export function WidgetDisplay() {
         <FitScaler>
           <WidgetRenderer
             widgetId={widgetType}
-
-            config={definition?.default_config || "{}"}
+            mode="standalone"
+            config={parseWidgetConfig(definition?.default_config)}
             className=""
           />
         </FitScaler>

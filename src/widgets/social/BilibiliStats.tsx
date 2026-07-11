@@ -4,8 +4,9 @@
  * UID 为 B站用户 UID（纯数字），可在用户空间页 URL 中找到。
  */
 
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface BilibiliStatsProps {
   uid?: string;
@@ -56,8 +57,7 @@ export function BilibiliStats({
   }, []);
 
   // Fetch data
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = useCallback(async () => {
       setLoading(true);
       setError(null);
       try {
@@ -68,12 +68,11 @@ export function BilibiliStats({
         setError(String(e));
       }
       setLoading(false);
-    };
-
-    fetchData();
-    const timer = setInterval(fetchData, 600000); // 10 min
-    return () => clearInterval(timer);
   }, [uid]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+  useScheduler(fetchData, 600000);
 
   const saveUid = async () => {
     setUid(editUid);

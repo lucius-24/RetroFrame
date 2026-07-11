@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface FlipClockProps {
   format?: "24h" | "12h";
@@ -14,10 +15,7 @@ interface FlipClockProps {
 export function FlipClock({ format = "24h", showSeconds = true, className = "" }: FlipClockProps) {
   const [time, setTime] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setTime(new Date()), 1000);
 
   let hours = time.getHours();
   if (format === "12h") hours = hours % 12 || 12;

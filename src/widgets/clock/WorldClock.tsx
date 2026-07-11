@@ -4,7 +4,8 @@
  * Shows time in multiple time zones.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface WorldClockProps {
   zones?: string[];
@@ -21,10 +22,7 @@ const DEFAULT_ZONES = [
 export function WorldClock({ zones, className = "" }: WorldClockProps) {
   const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setNow(new Date()), 1000);
 
   const displayZones = zones
     ? DEFAULT_ZONES.filter((z) => zones.includes(z.id))

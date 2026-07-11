@@ -142,9 +142,29 @@ impl DataSourceAdapter for WeatherAdapter {
             weather_desc: Self::weather_desc(weather_code).to_string(),
             is_day: current.get("is_day").and_then(|v| v.as_u64()).unwrap_or(1) != 0,
             city,
-            sunrise: body.get("daily").and_then(|d| d.get("sunrise")).and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            sunset: body.get("daily").and_then(|d| d.get("sunset")).and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            uv_index: body.get("daily").and_then(|d| d.get("uv_index_max")).and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_f64()).unwrap_or(0.0),
+            sunrise: body
+                .get("daily")
+                .and_then(|d| d.get("sunrise"))
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.first())
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            sunset: body
+                .get("daily")
+                .and_then(|d| d.get("sunset"))
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.first())
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            uv_index: body
+                .get("daily")
+                .and_then(|d| d.get("uv_index_max"))
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.first())
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
             air_quality: "良好".to_string(),
             updated_at: chrono::Utc::now().to_rfc3339(),
         };

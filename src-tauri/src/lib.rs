@@ -126,6 +126,7 @@ pub fn run() {
             commands::get_widget_definition,
             // Widget instances
             commands::list_widget_instances,
+            commands::save_scene_widgets,
             // Scene runtime
             commands::load_scene,
             // Albums & media
@@ -159,6 +160,7 @@ pub fn run() {
             commands::list_settings,
             // Media
             commands::list_images_in_dir,
+            commands::authorize_media_file,
             commands::path_to_asset_url,
             // Disk
             commands::get_disk_space,
@@ -170,8 +172,6 @@ pub fn run() {
             // HTTP
             commands::check_http_status,
             // File ops
-            commands::write_file_content,
-            commands::read_file_content,
             commands::get_local_network_info,
             commands::get_public_ip,
             commands::fetch_stock_quote,
@@ -180,6 +180,8 @@ pub fn run() {
             commands::fetch_bilibili_stats,
             commands::export_config,
             commands::import_config,
+            commands::export_config_file,
+            commands::import_config_file,
             // Updater (P0-3)
             commands::check_for_updates,
             commands::install_update,
@@ -210,7 +212,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
 
     let db = app.state::<Database>();
     // 启动时清理所有无效窗口记录，防止空窗口残留
-    let cleaned = db.with_conn(|c| window_repo::cleanup_invalid_windows(c))?;
+    let cleaned = db.with_conn(window_repo::cleanup_invalid_windows)?;
     if cleaned > 0 {
         tracing::info!("清理了 {} 条无效窗口记录", cleaned);
     }
@@ -243,7 +245,11 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         // 从 config JSON 解析 widget 类型，决定要加载的 URL
         let widget_type: Option<String> = serde_json::from_str::<serde_json::Value>(&ws.config)
             .ok()
-            .and_then(|v| v.get("widget_type").and_then(|t| t.as_str()).map(|s| s.to_string()))
+            .and_then(|v| {
+                v.get("widget_type")
+                    .and_then(|t| t.as_str())
+                    .map(|s| s.to_string())
+            })
             .and_then(|s| if s.trim().is_empty() { None } else { Some(s) });
 
         let url_path = match widget_type.as_deref() {
@@ -298,7 +304,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                 .skip_taskbar(ws.skip_taskbar)
                 .resizable(true)
                 .inner_size(w, h)
-                .position(final_x as f64, final_y as f64)
+                .position(final_x, final_y)
                 .shadow(false)
                 .build();
                 continue;
@@ -317,7 +323,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         .skip_taskbar(ws.skip_taskbar)
         .resizable(true)
         .inner_size(ws.width, ws.height)
-        .position(final_x as f64, final_y as f64)
+        .position(final_x, final_y)
         .shadow(false)
         .build();
     }
@@ -332,7 +338,8 @@ fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let show_item = MenuItemBuilder::with_id("show", "显示主窗口").build(app)?;
     let hide_item = MenuItemBuilder::with_id("hide", "隐藏所有窗口").build(app)?;
-    let restore_cursor_item = MenuItemBuilder::with_id("restore_cursor", "恢复鼠标控制 (Ctrl+Shift+M)").build(app)?;
+    let restore_cursor_item =
+        MenuItemBuilder::with_id("restore_cursor", "恢复鼠标控制 (Ctrl+Shift+M)").build(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", "退出").build(app)?;
 
     let menu = MenuBuilder::new(app)

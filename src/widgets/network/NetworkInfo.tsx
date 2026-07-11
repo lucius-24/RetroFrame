@@ -4,7 +4,8 @@
  * Shows network information with graceful fallbacks.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface NetworkInfoProps {
   className?: string;
@@ -14,8 +15,7 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
   const [info, setInfo] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchInfo = async () => {
+  useScheduler(async () => {
       const data: Record<string, string> = {};
 
       // Try to get public IP
@@ -42,12 +42,7 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
 
       setInfo(data);
       setLoading(false);
-    };
-
-    fetchInfo();
-    const timer = setInterval(fetchInfo, 300000); // 5 min
-    return () => clearInterval(timer);
-  }, []);
+  }, 300000, { immediate: true });
 
   if (loading) {
     return (

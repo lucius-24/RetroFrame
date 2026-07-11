@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface NetworkSpeedData {
   rx_bytes_per_sec: number;
@@ -17,6 +18,14 @@ interface NetworkSpeedData {
 
 interface NetworkSpeedProps {
   className?: string;
+}
+
+interface LocalNetworkInfo {
+  local_ip: string;
+}
+
+interface HttpStatusResult {
+  response_time_ms: number;
 }
 
 export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
@@ -32,15 +41,13 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
     const initTimer = setTimeout(() => {
       invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {});
     }, 1000);
-    const timer = setInterval(() => {
-      invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {});
-    }, 5000);
-    return () => { clearTimeout(initTimer); clearInterval(timer); };
+    return () => clearTimeout(initTimer);
   }, []);
+  useScheduler(() => invoke<NetworkSpeedData>("get_network_speed").then(setSpeed).catch(() => {}), 5000);
 
   // Local IP + Public IP
   useEffect(() => {
-    invoke<any>("get_local_network_info").then((info) => {
+    invoke<LocalNetworkInfo>("get_local_network_info").then((info) => {
       setLocalIp(info.local_ip || "未知");
     }).catch(() => setLocalIp("获取失败"));
 
@@ -48,17 +55,12 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
   }, []);
 
   // Latency
-  useEffect(() => {
-    const check = async () => {
+  useScheduler(async () => {
       try {
-        const result = await invoke<any>("check_http_status", { url: "https://api.github.com" });
+        const result = await invoke<HttpStatusResult>("check_http_status", { url: "https://api.github.com" });
         setLatency(result.response_time_ms > 0 ? `${result.response_time_ms}ms` : "超时");
       } catch { setLatency("超时"); }
-    };
-    check();
-    const timer = setInterval(check, 300000);
-    return () => clearInterval(timer);
-  }, []);
+  }, 300000, { immediate: true });
 
   const hasSpeed = speed && (speed.rx_bytes_per_sec > 0 || speed.tx_bytes_per_sec > 0);
 

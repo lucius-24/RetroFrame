@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invoke = vi.fn().mockResolvedValue(null);
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+
+describe("sceneStore", () => {
+  beforeEach(() => {
+    invoke.mockClear();
+    invoke.mockResolvedValue(null);
+    vi.resetModules();
+  });
+
+  it("creates, updates, and deletes a custom scene", async () => {
+    const store = await import("./sceneStore");
+    const scene = await store.createCustomScene("Focus", "minimal-glass");
+
+    await store.addWidgetToScene(scene.id, "com.retroframe.clock.digital");
+    expect(store.getAllScenes().find((item) => item.id === scene.id)?.widgets).toHaveLength(1);
+
+    await store.removeWidgetFromScene(scene.id, scene.widgets[0].id);
+    expect(store.getAllScenes().find((item) => item.id === scene.id)?.widgets).toHaveLength(0);
+
+    await store.deleteCustomScene(scene.id);
+    expect(store.getAllScenes().some((item) => item.id === scene.id)).toBe(false);
+    expect(invoke).toHaveBeenCalledWith("set_setting", expect.objectContaining({ key: "custom_scenes" }));
+  });
+
+  it("falls back to the default scene when persisted state is invalid", async () => {
+    invoke.mockImplementation((_command: string, args?: { key?: string }) => {
+      if (args?.key === "custom_scenes") return Promise.resolve("not-json");
+      if (args?.key === "current_scene") return Promise.resolve(JSON.stringify("missing"));
+      return Promise.resolve(null);
+    });
+    const store = await import("./sceneStore");
+
+    await store.initScene();
+
+    expect(store.getCurrentScene().id).toBe("default");
+  });
+
+  it("notifies subscribers once and supports unsubscribe", async () => {
+    const store = await import("./sceneStore");
+    const listener = vi.fn();
+    const unsubscribe = store.onSceneChange(listener);
+
+    store.setCurrentScene("stock-ticker");
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    store.setCurrentScene("default");
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("persists built-in scene edits as overrides without mutating defaults", async () => {
+    const store = await import("./sceneStore");
+    const originalCount = store.BUILTIN_SCENES[0].widgets.length;
+    const replacement = [{
+      id: "edited",
+      widgetId: "com.retroframe.clock.digital",
+      x: 0,
+      y: 0,
+      w: 2,
+      h: 1,
+    }];
+
+    await store.replaceSceneWidgets("default", replacement);
+
+    expect(store.getCurrentScene().widgets).toEqual(replacement);
+    expect(store.BUILTIN_SCENES[0].widgets).toHaveLength(originalCount);
+    expect(invoke).toHaveBeenCalledWith(
+      "set_setting",
+      expect.objectContaining({ key: "scene_overrides" }),
+    );
+  });
+});

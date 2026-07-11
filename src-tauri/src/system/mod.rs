@@ -68,18 +68,16 @@ static CACHED_METRICS: Mutex<Option<CachedMetrics>> = Mutex::new(None);
 pub fn start_metrics_sampler() {
     std::thread::Builder::new()
         .name("metrics-sampler".into())
-        .spawn(|| {
-            loop {
-                let sample = sample_metrics_blocking();
-                {
-                    let mut guard = CACHED_METRICS.lock().expect("CACHED_METRICS poisoned");
-                    *guard = Some(CachedMetrics {
-                        metrics: sample,
-                        last_sampled_at: std::time::Instant::now(),
-                    });
-                }
-                std::thread::sleep(std::time::Duration::from_secs(2));
+        .spawn(|| loop {
+            let sample = sample_metrics_blocking();
+            {
+                let mut guard = CACHED_METRICS.lock().expect("CACHED_METRICS poisoned");
+                *guard = Some(CachedMetrics {
+                    metrics: sample,
+                    last_sampled_at: std::time::Instant::now(),
+                });
             }
+            std::thread::sleep(std::time::Duration::from_secs(2));
         })
         .expect("Failed to spawn metrics sampler thread");
 }
@@ -218,9 +216,9 @@ pub fn list_monitors() -> Vec<serde_json::Value> {
     // 使用 Windows EnumDisplayMonitors API 获取显示器列表
     #[cfg(windows)]
     {
-        use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC};
-        use windows::Win32::Foundation::{BOOL, LPARAM, RECT, TRUE};
         use std::sync::Mutex;
+        use windows::Win32::Foundation::{BOOL, LPARAM, RECT, TRUE};
+        use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC};
 
         static MONITORS: Mutex<Vec<serde_json::Value>> = Mutex::new(Vec::new());
 
@@ -237,11 +235,17 @@ pub fn list_monitors() -> Vec<serde_json::Value> {
             lparam: LPARAM,
         ) -> BOOL {
             let rect = if lprc.is_null() {
-                RECT { left: 0, top: 0, right: 0, bottom: 0 }
+                RECT {
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                }
             } else {
                 *lprc
             };
-            let monitors: &Mutex<Vec<serde_json::Value>> = &*(lparam.0 as *const Mutex<Vec<serde_json::Value>>);
+            let monitors: &Mutex<Vec<serde_json::Value>> =
+                &*(lparam.0 as *const Mutex<Vec<serde_json::Value>>);
             if let Ok(mut m) = monitors.lock() {
                 let idx = m.len() + 1;
                 m.push(serde_json::json!({

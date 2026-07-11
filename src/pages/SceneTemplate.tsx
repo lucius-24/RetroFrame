@@ -8,16 +8,17 @@
 import { BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { useState, useEffect } from "react";
 import { getAllScenes, getCurrentScene, setCurrentScene, createCustomScene, deleteCustomScene, addWidgetToScene, type SceneConfig } from "../features/scene/sceneStore";
-import { WIDGET_CATALOG } from "./WidgetCenter";
+import { WIDGET_BY_TYPE, WIDGET_CATALOG } from "../widgets/catalog";
 import { notify } from "../shared/notifications";
 import "../widgets/widgets.css";
 import "../styles/pages.css";
 
 interface SceneTemplateProps {
   onBack: () => void;
+  onEditScene: (scene: SceneConfig) => void;
 }
 
-export function SceneTemplate({ onBack }: SceneTemplateProps) {
+export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
   const [scenes, setScenes] = useState<SceneConfig[]>(getAllScenes());
   const [currentId, setCurrentId] = useState(getCurrentScene().id);
   const [showCreate, setShowCreate] = useState(false);
@@ -57,7 +58,7 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
     await addWidgetToScene(sceneId, widgetType);
     setScenes(getAllScenes());
     setShowAddWidget(null);
-    notify("success", "组件已添加", WIDGET_CATALOG.find(w => w.type === widgetType)?.name || "");
+    notify("success", "组件已添加", WIDGET_BY_TYPE.get(widgetType)?.name || "");
   };
 
   return (
@@ -79,7 +80,7 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
               onKeyDown={(e) => e.key === "Enter" && handleCreate()} autoFocus />
             <select className="scene-create-select" value={newTheme}
               onChange={(e) => setNewTheme(e.target.value)}>
-              {BUILTIN_THEMES.map((t: any) => (
+              {BUILTIN_THEMES.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
@@ -91,7 +92,7 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
         <div className="scene-template-grid">
           {scenes.map(scene => {
             const isActive = scene.id === currentId;
-            const theme = BUILTIN_THEMES.find((t: any) => t.id === scene.theme);
+            const theme = BUILTIN_THEMES.find((t) => t.id === scene.theme);
 
             return (
               <div key={scene.id} className={`scene-template-card ${isActive ? "active" : ""}`}>
@@ -102,7 +103,7 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
                 }}>
                   <div className="scene-preview-grid">
                     {scene.widgets.slice(0, 9).map((slot, i) => {
-                      const def = WIDGET_CATALOG.find(w => w.type === slot.widgetId);
+                      const def = WIDGET_BY_TYPE.get(slot.widgetId);
                       return (
                         <div key={i} className="scene-preview-cell" style={{
                           gridColumn: `${slot.x + 1} / span ${slot.w}`,
@@ -133,6 +134,10 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
 
                 {/* Actions */}
                 <div className="scene-actions">
+                  <button className="scene-action-btn scene-action-edit"
+                    onClick={() => onEditScene(scene)}>
+                    编辑场景
+                  </button>
                   <button className="scene-action-btn scene-action-select"
                     onClick={() => handleSelect(scene)}>
                     {isActive ? "✓ 当前" : "使用此场景"}

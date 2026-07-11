@@ -7,16 +7,18 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
+import { getErrorMessage } from "../shared/errors";
 import "../widgets/widgets.css";
 import "../styles/pages.css";
 
 interface SettingsPageProps {
   onBack: () => void;
+  onOpenDataSources: () => void;
   themeIdx: number;
   onThemeChange: (idx: number) => void;
 }
 
-export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPageProps) {
+export function SettingsPage({ onBack, onOpenDataSources, themeIdx, onThemeChange }: SettingsPageProps) {
   const [autoStart, setAutoStart] = useState(false);
   const [startMinimized, setStartMinimized] = useState(false);
   const [closeToTray, setCloseToTray] = useState(true);
@@ -56,7 +58,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
     invoke<boolean>("is_auto_start_enabled").then(setAutoStart).catch(() => {});
     // 拉取应用版本
     invoke<string>("get_app_version").then(setAppVersion).catch(() => {});
-  }, []);
+  }, [onThemeChange]);
 
   const save = async (key: string, value: string) => {
     try { await invoke("set_setting", { key, value: JSON.stringify(value) }); }
@@ -97,12 +99,12 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
         body: result.body,
         installing: false,
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       setUpdateState({
         checking: false,
         available: false,
         configured: true,
-        message: `检查失败: ${e?.message || String(e)}`,
+        message: `检查失败: ${getErrorMessage(e)}`,
         installing: false,
       });
     }
@@ -113,11 +115,11 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
     try {
       await invoke("install_update");
       setUpdateState(s => ({ ...s, installing: false, message: "安装完成，应用即将重启" }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       setUpdateState(s => ({
         ...s,
         installing: false,
-        message: `安装失败: ${e?.message || String(e)}`,
+        message: `安装失败: ${getErrorMessage(e)}`,
       }));
     }
   };
@@ -177,6 +179,13 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
         {/* 数据 */}
         <div className="settings-section">
           <div className="settings-title">数据</div>
+          <div className="settings-row">
+            <div>
+              <div>数据源管理</div>
+              <div className="settings-desc">集中配置天气、HTTP 与外部服务数据源</div>
+            </div>
+            <button className="settings-action-btn" onClick={onOpenDataSources}>管理</button>
+          </div>
           <SettingsInfo label="数据库版本" value={`v${dbVersion}`} />
           <SettingsInfo label="缓存" value="未使用本地缓存" />
           <div className="settings-row">
@@ -189,11 +198,7 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
             <span>配置导出</span>
             <button className="settings-action-btn" onClick={async () => {
               try {
-                const config = await invoke("export_config");
-                const json = JSON.stringify(config, null, 2);
-                const { save } = await import("@tauri-apps/plugin-dialog");
-                const path = await save({ title: "导出配置", defaultPath: "retroframe-config.json", filters: [{ name: "JSON", extensions: ["json"] }] });
-                if (path) await invoke("write_file_content", { path, content: json });
+                await invoke<string>("export_config_file");
               } catch (e) { console.error("Export failed:", e); }
             }}>导出</button>
           </div>
@@ -201,13 +206,8 @@ export function SettingsPage({ onBack, themeIdx, onThemeChange }: SettingsPagePr
             <span>配置导入</span>
             <button className="settings-action-btn" onClick={async () => {
               try {
-                const { open } = await import("@tauri-apps/plugin-dialog");
-                const path = await open({ title: "导入配置", filters: [{ name: "JSON", extensions: ["json"] }], multiple: false });
-                if (path) {
-                  const content = await invoke("read_file_content", { path });
-                  await invoke("import_config", { data: JSON.parse(content as string) });
-                  alert("配置已导入，重启后生效");
-                }
+                await invoke<string>("import_config_file");
+                alert("配置已导入，重启后生效");
               } catch (e) { console.error("Import failed:", e); }
             }}>导入</button>
           </div>
@@ -299,7 +299,14 @@ function SettingsToggle({ label, value, desc, onChange }: {
         <div>{label}</div>
         {desc && <div className="settings-desc">{desc}</div>}
       </div>
-      <button className={`toggle-btn ${value ? "on" : ""}`} onClick={() => onChange(!value)}>
+      <button
+        className={`toggle-btn ${value ? "on" : ""}`}
+        type="button"
+        role="switch"
+        aria-label={label}
+        aria-checked={value}
+        onClick={() => onChange(!value)}
+      >
         <div className="toggle-thumb" />
       </button>
     </div>
@@ -314,7 +321,7 @@ function SettingsSelect({ label, value, options, onChange }: {
   return (
     <div className="settings-row">
       <span>{label}</span>
-      <select className="settings-select" value={value} onChange={e => onChange(e.target.value)}>
+      <select className="settings-select" aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface DigitalClockProps {
   format?: "12h" | "24h";
@@ -13,10 +14,7 @@ export function DigitalClock({
 }: DigitalClockProps) {
   const [time, setTime] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setTime(new Date()), 1000);
 
   const hours = time.getHours();
   const displayHours = format === "12h" ? hours % 12 || 12 : hours;

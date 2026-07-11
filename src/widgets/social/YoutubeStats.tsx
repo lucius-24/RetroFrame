@@ -4,8 +4,9 @@
  * 频道ID支持：@handle（如 @MrBeast）或 channel/UCxxxx 格式。
  */
 
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface YoutubeStatsProps {
   channelId?: string;
@@ -55,8 +56,7 @@ export function YoutubeStats({
   }, []);
 
   // Fetch data
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = useCallback(async () => {
       setLoading(true);
       setError(null);
       try {
@@ -67,12 +67,11 @@ export function YoutubeStats({
         setError(String(e));
       }
       setLoading(false);
-    };
-
-    fetchData();
-    const timer = setInterval(fetchData, 600000); // 10 min
-    return () => clearInterval(timer);
   }, [channelId]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+  useScheduler(fetchData, 600000);
 
   const saveChannel = async () => {
     setChannelId(editChannel);

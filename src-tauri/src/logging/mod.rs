@@ -44,7 +44,7 @@ pub fn init_logging() {
     {
         // debug 模式下 stdout 也脱敏（开发时也可能泄露 token）
         // Stdout 不是 Clone，但 io::stdout() 每次调用返回新 handle，可作为 factory。
-        let stdout_sanitizer = SanitizingMakeWriter::from_factory(|| io::stdout());
+        let stdout_sanitizer = SanitizingMakeWriter::from_factory(io::stdout);
         let stdout_layer = fmt::layer()
             .with_writer(stdout_sanitizer)
             .with_target(true)
@@ -183,7 +183,9 @@ mod tests {
                 inner: &mut output,
                 buf: Vec::new(),
             };
-            writer.write_all(b"Request with token=secret123 ok\n").unwrap();
+            writer
+                .write_all(b"Request with token=secret123 ok\n")
+                .unwrap();
             writer.write_all(b"next line\n").unwrap();
             writer.flush().unwrap();
         }

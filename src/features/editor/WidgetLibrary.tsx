@@ -7,10 +7,13 @@ import { v4 as uuidv4 } from "uuid";
 export function WidgetLibrary() {
   const [definitions, setDefinitions] = useState<WidgetDefinition[]>([]);
   const [filter, setFilter] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const addWidget = useEditorStore((s) => s.addWidget);
 
   useEffect(() => {
-    listWidgetDefinitions().then(setDefinitions);
+    listWidgetDefinitions()
+      .then((items) => { setDefinitions(items); setError(null); })
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
   }, []);
 
   const filtered = definitions.filter(
@@ -67,9 +70,11 @@ export function WidgetLibrary() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className="search-input"
+          aria-label="搜索组件库"
         />
       </div>
       <div className="widget-list">
+        {error && <div className="layer-empty" role="alert">组件库加载失败：{error}</div>}
         {categories.map((cat) => (
           <div key={cat} className="widget-category">
             <div className="category-label">

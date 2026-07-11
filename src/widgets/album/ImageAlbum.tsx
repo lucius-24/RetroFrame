@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface ImageAlbumProps {
   sourceDirs?: string[];
@@ -40,15 +41,15 @@ export function ImageAlbum({
   showInfo = true,
   className = "",
 }: ImageAlbumProps) {
+  const sourceDirectory = sourceDirs[0] || "";
   const [images, setImages] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [directory, setDirectory] = useState(sourceDirs[0] || "");
+  const [directory, setDirectory] = useState(sourceDirectory);
   const [paused, setPaused] = useState(false);
   const [effect, setEffect] = useState(transition);
   const [showEffectPicker, setShowEffectPicker] = useState(false);
   const [corruptCount, setCorruptCount] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const initialized = useRef(false);
 
   // Load saved directory and effect from DB
@@ -56,8 +57,8 @@ export function ImageAlbum({
     if (initialized.current) return;
     initialized.current = true;
 
-    if (sourceDirs[0]) {
-      setDirectory(sourceDirs[0]);
+    if (sourceDirectory) {
+      setDirectory(sourceDirectory);
       return;
     }
 
@@ -78,7 +79,7 @@ export function ImageAlbum({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [sourceDirectory]);
 
   // Save directory to DB
   const saveDirectory = async (dir: string) => {
@@ -112,9 +113,9 @@ export function ImageAlbum({
       setImages(urls);
       setError(null);
       setCurrentIndex(0);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // 区分错误类型，提供明确提示（PRD 20.2: "目录失效时有明确提示"）
-      const msg = String(err?.message || err);
+      const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("Not a directory") || msg.includes("FileNotAccessible")) {
         setError("目录失效或不可访问，请重新选择目录");
       } else if (msg.includes("permission") || msg.includes("denied")) {
@@ -131,10 +132,8 @@ export function ImageAlbum({
   }, [directory, loadImages]);
 
   // Auto-advance timer
-  useEffect(() => {
+  useScheduler(() => {
     if (images.length <= 1 || paused) return;
-
-    timerRef.current = setInterval(() => {
       setCurrentIndex((prev) => {
         if (mode === "random" || mode === "shuffle") {
           let next = Math.floor(Math.random() * images.length);
@@ -145,10 +144,7 @@ export function ImageAlbum({
         }
         return (prev + 1) % images.length;
       });
-    }, intervalSec * 1000);
-
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [images, intervalSec, mode, paused]);
+  }, Math.max(1, intervalSec) * 1000);
 
   // Pick directory via Tauri dialog
   const pickDirectory = async () => {
@@ -163,6 +159,13 @@ export function ImageAlbum({
 
   const goNext = () => { if (images.length > 0) setCurrentIndex((prev) => (prev + 1) % images.length); };
   const goPrev = () => { if (images.length > 0) setCurrentIndex((prev) => (prev - 1 + images.length) % images.length); };
+
+  const handleMediaError = useCallback(() => {
+    setCorruptCount((count) => count + 1);
+    if (images.length > 1) {
+      setCurrentIndex((index) => index % (images.length - 1));
+    }
+  }, [images.length]);
 
   if (!directory || images.length === 0) {
     return (
@@ -180,15 +183,6 @@ export function ImageAlbum({
   const videoExt = ["mp4", "webm", "mov", "mkv", "avi", "m4v"];
   const ext = fileName.split(".").pop()?.toLowerCase() || "";
   const isVideo = videoExt.includes(ext);
-
-  // 损坏文件处理：onError 时跳过当前文件并累计损坏计数（PRD 20.2: "文件损坏不会导致应用崩溃"）
-  const handleMediaError = useCallback(() => {
-    setCorruptCount((c) => c + 1);
-    // 若剩余可播放文件充足，自动跳到下一个；否则停止
-    if (images.length - 1 > 0) {
-      setCurrentIndex((prev) => prev % (images.length - 1));
-    }
-  }, [images.length]);
 
   return (
     <div className={`image-album ${className}`} data-effect={effect}>

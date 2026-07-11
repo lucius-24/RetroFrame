@@ -117,9 +117,15 @@ export const WIDGET_SIZES = {
 
 export type WidgetSizeKey = keyof typeof WIDGET_SIZES;
 
-let allScenes: SceneConfig[] = [...BUILTIN_SCENES];
+const cloneScenes = (scenes: SceneConfig[]) => scenes.map((scene) => ({
+  ...scene,
+  widgets: scene.widgets.map((widget) => ({ ...widget })),
+}));
+
+let allScenes: SceneConfig[] = cloneScenes(BUILTIN_SCENES);
 let currentSceneId = "default";
 let listeners: Array<(scene: SceneConfig) => void> = [];
+let overriddenBuiltInIds = new Set<string>();
 
 export function getAllScenes(): SceneConfig[] { return allScenes; }
 export function getCurrentScene(): SceneConfig { return allScenes.find(s => s.id === currentSceneId) || allScenes[0]; }
@@ -127,7 +133,7 @@ export function getCurrentScene(): SceneConfig { return allScenes.find(s => s.id
 export function setCurrentScene(sceneId: string) {
   currentSceneId = sceneId;
   const scene = getCurrentScene();
-  const theme = BUILTIN_THEMES.find((t: any) => t.id === scene.theme);
+  const theme = BUILTIN_THEMES.find((t) => t.id === scene.theme);
   if (theme) applyTheme(theme);
   listeners.forEach(l => l(scene));
   invoke("set_setting", { key: "current_scene", value: JSON.stringify(sceneId) }).catch(() => {});
@@ -169,6 +175,20 @@ export async function removeWidgetFromScene(sceneId: string, slotId: string) {
   if (sceneId === currentSceneId) listeners.forEach(l => l(scene));
 }
 
+export async function replaceSceneWidgets(sceneId: string, widgets: WidgetSlot[]) {
+  const scene = allScenes.find((item) => item.id === sceneId);
+  if (!scene) throw new Error(`Scene not found: ${sceneId}`);
+  scene.widgets = widgets.map((widget) => ({ ...widget }));
+  if (BUILTIN_SCENES.some((builtin) => builtin.id === sceneId)) {
+    overriddenBuiltInIds.add(sceneId);
+    const overrides = allScenes.filter((item) => overriddenBuiltInIds.has(item.id));
+    await invoke("set_setting", { key: "scene_overrides", value: JSON.stringify(overrides) });
+  } else {
+    await saveCustomScenes();
+  }
+  if (sceneId === currentSceneId) listeners.forEach((listener) => listener(scene));
+}
+
 export async function deleteCustomScene(sceneId: string) {
   allScenes = allScenes.filter(s => s.id !== sceneId);
   if (currentSceneId === sceneId) setCurrentScene("default");
@@ -182,13 +202,29 @@ async function saveCustomScenes() {
 }
 
 async function loadCustomScenes() {
+  allScenes = cloneScenes(BUILTIN_SCENES);
   try {
     const data = await invoke<string>("get_setting", { key: "custom_scenes" });
     if (data) {
       const custom: SceneConfig[] = JSON.parse(data);
-      allScenes = [...BUILTIN_SCENES, ...custom.map(s => ({ ...s, isCustom: true }))];
+      allScenes = [...cloneScenes(BUILTIN_SCENES), ...custom.map(s => ({ ...s, widgets: s.widgets.map((widget) => ({ ...widget })), isCustom: true }))];
     }
-  } catch {}
+  } catch {
+    allScenes = cloneScenes(BUILTIN_SCENES);
+  }
+
+  try {
+    const data = await invoke<string>("get_setting", { key: "scene_overrides" });
+    const overrides: SceneConfig[] = data ? JSON.parse(data) : [];
+    overriddenBuiltInIds = new Set(overrides.map((scene) => scene.id));
+    const overrideMap = new Map(overrides.map((scene) => [scene.id, scene]));
+    allScenes = allScenes.map((scene) => {
+      const override = overrideMap.get(scene.id);
+      return override ? { ...scene, ...override, isCustom: scene.isCustom } : scene;
+    });
+  } catch {
+    overriddenBuiltInIds = new Set();
+  }
 }
 
 export async function initScene() {
@@ -196,14 +232,14 @@ export async function initScene() {
     await loadCustomScenes();
   } catch (e) {
     console.error("Failed to load custom scenes:", e);
-    allScenes = [...BUILTIN_SCENES];
+    allScenes = cloneScenes(BUILTIN_SCENES);
   }
   
   try {
     const saved = await invoke<string>("get_setting", { key: "current_scene" });
     if (saved) {
       const id = JSON.parse(saved);
-      const found = allScenes.find((s: any) => s.id === id);
+      const found = allScenes.find((s) => s.id === id);
       if (found && found.widgets.length > 0) {
         currentSceneId = id;
       } else {
@@ -220,6 +256,6 @@ export async function initScene() {
     currentSceneId = "default";
   }
   
-  const theme = BUILTIN_THEMES.find((t: any) => t.id === getCurrentScene().theme);
+  const theme = BUILTIN_THEMES.find((t) => t.id === getCurrentScene().theme);
   if (theme) applyTheme(theme);
 }

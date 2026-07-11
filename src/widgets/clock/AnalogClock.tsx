@@ -4,7 +4,8 @@
  * SVG-based analog clock with hour/minute/second hands.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface AnalogClockProps {
   showSeconds?: boolean;
@@ -14,10 +15,7 @@ interface AnalogClockProps {
 export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockProps) {
   const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setNow(new Date()), 1000);
 
   const hours = now.getHours() % 12;
   const minutes = now.getMinutes();

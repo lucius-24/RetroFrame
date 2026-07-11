@@ -4,7 +4,8 @@
  * Shows lunar date, solar terms, zodiac.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface LunarCalendarProps {
   className?: string;
@@ -23,10 +24,7 @@ const SOLAR_TERMS = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分",
 export function LunarCalendar({ className = "" }: LunarCalendarProps) {
   const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setNow(new Date()), 60000);
 
   // Simplified: use a rough approximation for lunar date
   // In production, use a proper lunar calendar library

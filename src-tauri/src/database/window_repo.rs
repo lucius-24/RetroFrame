@@ -192,10 +192,13 @@ pub fn list_by_type(conn: &Connection, window_type: &str) -> AppResult<Vec<Windo
 /// - For "widget" type: requires non-empty widget_type in config
 /// - For other types: requires valid JSON config with at least a "mode" field
 /// - Always preserves the "main" window
+///
 /// Returns the number of deleted records.
 pub fn cleanup_invalid_windows(conn: &Connection) -> AppResult<usize> {
     let mut stmt = conn
-        .prepare(&format!("SELECT window_id, window_type, config FROM window_states WHERE window_id != 'main'"))
+        .prepare(
+            "SELECT window_id, window_type, config FROM window_states WHERE window_id != 'main'",
+        )
         .map_err(|e| AppError::DatabaseError(format!("Prepare cleanup: {}", e)))?;
 
     let rows = stmt
@@ -209,7 +212,8 @@ pub fn cleanup_invalid_windows(conn: &Connection) -> AppResult<usize> {
 
     let mut to_delete = Vec::new();
     for row in rows {
-        let (id, wtype, config) = row.map_err(|e| AppError::DatabaseError(format!("Row cleanup: {}", e)))?;
+        let (id, wtype, config) =
+            row.map_err(|e| AppError::DatabaseError(format!("Row cleanup: {}", e)))?;
         let is_valid = serde_json::from_str::<serde_json::Value>(&config)
             .ok()
             .map(|v| {
@@ -233,8 +237,11 @@ pub fn cleanup_invalid_windows(conn: &Connection) -> AppResult<usize> {
     let count = to_delete.len();
     for id in &to_delete {
         tracing::warn!(window_id = %id, "清理无效窗口记录");
-        conn.execute("DELETE FROM window_states WHERE window_id = ?1", params![id])
-            .map_err(|e| AppError::DatabaseError(format!("Delete invalid window {}: {}", id, e)))?;
+        conn.execute(
+            "DELETE FROM window_states WHERE window_id = ?1",
+            params![id],
+        )
+        .map_err(|e| AppError::DatabaseError(format!("Delete invalid window {}: {}", id, e)))?;
     }
     Ok(count)
 }

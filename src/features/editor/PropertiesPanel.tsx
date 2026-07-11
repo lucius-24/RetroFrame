@@ -1,7 +1,7 @@
 import { useEditorStore } from "./editorStore";
 
 export function PropertiesPanel() {
-  const { widgets, selectedId, updateWidget } = useEditorStore();
+  const { widgets, selectedId, updateWidget, pushHistory } = useEditorStore();
   const selected = widgets.find((w) => w.id === selectedId);
 
   if (!selected) {
@@ -34,6 +34,7 @@ export function PropertiesPanel() {
             type="text"
             value={selected.name}
             onChange={(e) => handleChange("name", e.target.value)}
+            onBlur={pushHistory}
           />
         </label>
       </div>
@@ -47,6 +48,7 @@ export function PropertiesPanel() {
               type="number"
               value={Math.round(selected.x)}
               onChange={(e) => handleChange("x", Number(e.target.value))}
+              onBlur={pushHistory}
             />
           </label>
           <label className="prop-field">
@@ -55,6 +57,7 @@ export function PropertiesPanel() {
               type="number"
               value={Math.round(selected.y)}
               onChange={(e) => handleChange("y", Number(e.target.value))}
+              onBlur={pushHistory}
             />
           </label>
           <label className="prop-field">
@@ -65,6 +68,7 @@ export function PropertiesPanel() {
               onChange={(e) =>
                 handleChange("width", Math.max(20, Number(e.target.value)))
               }
+              onBlur={pushHistory}
             />
           </label>
           <label className="prop-field">
@@ -75,6 +79,7 @@ export function PropertiesPanel() {
               onChange={(e) =>
                 handleChange("height", Math.max(20, Number(e.target.value)))
               }
+              onBlur={pushHistory}
             />
           </label>
           <label className="prop-field">
@@ -83,6 +88,7 @@ export function PropertiesPanel() {
               type="number"
               value={Math.round(selected.rotation)}
               onChange={(e) => handleChange("rotation", Number(e.target.value))}
+              onBlur={pushHistory}
             />
           </label>
           <label className="prop-field">
@@ -93,6 +99,7 @@ export function PropertiesPanel() {
               onChange={(e) =>
                 handleChange("z_index", Math.max(0, Number(e.target.value)))
               }
+              onBlur={pushHistory}
             />
           </label>
         </div>
@@ -104,7 +111,10 @@ export function PropertiesPanel() {
           <input
             type="checkbox"
             checked={selected.enabled}
-            onChange={(e) => handleChange("enabled", e.target.checked)}
+            onChange={(e) => {
+              handleChange("enabled", e.target.checked);
+              pushHistory();
+            }}
           />
           <span>启用</span>
         </label>

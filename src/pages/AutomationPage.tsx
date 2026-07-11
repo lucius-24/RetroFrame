@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
 import { getAllScenes } from "../features/scene/sceneStore";
-import { WIDGET_CATALOG } from "./WidgetCenter";
+import { WIDGET_BY_ID, WIDGET_CATALOG } from "../widgets/catalog";
 import "../widgets/widgets.css";
 import "../styles/pages.css";
 
@@ -34,12 +34,12 @@ const TRIGGER_TYPES: Record<string, { label: string; icon: string }> = {
 };
 
 // ── 动作类型 ──
-const ACTION_TYPES: Record<string, { label: string; icon: string }> = {
-  switch_scene: { label: "切换场景", icon: "🎭" },
-  show_widget: { label: "显示组件", icon: "🧩" },
-  hide_widget: { label: "隐藏组件", icon: "👻" },
-  notify: { label: "发送通知", icon: "🔔" },
-  open_url: { label: "打开网址", icon: "🔗" },
+const ACTION_TYPES: Record<string, { label: string; icon: string; field: string }> = {
+  switch_scene: { label: "切换场景", icon: "🎭", field: "scene_id" },
+  show_widget: { label: "显示组件", icon: "🧩", field: "widget_id" },
+  hide_widget: { label: "隐藏组件", icon: "👻", field: "widget_id" },
+  notify: { label: "发送通知", icon: "🔔", field: "message" },
+  open_url: { label: "打开网址", icon: "🔗", field: "url" },
 };
 
 // ── 规则模板：一键创建常见规则 ──
@@ -199,8 +199,27 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
     }
     // 自定义模板：合并默认配置
     if (tpl.id === "tpl-custom") {
-      Object.assign(triggerConfig, { time: fieldValues.time || "12:00" });
-      Object.assign(actionConfig, { message: fieldValues.message || "通知" });
+      if (tpl.triggerType === "time") {
+        triggerConfig.time = fieldValues.time || "12:00";
+      } else if (tpl.triggerType === "weekday") {
+        triggerConfig.time = fieldValues.time || "12:00";
+        triggerConfig.days = fieldValues.days || "1,2,3,4,5";
+      }
+      const actionField = ACTION_TYPES[tpl.actionType]?.field;
+      if (actionField) {
+        actionConfig[actionField] = fieldValues[actionField]
+          || (actionField === "message" ? "通知" : "");
+      }
+    }
+    const missingTemplateField = tpl.fields.find((field) => !fieldValues[field.key]?.trim());
+    if (missingTemplateField) {
+      notify("error", "无法创建规则", `请填写${missingTemplateField.label}`);
+      return;
+    }
+    const requiredActionField = ACTION_TYPES[tpl.actionType]?.field;
+    if (requiredActionField && !actionConfig[requiredActionField]?.trim()) {
+      notify("error", "无法创建规则", "请完整配置执行动作");
+      return;
     }
 
     const newRule: Rule = {
@@ -224,6 +243,8 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
   };
 
   const deleteRule = (id: string) => {
+    const rule = rules.find((item) => item.id === id);
+    if (!window.confirm(`确定删除规则“${rule?.name || id}”吗？`)) return;
     saveRules(rules.filter(r => r.id !== id));
   };
 
@@ -273,7 +294,7 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
                           {(ac.scene_id || ac.widget_id || ac.message || ac.url) && (
                             <span className="auto-rule-node-detail">
                               {ac.scene_id && scenes.find(s => s.id === ac.scene_id)?.name}
-                              {ac.widget_id && WIDGET_CATALOG.find(w => w.id === ac.widget_id)?.name}
+                              {ac.widget_id && WIDGET_BY_ID.get(ac.widget_id)?.name}
                               {ac.message && ac.message.slice(0, 20)}
                               {ac.url && ac.url.slice(0, 30)}
                             </span>
@@ -284,10 +305,13 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
                     <div className="auto-rule-info">
                       <span className="auto-rule-name">{rule.name}</span>
                       <div className="auto-rule-actions">
-                        <button className={`toggle-btn ${rule.enabled ? "on" : ""}`} onClick={() => toggleRule(rule.id)}>
+                        <button className={`toggle-btn ${rule.enabled ? "on" : ""}`}
+                          role="switch" aria-label={`${rule.name}启用状态`} aria-checked={rule.enabled}
+                          onClick={() => toggleRule(rule.id)}>
                           <div className="toggle-thumb" />
                         </button>
-                        <button className="auto-rule-delete" onClick={() => deleteRule(rule.id)}>✕</button>
+                        <button className="auto-rule-delete" aria-label={`删除规则${rule.name}`}
+                          onClick={() => deleteRule(rule.id)}>✕</button>
                       </div>
                     </div>
                   </div>
@@ -321,33 +345,33 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
               <button className="header-btn auto-tpl-back" onClick={() => setActiveTemplate(null)}>← 换模板</button>
             </div>
             <div className="auto-create-form">
-              <label className="auto-field-label">规则名称</label>
-              <input className="countdown-input auto-field-input" value={ruleName}
+              <label className="auto-field-label" htmlFor="automation-rule-name">规则名称</label>
+              <input id="automation-rule-name" className="countdown-input auto-field-input" value={ruleName}
                 onChange={e => setRuleName(e.target.value)} placeholder="给规则起个名字" />
 
               {activeTemplate.fields.map(f => (
                 <div key={f.key} className="auto-field">
-                  <label className="auto-field-label">{f.label}</label>
+                  <label className="auto-field-label" htmlFor={`automation-${f.key}`}>{f.label}</label>
                   {f.type === "time" ? (
-                    <input type="time" className="settings-select auto-field-input"
+                    <input id={`automation-${f.key}`} type="time" className="settings-select auto-field-input"
                       value={fieldValues[f.key] || f.defaultValue || ""}
                       onChange={e => setFieldValues({ ...fieldValues, [f.key]: e.target.value })} />
                   ) : f.type === "select-scene" ? (
-                    <select className="settings-select auto-field-input"
+                    <select id={`automation-${f.key}`} className="settings-select auto-field-input"
                       value={fieldValues[f.key] || ""}
                       onChange={e => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}>
                       <option value="">选择场景...</option>
                       {scenes.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
                   ) : f.type === "select-widget" ? (
-                    <select className="settings-select auto-field-input"
+                    <select id={`automation-${f.key}`} className="settings-select auto-field-input"
                       value={fieldValues[f.key] || ""}
                       onChange={e => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}>
                       <option value="">选择组件...</option>
                       {WIDGET_CATALOG.map(w => <option key={w.id} value={w.id}>{w.icon} {w.name}</option>)}
                     </select>
                   ) : (
-                    <input className="countdown-input auto-field-input"
+                    <input id={`automation-${f.key}`} className="countdown-input auto-field-input"
                       placeholder={f.placeholder}
                       value={fieldValues[f.key] || ""}
                       onChange={e => setFieldValues({ ...fieldValues, [f.key]: e.target.value })} />
@@ -358,21 +382,75 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
               {activeTemplate.id === "tpl-custom" && (
                 <>
                   <div className="auto-field">
-                    <label className="auto-field-label">触发条件</label>
-                    <select className="settings-select auto-field-input"
+                    <label className="auto-field-label" htmlFor="automation-trigger-type">触发条件</label>
+                    <select id="automation-trigger-type" className="settings-select auto-field-input"
                       value={activeTemplate.triggerType}
                       onChange={e => setActiveTemplate({ ...activeTemplate, triggerType: e.target.value })}>
                       {Object.entries(TRIGGER_TYPES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
                     </select>
                   </div>
+                  {(activeTemplate.triggerType === "time" || activeTemplate.triggerType === "weekday") && (
+                    <div className="auto-field">
+                      <label className="auto-field-label" htmlFor="automation-custom-time">触发时间</label>
+                      <input id="automation-custom-time" type="time" className="settings-select auto-field-input"
+                        value={fieldValues.time || "12:00"}
+                        onChange={e => setFieldValues({ ...fieldValues, time: e.target.value })} />
+                    </div>
+                  )}
+                  {activeTemplate.triggerType === "weekday" && (
+                    <div className="auto-field">
+                      <label className="auto-field-label" htmlFor="automation-custom-days">星期</label>
+                      <input id="automation-custom-days" className="countdown-input auto-field-input"
+                        placeholder="1,2,3,4,5（周一至周五）" value={fieldValues.days || "1,2,3,4,5"}
+                        onChange={e => setFieldValues({ ...fieldValues, days: e.target.value })} />
+                    </div>
+                  )}
                   <div className="auto-field">
-                    <label className="auto-field-label">执行动作</label>
-                    <select className="settings-select auto-field-input"
+                    <label className="auto-field-label" htmlFor="automation-action-type">执行动作</label>
+                    <select id="automation-action-type" className="settings-select auto-field-input"
                       value={activeTemplate.actionType}
                       onChange={e => setActiveTemplate({ ...activeTemplate, actionType: e.target.value })}>
                       {Object.entries(ACTION_TYPES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
                     </select>
                   </div>
+                  {activeTemplate.actionType === "switch_scene" && (
+                    <div className="auto-field">
+                      <label className="auto-field-label" htmlFor="automation-custom-scene">目标场景</label>
+                      <select id="automation-custom-scene" className="settings-select auto-field-input"
+                        value={fieldValues.scene_id || ""}
+                        onChange={e => setFieldValues({ ...fieldValues, scene_id: e.target.value })}>
+                        <option value="">选择场景...</option>
+                        {scenes.map(scene => <option key={scene.id} value={scene.id}>{scene.name}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  {(activeTemplate.actionType === "show_widget" || activeTemplate.actionType === "hide_widget") && (
+                    <div className="auto-field">
+                      <label className="auto-field-label" htmlFor="automation-custom-widget">目标组件</label>
+                      <select id="automation-custom-widget" className="settings-select auto-field-input"
+                        value={fieldValues.widget_id || ""}
+                        onChange={e => setFieldValues({ ...fieldValues, widget_id: e.target.value })}>
+                        <option value="">选择组件...</option>
+                        {WIDGET_CATALOG.map(widget => <option key={widget.id} value={widget.id}>{widget.icon} {widget.name}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  {(activeTemplate.actionType === "notify" || activeTemplate.actionType === "open_url") && (
+                    <div className="auto-field">
+                      <label className="auto-field-label" htmlFor="automation-custom-action-value">
+                        {activeTemplate.actionType === "notify" ? "通知内容" : "网址"}
+                      </label>
+                      <input id="automation-custom-action-value"
+                        type={activeTemplate.actionType === "open_url" ? "url" : "text"}
+                        className="countdown-input auto-field-input"
+                        placeholder={activeTemplate.actionType === "notify" ? "通知内容" : "https://example.com"}
+                        value={fieldValues[ACTION_TYPES[activeTemplate.actionType].field] || ""}
+                        onChange={e => setFieldValues({
+                          ...fieldValues,
+                          [ACTION_TYPES[activeTemplate.actionType].field]: e.target.value,
+                        })} />
+                    </div>
+                  )}
                 </>
               )}
 

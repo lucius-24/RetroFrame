@@ -3,8 +3,9 @@
  * Repo stats with PR/Commit info, configurable owner/repo.
  */
 
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface GithubWidgetProps {
   owner?: string;
@@ -62,8 +63,7 @@ export function GithubWidget({
   }, []);
 
   // Fetch repo data
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = useCallback(async () => {
       setLoading(true);
       setError(null);
       try {
@@ -74,22 +74,25 @@ export function GithubWidget({
         setError(String(e));
       }
       setLoading(false);
-    };
+  }, [owner, repo]);
 
-    const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
       try {
         const result = await invoke<GithubStats>("fetch_github_stats", { owner, repo });
         setStats(result);
       } catch (e) {
         console.error("GitHub stats failed:", e);
       }
-    };
-
-    fetchData();
-    fetchStats();
-    const timer = setInterval(() => { fetchData(); fetchStats(); }, 1800000);
-    return () => clearInterval(timer);
   }, [owner, repo]);
+
+  const refresh = useCallback(async () => {
+    await Promise.allSettled([fetchData(), fetchStats()]);
+  }, [fetchData, fetchStats]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  useScheduler(refresh, 1800000);
 
   const saveRepo = async () => {
     setOwner(editOwner);

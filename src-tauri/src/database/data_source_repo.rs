@@ -59,10 +59,64 @@ fn row_to_ds(row: &rusqlite::Row) -> rusqlite::Result<DataSource> {
     })
 }
 
+fn contains_sensitive_key(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Object(map) => map.iter().any(|(key, value)| {
+            let normalized: String = key
+                .chars()
+                .filter(|character| character.is_ascii_alphanumeric())
+                .flat_map(char::to_lowercase)
+                .collect();
+            matches!(
+                normalized.as_str(),
+                "apikey"
+                    | "token"
+                    | "accesstoken"
+                    | "secret"
+                    | "password"
+                    | "authorization"
+                    | "cookie"
+                    | "privatekey"
+                    | "accesskey"
+            ) || contains_sensitive_key(value)
+        }),
+        serde_json::Value::Array(values) => values.iter().any(contains_sensitive_key),
+        _ => false,
+    }
+}
+
+fn validate_fields(name: &str, config: &str, refresh: i64) -> AppResult<()> {
+    if name.trim().is_empty() || name.chars().count() > 100 {
+        return Err(AppError::InvalidConfig(
+            "数据源名称长度必须为 1-100 个字符".into(),
+        ));
+    }
+    if !(5..=86_400).contains(&refresh) {
+        return Err(AppError::InvalidConfig("刷新间隔必须为 5-86400 秒".into()));
+    }
+    if config.len() > 1024 * 1024 {
+        return Err(AppError::InvalidConfig("数据源配置不能超过 1 MB".into()));
+    }
+    let value: serde_json::Value = serde_json::from_str(config)
+        .map_err(|error| AppError::InvalidConfig(format!("数据源配置 JSON 无效: {}", error)))?;
+    if !value.is_object() {
+        return Err(AppError::InvalidConfig("数据源配置必须是 JSON 对象".into()));
+    }
+    if contains_sensitive_key(&value) {
+        return Err(AppError::InvalidConfig(
+            "配置中包含敏感凭据字段；当前版本不允许明文保存凭据".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// List all data sources.
 pub fn list(conn: &Connection) -> AppResult<Vec<DataSource>> {
     let mut stmt = conn
-        .prepare(&format!("SELECT {} FROM data_sources ORDER BY name", SELECT_COLS))
+        .prepare(&format!(
+            "SELECT {} FROM data_sources ORDER BY name",
+            SELECT_COLS
+        ))
         .map_err(|e| AppError::DatabaseError(format!("Prepare list data_sources: {}", e)))?;
     let rows = stmt
         .query_map([], row_to_ds)
@@ -86,6 +140,7 @@ pub fn create(conn: &Connection, input: CreateDataSourceInput) -> AppResult<Data
     let id = new_id();
     let config = input.config.unwrap_or_else(|| "{}".to_string());
     let refresh = input.refresh_interval.unwrap_or(60);
+    validate_fields(&input.name, &config, refresh)?;
     let enabled = input.enabled.unwrap_or(true) as i32;
     conn.execute(
         "INSERT INTO data_sources (id, type, name, config, refresh_interval, enabled)
@@ -102,6 +157,7 @@ pub fn update(conn: &Connection, id: &str, input: UpdateDataSourceInput) -> AppR
     let name = input.name.unwrap_or(current.name);
     let config = input.config.unwrap_or(current.config);
     let refresh = input.refresh_interval.unwrap_or(current.refresh_interval);
+    validate_fields(&name, &config, refresh)?;
     let enabled = input.enabled.unwrap_or(current.enabled) as i32;
     conn.execute(
         "UPDATE data_sources SET name=?2, config=?3, refresh_interval=?4, enabled=?5,
@@ -137,4 +193,28 @@ pub fn record_error(conn: &Connection, id: &str, error: &str) -> AppResult<()> {
     )
     .map_err(|e| AppError::DatabaseError(format!("Record error: {}", e)))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_safe_config() {
+        assert!(validate_fields("Public API", r#"{"url":"https://example.com"}"#, 60).is_ok());
+    }
+
+    #[test]
+    fn rejects_credentials_and_invalid_bounds() {
+        assert!(validate_fields(
+            "API",
+            r#"{"headers":{"Authorization":"Bearer secret"}}"#,
+            60
+        )
+        .is_err());
+        assert!(validate_fields("API", r#"{"api_key":"secret"}"#, 60).is_err());
+        assert!(validate_fields("", "{}", 60).is_err());
+        assert!(validate_fields("API", "[]", 60).is_err());
+        assert!(validate_fields("API", "{}", 1).is_err());
+    }
 }

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface RssItem {
   title: string;
@@ -22,10 +23,8 @@ export function RssWidget({
   const [items, setItems] = useState<RssItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!url) return;
-
-    const fetchRss = async () => {
+  const fetchRss = useCallback(async () => {
+      if (!url) return;
       try {
         const result = await invoke<RssItem[]>("fetch_rss", { url, maxItems });
         setItems(result);
@@ -33,12 +32,11 @@ export function RssWidget({
       } catch (err) {
         setError(String(err));
       }
-    };
-
-    fetchRss();
-    const timer = setInterval(fetchRss, 300000); // 5 min
-    return () => clearInterval(timer);
   }, [url, maxItems]);
+  useEffect(() => {
+    fetchRss();
+  }, [fetchRss]);
+  useScheduler(fetchRss, 300000);
 
   if (!url) {
     return (

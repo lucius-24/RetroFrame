@@ -2,7 +2,8 @@
  * GoldPrice Widget — 贵金属价格
  * 显示黄金/白银/铂金的每克价格，模拟数据 + 随机微小波动，每 60 秒更新
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface Metal {
   code: string;
@@ -21,17 +22,14 @@ export function GoldPrice({ className = "" }: { className?: string }) {
   const [metals, setMetals] = useState<Metal[]>(INITIAL);
 
   // 每 60 秒模拟价格波动（±0.8%）
-  useEffect(() => {
-    const timer = setInterval(() => {
+  useScheduler(() => {
       setMetals((prev) =>
         prev.map((m) => {
           const delta = m.price * (Math.random() - 0.5) * 0.008;
           return { ...m, prev: m.price, price: parseFloat((m.price + delta).toFixed(2)) };
         })
       );
-    }, 60000);
-    return () => clearInterval(timer);
-  }, []);
+  }, 60000);
 
   return (
     <div className={`gold-price ${className}`}>

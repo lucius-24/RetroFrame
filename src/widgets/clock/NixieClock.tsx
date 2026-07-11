@@ -4,7 +4,8 @@
  * Warm orange glow, vacuum tube aesthetic.
  */
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 interface NixieClockProps {
   className?: string;
@@ -13,10 +14,7 @@ interface NixieClockProps {
 export function NixieClock({ className = "" }: NixieClockProps) {
   const [time, setTime] = useState(new Date());
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => setTime(new Date()), 1000);
 
   const h = String(time.getHours()).padStart(2, "0");
   const m = String(time.getMinutes()).padStart(2, "0");

@@ -2,7 +2,8 @@
  * Game of Life Widget — 康威生命游戏
  * 30x20 网格，随机初始化，每200ms更新一代
  */
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
+import { useScheduler } from "../../shared/useScheduler";
 
 const COLS = 30;
 const ROWS = 20;
@@ -42,36 +43,35 @@ export function GameOfLife({ className = "" }: { className?: string }) {
   const gridRef = useRef<number[][]>(initGrid());
   const [gen, setGen] = useState(0);
 
-  // 每200ms更新一代并重绘
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const grid = gridRef.current;
+    ctx.fillStyle = "#0a0e1a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#00e5ff";
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (grid[y][x]) ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     canvas.width = COLS * CELL;
     canvas.height = ROWS * CELL;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const draw = () => {
-      const grid = gridRef.current;
-      ctx.fillStyle = "#0a0e1a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#00e5ff";
-      for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) {
-          if (grid[y][x]) ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
-        }
-      }
-    };
-
     draw();
-    const timer = setInterval(() => {
-      gridRef.current = nextGen(gridRef.current);
-      setGen((g) => g + 1);
-      draw();
-    }, 200);
+  }, [draw]);
 
-    return () => clearInterval(timer);
-  }, []);
+  useScheduler(() => {
+    gridRef.current = nextGen(gridRef.current);
+    setGen((g) => g + 1);
+    draw();
+  }, 200);
 
   return (
     <div className={`game-of-life ${className}`}>

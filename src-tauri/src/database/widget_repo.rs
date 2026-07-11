@@ -4,6 +4,7 @@ use super::models::new_id;
 use crate::error::{AppError, AppResult};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// Widget instance entity.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -61,6 +62,22 @@ pub struct UpdateWidgetInput {
     pub behavior_config: Option<String>,
     pub window_config: Option<String>,
     pub enabled: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SaveSceneWidgetInput {
+    pub id: String,
+    pub widget_type: String,
+    pub name: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub z_index: i32,
+    pub rotation: f64,
+    pub style_config: String,
+    pub data_config: String,
+    pub enabled: bool,
 }
 
 /// List all widget instances for a scene.
@@ -272,4 +289,151 @@ pub fn delete(conn: &Connection, id: &str) -> AppResult<()> {
         return Err(AppError::WidgetError(format!("Widget not found: {}", id)));
     }
     Ok(())
+}
+
+/// Atomically replace the editable widget layout for a scene.
+pub fn save_scene_widgets(
+    conn: &Connection,
+    scene_id: &str,
+    widgets: &[SaveSceneWidgetInput],
+) -> AppResult<Vec<WidgetInstance>> {
+    if widgets.len() > 100 {
+        return Err(AppError::InvalidConfig(
+            "单个场景最多包含 100 个组件".into(),
+        ));
+    }
+    crate::database::scene_repo::get_by_id(conn, scene_id)?;
+    let mut ids = HashSet::with_capacity(widgets.len());
+    for widget in widgets {
+        if widget.id.trim().is_empty()
+            || widget.widget_type.trim().is_empty()
+            || !ids.insert(widget.id.clone())
+            || ![
+                widget.x,
+                widget.y,
+                widget.width,
+                widget.height,
+                widget.rotation,
+            ]
+            .iter()
+            .all(|value| value.is_finite())
+            || !(20.0..=10_000.0).contains(&widget.width)
+            || !(20.0..=10_000.0).contains(&widget.height)
+        {
+            return Err(AppError::InvalidConfig("组件布局数据无效".into()));
+        }
+        for config in [&widget.style_config, &widget.data_config] {
+            let value: serde_json::Value = serde_json::from_str(config)
+                .map_err(|error| AppError::InvalidConfig(format!("组件配置无效: {}", error)))?;
+            if !value.is_object() {
+                return Err(AppError::InvalidConfig("组件配置必须是 JSON 对象".into()));
+            }
+        }
+    }
+
+    let transaction = conn
+        .unchecked_transaction()
+        .map_err(|error| AppError::DatabaseError(format!("Begin scene save: {}", error)))?;
+    let existing = list_by_scene(&transaction, scene_id)?;
+    for widget in widgets {
+        let affected = transaction
+            .execute(
+                "INSERT INTO widget_instances (
+                    id, scene_id, widget_type, name, x, y, width, height, z_index,
+                    rotation, style_config, data_config, behavior_config, window_config, enabled
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, '{}', '{}', ?13)
+                 ON CONFLICT(id) DO UPDATE SET
+                    widget_type=excluded.widget_type, name=excluded.name, x=excluded.x, y=excluded.y,
+                    width=excluded.width, height=excluded.height, z_index=excluded.z_index,
+                    rotation=excluded.rotation, style_config=excluded.style_config,
+                    data_config=excluded.data_config, enabled=excluded.enabled,
+                    updated_at=datetime('now')
+                 WHERE widget_instances.scene_id = excluded.scene_id",
+                params![
+                    widget.id,
+                    scene_id,
+                    widget.widget_type,
+                    widget.name,
+                    widget.x,
+                    widget.y,
+                    widget.width,
+                    widget.height,
+                    widget.z_index,
+                    widget.rotation,
+                    widget.style_config,
+                    widget.data_config,
+                    if widget.enabled { 1 } else { 0 },
+                ],
+            )
+            .map_err(|error| AppError::DatabaseError(format!("Upsert scene widget: {}", error)))?;
+        if affected == 0 {
+            return Err(AppError::InvalidConfig(format!(
+                "组件 ID 已属于其他场景: {}",
+                widget.id
+            )));
+        }
+    }
+    for widget in existing {
+        if !ids.contains(&widget.id) {
+            transaction
+                .execute(
+                    "DELETE FROM widget_instances WHERE id = ?1 AND scene_id = ?2",
+                    params![widget.id, scene_id],
+                )
+                .map_err(|error| {
+                    AppError::DatabaseError(format!("Delete removed scene widget: {}", error))
+                })?;
+        }
+    }
+    transaction
+        .commit()
+        .map_err(|error| AppError::DatabaseError(format!("Commit scene save: {}", error)))?;
+    list_by_scene(conn, scene_id)
+}
+
+#[cfg(test)]
+mod save_scene_tests {
+    use super::*;
+
+    fn widget(id: &str, name: &str) -> SaveSceneWidgetInput {
+        SaveSceneWidgetInput {
+            id: id.into(),
+            widget_type: "com.retroframe.clock.digital".into(),
+            name: name.into(),
+            x: 10.0,
+            y: 20.0,
+            width: 240.0,
+            height: 160.0,
+            z_index: 0,
+            rotation: 0.0,
+            style_config: "{}".into(),
+            data_config: "{}".into(),
+            enabled: true,
+        }
+    }
+
+    #[test]
+    fn atomically_upserts_and_removes_widgets() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::migration::run_migrations(&conn).unwrap();
+        let scene = crate::database::scene_repo::create(
+            &conn,
+            crate::database::models::CreateSceneInput {
+                name: "Editor test".into(),
+                description: None,
+                layout_mode: None,
+                monitor_id: None,
+                background_config: None,
+                automation_config: None,
+                is_default: None,
+            },
+        )
+        .unwrap();
+
+        let saved = save_scene_widgets(&conn, &scene.id, &[widget("one", "One")]).unwrap();
+        assert_eq!(saved.len(), 1);
+        let saved = save_scene_widgets(&conn, &scene.id, &[widget("two", "Two")]).unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].id, "two");
+    }
 }
