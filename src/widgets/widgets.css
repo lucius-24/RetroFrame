@@ -1452,3 +1452,35 @@
 /* ── Flip Clock Center Fix ───────────────────────────────── */
 /* 已迁移到 pages.css 统一管理，使用 height:200% + flex 居中方案 */
 /* 此处保留空占位，避免 widgets.css 其他部分引用断裂 */
+.widget-loading {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  color: var(--text-dim, #7f98a8);
+  font-size: clamp(0.7rem, 2.5cqw, 0.9rem);
+}
+
+.widget-loading__indicator {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: widget-loading-spin 700ms linear infinite;
+}
+
+@keyframes widget-loading-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-loading__indicator {
+    animation: none;
+  }
+}

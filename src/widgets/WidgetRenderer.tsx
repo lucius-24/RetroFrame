@@ -1,54 +1,68 @@
-import { VideoPlayer } from "./media/VideoPlayer";
-import { MusicSpectrum } from "./media/MusicSpectrum";
-import { PixelArtWidget } from "./pixel/PixelArtWidget";
-import { Anniversary } from "./time/Anniversary";
-import { StockWidget } from "./finance/StockWidget";
-import { RssWidget } from "./info/RssWidget";
-import { DigitalClock } from "./clock/DigitalClock";
-import { FlipClock } from "./clock/FlipClock";
-import { AnalogClock } from "./clock/AnalogClock";
-import { WorldClock } from "./clock/WorldClock";
-import { NixieClock } from "./clock/NixieClock";
-import { CrtClock } from "./clock/CrtClock";
-import { LunarCalendar } from "./clock/LunarCalendar";
-import { Stopwatch } from "./clock/Stopwatch";
-import { DateDisplay } from "./date/DateDisplay";
-import { ImageAlbum } from "./album/ImageAlbum";
-import { GifPlayer } from "./album/GifPlayer";
-import { SystemMonitor } from "./system/SystemMonitor";
-import { DiskSpace } from "./system/DiskSpace";
-import { SystemUptime } from "./system/SystemUptime";
-import { WeatherWidget } from "./weather/WeatherWidget";
-import { GithubWidget } from "./github/GithubWidget";
-import { Countdown } from "./time/Countdown";
-import { Pomodoro } from "./time/Pomodoro";
-import { NetworkSpeed } from "./network/NetworkSpeed";
-import { NetworkInfo } from "./network/NetworkInfo";
-import { SubscriptionTracker } from "./subscription/SubscriptionTracker";
-import { HttpMonitor } from "./monitor/HttpMonitor";
-// 新增组件
-import { PhotoWall } from "./album/PhotoWall";
-import { ColorPalette } from "./media/ColorPalette";
-import { JsonFormatter } from "./dev/JsonFormatter";
-import { RegexTester } from "./dev/RegexTester";
-import { TimestampConverter } from "./dev/TimestampConverter";
-import { Snake } from "./game/Snake";
-import { GameOfLife } from "./game/GameOfLife";
-import { ParticleField } from "./game/ParticleField";
-import { MonthCalendar } from "./date/MonthCalendar";
-import { TodoList } from "./productivity/TodoList";
-import { HabitTracker } from "./productivity/HabitTracker";
-import { WaterReminder } from "./productivity/WaterReminder";
-import { QuickNote } from "./productivity/QuickNote";
-import { Calculator } from "./productivity/Calculator";
-import { QrCode } from "./dev/QrCode";
-import { UnitConverter } from "./dev/UnitConverter";
-import { ExchangeRate } from "./finance/ExchangeRate";
-import { CryptoPrice } from "./finance/CryptoPrice";
-import { FundPrice } from "./finance/FundPrice";
-import { GoldPrice } from "./finance/GoldPrice";
-import { YoutubeStats } from "./social/YoutubeStats";
-import { BilibiliStats } from "./social/BilibiliStats";
+import { lazy, Suspense, type ComponentType } from "react";
+
+function lazyNamed<T extends ComponentType<Record<string, unknown>>>(
+  loader: () => Promise<Record<string, unknown>>,
+  exportName: string,
+) {
+  return lazy(async () => ({ default: (await loader())[exportName] as T }));
+}
+
+const DigitalClock = lazyNamed(() => import("./clock/DigitalClock"), "DigitalClock");
+const FlipClock = lazyNamed(() => import("./clock/FlipClock"), "FlipClock");
+const AnalogClock = lazyNamed(() => import("./clock/AnalogClock"), "AnalogClock");
+const WorldClock = lazyNamed(() => import("./clock/WorldClock"), "WorldClock");
+const NixieClock = lazyNamed(() => import("./clock/NixieClock"), "NixieClock");
+const CrtClock = lazyNamed(() => import("./clock/CrtClock"), "CrtClock");
+const LunarCalendar = lazyNamed(() => import("./clock/LunarCalendar"), "LunarCalendar");
+const Stopwatch = lazyNamed(() => import("./clock/Stopwatch"), "Stopwatch");
+const DateDisplay = lazyNamed(() => import("./date/DateDisplay"), "DateDisplay");
+const MonthCalendar = lazyNamed(() => import("./date/MonthCalendar"), "MonthCalendar");
+const ImageAlbum = lazyNamed(() => import("./album/ImageAlbum"), "ImageAlbum");
+const GifPlayer = lazyNamed(() => import("./album/GifPlayer"), "GifPlayer");
+const PhotoWall = lazyNamed(() => import("./album/PhotoWall"), "PhotoWall");
+const SystemMonitor = lazyNamed(() => import("./system/SystemMonitor"), "SystemMonitor");
+const DiskSpace = lazyNamed(() => import("./system/DiskSpace"), "DiskSpace");
+const SystemUptime = lazyNamed(() => import("./system/SystemUptime"), "SystemUptime");
+const WeatherWidget = lazyNamed(() => import("./weather/WeatherWidget"), "WeatherWidget");
+const GithubWidget = lazyNamed(() => import("./github/GithubWidget"), "GithubWidget");
+const Countdown = lazyNamed(() => import("./time/Countdown"), "Countdown");
+const Pomodoro = lazyNamed(() => import("./time/Pomodoro"), "Pomodoro");
+const Anniversary = lazyNamed(() => import("./time/Anniversary"), "Anniversary");
+const NetworkSpeed = lazyNamed(() => import("./network/NetworkSpeed"), "NetworkSpeed");
+const NetworkInfo = lazyNamed(() => import("./network/NetworkInfo"), "NetworkInfo");
+const SubscriptionTracker = lazyNamed(
+  () => import("./subscription/SubscriptionTracker"),
+  "SubscriptionTracker",
+);
+const HttpMonitor = lazyNamed(() => import("./monitor/HttpMonitor"), "HttpMonitor");
+const VideoPlayer = lazyNamed(() => import("./media/VideoPlayer"), "VideoPlayer");
+const MusicSpectrum = lazyNamed(() => import("./media/MusicSpectrum"), "MusicSpectrum");
+const ColorPalette = lazyNamed(() => import("./media/ColorPalette"), "ColorPalette");
+const PixelArtWidget = lazyNamed(() => import("./pixel/PixelArtWidget"), "PixelArtWidget");
+const StockWidget = lazyNamed(() => import("./finance/StockWidget"), "StockWidget");
+const ExchangeRate = lazyNamed(() => import("./finance/ExchangeRate"), "ExchangeRate");
+const CryptoPrice = lazyNamed(() => import("./finance/CryptoPrice"), "CryptoPrice");
+const FundPrice = lazyNamed(() => import("./finance/FundPrice"), "FundPrice");
+const GoldPrice = lazyNamed(() => import("./finance/GoldPrice"), "GoldPrice");
+const RssWidget = lazyNamed(() => import("./info/RssWidget"), "RssWidget");
+const JsonFormatter = lazyNamed(() => import("./dev/JsonFormatter"), "JsonFormatter");
+const RegexTester = lazyNamed(() => import("./dev/RegexTester"), "RegexTester");
+const TimestampConverter = lazyNamed(
+  () => import("./dev/TimestampConverter"),
+  "TimestampConverter",
+);
+const QrCode = lazyNamed(() => import("./dev/QrCode"), "QrCode");
+const UnitConverter = lazyNamed(() => import("./dev/UnitConverter"), "UnitConverter");
+const Snake = lazyNamed(() => import("./game/Snake"), "Snake");
+const GameOfLife = lazyNamed(() => import("./game/GameOfLife"), "GameOfLife");
+const ParticleField = lazyNamed(() => import("./game/ParticleField"), "ParticleField");
+const TodoList = lazyNamed(() => import("./productivity/TodoList"), "TodoList");
+const HabitTracker = lazyNamed(() => import("./productivity/HabitTracker"), "HabitTracker");
+const WaterReminder = lazyNamed(() => import("./productivity/WaterReminder"), "WaterReminder");
+const QuickNote = lazyNamed(() => import("./productivity/QuickNote"), "QuickNote");
+const Calculator = lazyNamed(() => import("./productivity/Calculator"), "Calculator");
+const YoutubeStats = lazyNamed(() => import("./social/YoutubeStats"), "YoutubeStats");
+const BilibiliStats = lazyNamed(() => import("./social/BilibiliStats"), "BilibiliStats");
 
 interface WidgetRendererProps {
   widgetId: string;
@@ -57,7 +71,7 @@ interface WidgetRendererProps {
   mode?: "scene" | "standalone" | "preview";
 }
 
-export function WidgetRenderer({
+function WidgetContent({
   widgetId,
   config = {},
   className = "",
@@ -234,4 +248,19 @@ export function WidgetRenderer({
         </div>
       );
   }
+}
+
+export function WidgetRenderer(props: WidgetRendererProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className={`widget-loading ${props.className ?? ""}`.trim()} role="status">
+          <span className="widget-loading__indicator" aria-hidden="true" />
+          <span>正在加载组件…</span>
+        </div>
+      }
+    >
+      <WidgetContent {...props} />
+    </Suspense>
+  );
 }

@@ -3,7 +3,7 @@
  * No async init, no database loading — uses built-in defaults immediately.
  */
 
-import { useState, useEffect, memo } from "react";
+import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { WidgetRenderer } from "../widgets";
 import { createWidgetWindow } from "../shared/windowManager";
@@ -11,7 +11,6 @@ import { WidgetCenter } from "./WidgetCenter";
 import { SceneTemplate } from "./SceneTemplate";
 import { SettingsPage } from "./SettingsPage";
 import { AutomationPage } from "./AutomationPage";
-import { SceneEditor } from "../features/editor/SceneEditor";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 import { DataSourcePage } from "./DataSourcePage";
 import { NotificationToast } from "../shared/notifications";
@@ -30,6 +29,10 @@ import retroFrameLogo from "../assets/retroframe-logo.png";
 import "../widgets/widgets.css";
 import "../App.css";
 import "../styles/pages.css";
+
+const SceneEditor = lazy(() =>
+  import("../features/editor/SceneEditor").then((module) => ({ default: module.SceneEditor })),
+);
 
 /**
  * 单个 widget 渲染槽位，用 React.memo 包裹。
@@ -383,14 +386,22 @@ export function HomePage() {
       )}
       {overlay === "editor" && (
         <div className="overlay-page">
-          <SceneEditor
-            sceneId={(editingScene || scene).id}
-            initialScene={editingScene || scene}
-            onClose={() => {
-              setEditingScene(null);
-              setOverlay("none");
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="page-loading" role="status">
+                正在加载场景编辑器…
+              </div>
+            }
+          >
+            <SceneEditor
+              sceneId={(editingScene || scene).id}
+              initialScene={editingScene || scene}
+              onClose={() => {
+                setEditingScene(null);
+                setOverlay("none");
+              }}
+            />
+          </Suspense>
         </div>
       )}
       {overlay === "diagnostics" && (
