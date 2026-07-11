@@ -4,6 +4,7 @@ src-tauri/target/
 
 # Build outputs
 dist/
+coverage/
 src-tauri/gen/
 
 # IDE
