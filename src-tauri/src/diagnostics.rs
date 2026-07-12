@@ -48,11 +48,7 @@ fn read_file_tail(path: &Path) -> std::io::Result<String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn collect_recent_errors_from_dir(directory: &Path, limit: usize) -> Vec<RecentError> {
-    if limit == 0 {
-        return Vec::new();
-    }
-
+fn sorted_log_files(directory: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(directory) else {
         return Vec::new();
     };
@@ -72,9 +68,16 @@ fn collect_recent_errors_from_dir(directory: &Path, limit: usize) -> Vec<RecentE
         })
         .collect();
     files.sort_by_key(|entry| std::cmp::Reverse(entry.0));
+    files.into_iter().map(|(_, path)| path).collect()
+}
+
+fn collect_recent_errors_from_dir(directory: &Path, limit: usize) -> Vec<RecentError> {
+    if limit == 0 {
+        return Vec::new();
+    }
 
     let mut errors = Vec::with_capacity(limit.min(20));
-    for (_, path) in files {
+    for path in sorted_log_files(directory) {
         let Ok(content) = read_file_tail(&path) else {
             continue;
         };
@@ -100,6 +103,28 @@ fn collect_recent_errors_from_dir(directory: &Path, limit: usize) -> Vec<RecentE
 /// Return a bounded, newest-first view of local error logs for the diagnostics UI.
 pub fn get_recent_errors(limit: usize) -> Vec<RecentError> {
     collect_recent_errors_from_dir(Path::new(&get_log_directory()), limit)
+}
+
+/// Collect a bounded, redacted excerpt for diagnostic exports. Only the newest
+/// files and their tails are included so years of logs cannot exhaust memory.
+fn collect_log_excerpt_from_dir(directory: &Path, max_files: usize) -> String {
+    let mut excerpt = String::new();
+    for path in sorted_log_files(directory).into_iter().take(max_files) {
+        let Ok(content) = read_file_tail(&path) else {
+            continue;
+        };
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy())
+            .unwrap_or_default();
+        excerpt.push_str(&format!("\n===== {name} (tail) =====\n"));
+        excerpt.push_str(&redact_sensitive(&content));
+    }
+    excerpt
+}
+
+pub fn collect_log_excerpt(max_files: usize) -> String {
+    collect_log_excerpt_from_dir(Path::new(&get_log_directory()), max_files)
 }
 
 /// Collect diagnostic information.
@@ -291,6 +316,11 @@ mod tests {
         assert!(errors[0].message.contains("write failed"));
         assert!(errors[1].message.contains("[REDACTED]"));
         assert!(!errors[1].message.contains("secret-value"));
+
+        let excerpt = collect_log_excerpt_from_dir(&directory, 1);
+        assert!(excerpt.contains("retroframe.log.2026-07-12 (tail)"));
+        assert!(excerpt.contains("[REDACTED]"));
+        assert!(!excerpt.contains("secret-value"));
 
         std::fs::remove_dir_all(directory).unwrap();
     }

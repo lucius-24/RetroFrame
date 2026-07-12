@@ -12,7 +12,63 @@ use crate::error::AppResult;
 use crate::media;
 use crate::scene::SceneWithWidgets;
 use crate::system::{self, MemoryInfo, SystemMetrics};
+use std::io::Write;
+use std::path::Path;
 use tauri::{Manager, State};
+
+const MAX_CONFIG_BYTES: usize = 8 * 1024 * 1024;
+
+fn atomic_write(path: &Path, content: &[u8]) -> AppResult<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| crate::error::AppError::FileNotAccessible("目标路径缺少父目录".into()))?;
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| crate::error::AppError::FileNotAccessible("目标路径缺少文件名".into()))?;
+    let temporary = parent.join(format!(
+        ".{}.{}.tmp",
+        file_name.to_string_lossy(),
+        uuid::Uuid::new_v4()
+    ));
+
+    let result = (|| -> std::io::Result<()> {
+        let mut file = std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&temporary)?;
+        file.write_all(content)?;
+        file.sync_all()?;
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::ffi::OsStrExt;
+            use windows::core::PCWSTR;
+            use windows::Win32::Storage::FileSystem::{
+                MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+            };
+            let from: Vec<u16> = temporary.as_os_str().encode_wide().chain(Some(0)).collect();
+            let to: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+            unsafe {
+                MoveFileExW(
+                    PCWSTR(from.as_ptr()),
+                    PCWSTR(to.as_ptr()),
+                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+                )
+                .map_err(std::io::Error::other)?;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            std::fs::rename(&temporary, path)?;
+        }
+        Ok(())
+    })();
+
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    result.map_err(crate::error::AppError::IoError)
+}
 
 // ── App Info ──────────────────────────────────────────────────────
 
@@ -74,26 +130,7 @@ pub fn export_diagnostic_package(
     let diag_json = serde_json::to_string_pretty(&diag).unwrap_or_default();
     let diag_redacted = crate::diagnostics::redact_sensitive(&diag_json);
 
-    // 收集日志文件内容（脱敏）
-    let log_dir = std::path::PathBuf::from(&diag.log_directory);
-    let mut logs_redacted = String::new();
-    if log_dir.exists() {
-        if let Ok(entries) = std::fs::read_dir(&log_dir) {
-            for entry in entries.flatten() {
-                if let Ok(content) = std::fs::read_to_string(entry.path()) {
-                    logs_redacted.push_str(&format!(
-                        "\n===== {} =====\n",
-                        entry
-                            .path()
-                            .file_name()
-                            .map(|n| n.to_string_lossy().to_string())
-                            .unwrap_or_default()
-                    ));
-                    logs_redacted.push_str(&crate::diagnostics::redact_sensitive(&content));
-                }
-            }
-        }
-    }
+    let logs_redacted = crate::diagnostics::collect_log_excerpt(4);
 
     let bundle = format!(
         "# RetroFrame Diagnostic Bundle\n# Collected: {}\n# App Version: {}\n\n\
@@ -115,7 +152,7 @@ pub fn export_diagnostic_package(
     match file_path {
         Some(path) => {
             let path_str = path.to_string();
-            std::fs::write(&path_str, &bundle).map_err(crate::error::AppError::IoError)?;
+            atomic_write(Path::new(&path_str), bundle.as_bytes())?;
             Ok(path_str)
         }
         None => Err(crate::error::AppError::InvalidConfig("用户取消保存".into())),
@@ -1366,18 +1403,37 @@ pub fn export_config(db: State<'_, Database>) -> AppResult<serde_json::Value> {
         let settings: Vec<(String, String)> = stmt
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
             .map_err(|e| crate::error::AppError::DatabaseError(e.to_string()))?
-            .filter_map(|r| r.ok())
-            .collect();
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| crate::error::AppError::DatabaseError(e.to_string()))?;
+
+        let (safe_settings, omitted_settings): (Vec<_>, Vec<_>) = settings
+            .into_iter()
+            .partition(|(key, _)| !is_sensitive_setting_key(key));
 
         let scenes = crate::database::scene_repo::list(c)?;
 
         Ok(serde_json::json!({
             "version": "1.0",
             "exported_at": chrono::Utc::now().to_rfc3339(),
-            "settings": settings.into_iter().collect::<std::collections::HashMap<String, String>>(),
+            "settings": safe_settings.into_iter().collect::<std::collections::HashMap<String, String>>(),
+            "omitted_sensitive_settings": omitted_settings.into_iter().map(|(key, _)| key).collect::<Vec<_>>(),
             "scenes": scenes.len(),
         }))
     })
+}
+
+fn is_sensitive_setting_key(key: &str) -> bool {
+    let normalized = key.to_ascii_lowercase();
+    [
+        "password",
+        "secret",
+        "token",
+        "api_key",
+        "apikey",
+        "credential",
+    ]
+    .iter()
+    .any(|marker| normalized.contains(marker))
 }
 
 fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String, String)>> {
@@ -1395,6 +1451,7 @@ fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String
             "配置项数量超过限制".into(),
         ));
     }
+    let mut total_size = 0usize;
     settings
         .iter()
         .map(|(key, value)| {
@@ -1409,6 +1466,12 @@ fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String
                     key
                 )));
             }
+            if is_sensitive_setting_key(key) {
+                return Err(crate::error::AppError::InvalidConfig(format!(
+                    "不允许导入敏感配置键: {}",
+                    key
+                )));
+            }
             let value = value.as_str().ok_or_else(|| {
                 crate::error::AppError::InvalidConfig(format!("配置值必须是字符串: {}", key))
             })?;
@@ -1417,6 +1480,14 @@ fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String
                     "配置值过大: {}",
                     key
                 )));
+            }
+            total_size = total_size
+                .saturating_add(key.len())
+                .saturating_add(value.len());
+            if total_size > MAX_CONFIG_BYTES {
+                return Err(crate::error::AppError::InvalidConfig(
+                    "配置内容超过 8 MB 限制".into(),
+                ));
             }
             Ok((key.clone(), value.to_string()))
         })
@@ -1428,16 +1499,22 @@ fn validate_imported_settings(data: &serde_json::Value) -> AppResult<Vec<(String
 pub fn import_config(db: State<'_, Database>, data: serde_json::Value) -> AppResult<()> {
     let validated = validate_imported_settings(&data)?;
     db.with_conn(|connection| {
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| crate::error::AppError::DatabaseError(error.to_string()))?;
         for (key, value) in validated {
-            crate::database::settings_repo::set(connection, &key, &value)?;
+            crate::database::settings_repo::set(&transaction, &key, &value)?;
         }
+        transaction
+            .commit()
+            .map_err(|error| crate::error::AppError::DatabaseError(error.to_string()))?;
         Ok(())
     })
 }
 
 #[cfg(test)]
 mod config_import_tests {
-    use super::validate_imported_settings;
+    use super::{atomic_write, is_sensitive_setting_key, validate_imported_settings};
 
     #[test]
     fn accepts_exported_config_shape() {
@@ -1463,6 +1540,27 @@ mod config_import_tests {
             "version": "1.0", "settings": { "theme": { "nested": true } }
         }))
         .is_err());
+        assert!(validate_imported_settings(&serde_json::json!({
+            "version": "1.0", "settings": { "github_token": "\"secret\"" }
+        }))
+        .is_err());
+        assert!(is_sensitive_setting_key("service.api_key"));
+        assert!(!is_sensitive_setting_key("theme"));
+    }
+
+    #[test]
+    fn atomic_write_replaces_complete_files_without_leaving_temporary_data() {
+        let directory =
+            std::env::temp_dir().join(format!("retroframe-atomic-write-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("config.json");
+
+        atomic_write(&path, b"first").unwrap();
+        atomic_write(&path, b"second").unwrap();
+
+        assert_eq!(std::fs::read(&path).unwrap(), b"second");
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 1);
+        std::fs::remove_dir_all(directory).unwrap();
     }
 }
 
@@ -1483,8 +1581,7 @@ pub fn export_config_file(app: tauri::AppHandle, db: State<'_, Database>) -> App
     let path = selected
         .into_path()
         .map_err(|e| crate::error::AppError::FileNotAccessible(format!("无效的导出路径: {}", e)))?;
-    std::fs::write(&path, content)
-        .map_err(|e| crate::error::AppError::FileNotAccessible(format!("写入配置失败: {}", e)))?;
+    atomic_write(&path, content.as_bytes())?;
     Ok(path.to_string_lossy().into_owned())
 }
 
@@ -1504,9 +1601,9 @@ pub fn import_config_file(app: tauri::AppHandle, db: State<'_, Database>) -> App
         .map_err(|e| crate::error::AppError::FileNotAccessible(format!("无效的导入路径: {}", e)))?;
     let metadata = std::fs::metadata(&path)
         .map_err(|e| crate::error::AppError::FileNotAccessible(e.to_string()))?;
-    if metadata.len() > 2 * 1024 * 1024 {
+    if metadata.len() > MAX_CONFIG_BYTES as u64 {
         return Err(crate::error::AppError::InvalidConfig(
-            "配置文件不能超过 2 MB".into(),
+            "配置文件不能超过 8 MB".into(),
         ));
     }
     let content = std::fs::read_to_string(&path)
