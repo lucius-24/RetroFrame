@@ -5,7 +5,7 @@ import { SettingsPage } from "./SettingsPage";
 
 const invoke = vi.hoisted(() => vi.fn());
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri: () => true }));
 
 describe("SettingsPage", () => {
   beforeEach(() => {
@@ -16,6 +16,9 @@ describe("SettingsPage", () => {
       if (command === "list_settings") return Promise.resolve([]);
       if (command === "is_auto_start_enabled") return Promise.resolve(false);
       if (command === "get_app_version") return Promise.resolve("0.1.0");
+      if (command === "get_update_configuration") {
+        return Promise.resolve({ configured: false, message: "当前版本使用手动安装包更新" });
+      }
       if (command === "set_setting") return Promise.reject(new Error("database unavailable"));
       return Promise.resolve(undefined);
     });
@@ -60,6 +63,9 @@ describe("SettingsPage", () => {
       }
       if (command === "is_auto_start_enabled") return Promise.resolve(false);
       if (command === "get_app_version") return Promise.resolve("0.1.0");
+      if (command === "get_update_configuration") {
+        return Promise.resolve({ configured: false, message: "当前版本使用手动安装包更新" });
+      }
       return Promise.resolve(undefined);
     });
 
@@ -85,5 +91,7 @@ describe("SettingsPage", () => {
     expect(selects[2]).toHaveValue("reduced");
     expect(document.documentElement.dataset.transparency).toBe("disabled");
     expect(document.documentElement.dataset.lowPower).toBe("enabled");
+    expect(screen.getByRole("button", { name: "检查" })).toBeDisabled();
+    expect(screen.getByText("当前版本使用手动安装包更新")).toBeInTheDocument();
   });
 });

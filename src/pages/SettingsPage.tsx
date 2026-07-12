@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
 import { notify } from "../shared/notifications";
@@ -47,7 +47,13 @@ export function SettingsPage({
     version?: string;
     body?: string;
     installing: boolean;
-  }>({ checking: false, available: false, configured: true, message: "", installing: false });
+  }>({
+    checking: false,
+    available: false,
+    configured: false,
+    message: "正在读取更新配置…",
+    installing: false,
+  });
 
   useEffect(() => {
     // Load settings from DB
@@ -79,6 +85,29 @@ export function SettingsPage({
     invoke<string>("get_app_version")
       .then(setAppVersion)
       .catch(() => {});
+    if (isTauri()) {
+      invoke<{ configured: boolean; message: string }>("get_update_configuration")
+        .then((result) => {
+          setUpdateState((state) => ({
+            ...state,
+            configured: result.configured,
+            message: result.message,
+          }));
+        })
+        .catch((error) => {
+          setUpdateState((state) => ({
+            ...state,
+            configured: false,
+            message: `读取更新配置失败: ${getErrorMessage(error)}`,
+          }));
+        });
+    } else {
+      setUpdateState((state) => ({
+        ...state,
+        configured: false,
+        message: "更新检查仅在桌面应用中可用",
+      }));
+    }
   }, [onThemeChange]);
 
   const save = async (key: string, value: string | boolean) => {
@@ -358,7 +387,7 @@ export function SettingsPage({
             <button
               className="settings-action-btn"
               onClick={checkForUpdates}
-              disabled={updateState.checking || updateState.installing}
+              disabled={!updateState.configured || updateState.checking || updateState.installing}
             >
               {updateState.checking ? "检查中..." : "检查"}
             </button>

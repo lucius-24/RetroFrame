@@ -210,6 +210,7 @@ pub fn run() {
             commands::export_config_file,
             commands::import_config_file,
             // Updater (P0-3)
+            commands::get_update_configuration,
             commands::check_for_updates,
             commands::install_update,
         ])

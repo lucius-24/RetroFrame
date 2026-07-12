@@ -35,20 +35,15 @@ pub fn get_diagnostics(db: State<'_, Database>) -> AppResult<serde_json::Value> 
     // 显示器信息
     let monitors = crate::system::list_monitors();
 
-    // 最近错误（从 app_settings 取最近 20 条日志记录的错误，若未实现则空数组）
-    let recent_errors: serde_json::Value = db
-        .with_conn(|c| crate::database::settings_repo::get(c, "recent_errors"))
-        .unwrap_or(None)
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or(serde_json::json!([]));
+    let recent_errors = crate::diagnostics::get_recent_errors(20);
 
     Ok(serde_json::json!({
         "app_version": diag.app_version,
         "platform": diag.platform,
         "arch": diag.arch,
         "schema_version": diag.schema_version,
-        "db_path": diag.db_path,
-        "log_directory": diag.log_directory,
+        "db_path": crate::diagnostics::redact_sensitive(&diag.db_path),
+        "log_directory": crate::diagnostics::redact_sensitive(&diag.log_directory),
         "uptime_seconds": diag.uptime_seconds,
         "memory_total_mb": diag.memory_total_mb,
         "memory_used_mb": diag.memory_used_mb,
@@ -1524,26 +1519,39 @@ pub fn import_config_file(app: tauri::AppHandle, db: State<'_, Database>) -> App
 
 // ── Updater (P0-3, PRD Section 16) ──────────────────────────────────
 
+fn updater_is_configured(app: &tauri::AppHandle) -> bool {
+    let updater = app.config().plugins.0.get("updater");
+    let has_public_key = updater
+        .and_then(|config| config.get("pubkey"))
+        .and_then(|value| value.as_str())
+        .is_some_and(|value| !value.trim().is_empty());
+    let has_endpoint = updater
+        .and_then(|config| config.get("endpoints"))
+        .and_then(|value| value.as_array())
+        .is_some_and(|endpoints| !endpoints.is_empty());
+    has_public_key && has_endpoint
+}
+
+#[tauri::command]
+pub fn get_update_configuration(app: tauri::AppHandle) -> serde_json::Value {
+    let configured = updater_is_configured(&app);
+    serde_json::json!({
+        "configured": configured,
+        "message": if configured {
+            "可检查在线更新"
+        } else {
+            "当前版本使用手动安装包更新"
+        }
+    })
+}
+
 /// 检查应用更新。
 ///
 /// 当 `tauri.conf.json` 中 `updater.pubkey` 或 `endpoints` 为空时，
 /// 返回 `configured: false`，前端据此显示"未配置更新源"。
 #[tauri::command]
 pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::Value> {
-    // PluginConfig 是 newtype 包裹 serde_json::Value，访问 .0 取内部 JSON
-    let plugins_json = &app.config().plugins.0;
-    let updater_cfg = plugins_json.get("updater");
-    let pubkey = updater_cfg
-        .and_then(|v| v.get("pubkey"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let endpoints_empty = updater_cfg
-        .and_then(|v| v.get("endpoints"))
-        .and_then(|v| v.as_array())
-        .map(|a| a.is_empty())
-        .unwrap_or(true);
-
-    if pubkey.is_empty() || endpoints_empty {
+    if !updater_is_configured(&app) {
         return Ok(serde_json::json!({
             "available": false,
             "configured": false,
@@ -1581,6 +1589,11 @@ pub async fn check_for_updates(app: tauri::AppHandle) -> AppResult<serde_json::V
 /// 下载并安装已检查到的更新。安装完成后应用会自动重启。
 #[tauri::command]
 pub async fn install_update(app: tauri::AppHandle) -> AppResult<()> {
+    if !updater_is_configured(&app) {
+        return Err(crate::error::AppError::InvalidConfig(
+            "当前版本未配置在线更新，请使用安装包更新".into(),
+        ));
+    }
     let updater = tauri_plugin_updater::UpdaterExt::updater(&app).map_err(|e| {
         crate::error::AppError::DataSourceError(format!("Updater init failed: {}", e))
     })?;

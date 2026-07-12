@@ -4,6 +4,8 @@
 //! Diagnostic exports must auto-redact sensitive data.
 
 use serde::{Deserialize, Serialize};
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 
 /// Diagnostic information collected from the system.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -22,6 +24,84 @@ pub struct Diagnostics {
     pub collected_at: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RecentError {
+    pub time: String,
+    pub message: String,
+}
+
+const MAX_LOG_FILE_TAIL_BYTES: u64 = 512 * 1024;
+
+fn read_file_tail(path: &Path) -> std::io::Result<String> {
+    let mut file = std::fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    let start = len.saturating_sub(MAX_LOG_FILE_TAIL_BYTES);
+    file.seek(SeekFrom::Start(start))?;
+    let mut bytes = Vec::with_capacity((len - start) as usize);
+    file.read_to_end(&mut bytes)?;
+
+    if start > 0 {
+        if let Some(newline) = bytes.iter().position(|byte| *byte == b'\n') {
+            bytes.drain(..=newline);
+        }
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn collect_recent_errors_from_dir(directory: &Path, limit: usize) -> Vec<RecentError> {
+    if limit == 0 {
+        return Vec::new();
+    }
+
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return Vec::new();
+    };
+    let mut files: Vec<(std::time::SystemTime, PathBuf)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let metadata = entry.metadata().ok()?;
+            if !metadata.is_file()
+                || !path
+                    .file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("retroframe.log"))
+            {
+                return None;
+            }
+            Some((metadata.modified().unwrap_or(std::time::UNIX_EPOCH), path))
+        })
+        .collect();
+    files.sort_by_key(|entry| std::cmp::Reverse(entry.0));
+
+    let mut errors = Vec::with_capacity(limit.min(20));
+    for (_, path) in files {
+        let Ok(content) = read_file_tail(&path) else {
+            continue;
+        };
+        for line in content.lines().rev() {
+            let Some(marker) = line.find(" ERROR ") else {
+                continue;
+            };
+            let time = line[..marker]
+                .split_whitespace()
+                .next()
+                .unwrap_or("未知时间")
+                .to_string();
+            let message = redact_sensitive(line[marker + " ERROR ".len()..].trim());
+            errors.push(RecentError { time, message });
+            if errors.len() == limit {
+                return errors;
+            }
+        }
+    }
+    errors
+}
+
+/// Return a bounded, newest-first view of local error logs for the diagnostics UI.
+pub fn get_recent_errors(limit: usize) -> Vec<RecentError> {
+    collect_recent_errors_from_dir(Path::new(&get_log_directory()), limit)
+}
+
 /// Collect diagnostic information.
 pub fn collect_diagnostics(schema_version: i32, db_path: String) -> Diagnostics {
     let mem = crate::system::get_memory_info();
@@ -37,7 +117,7 @@ pub fn collect_diagnostics(schema_version: i32, db_path: String) -> Diagnostics 
         memory_total_mb: mem.total / (1024 * 1024),
         memory_used_mb: mem.used / (1024 * 1024),
         cpu_cores: crate::system::get_cpu_cores() as usize,
-        rust_version: "1.96.0".to_string(),
+        rust_version: env!("RETROFRAME_RUSTC_VERSION").to_string(),
         collected_at: chrono::Utc::now().to_rfc3339(),
     }
 }
@@ -154,7 +234,7 @@ pub fn get_plugin_status() -> serde_json::Value {
     serde_json::json!({
         "third_party_enabled": false,
         "installed": [],
-        "message": "MVP 未开放第三方插件执行，仅实现内部插件协议"
+        "message": "仅启用内置插件协议；第三方代码执行保持禁用"
     })
 }
 
@@ -166,7 +246,7 @@ pub fn get_data_source_status() -> serde_json::Value {
             { "name": "weather", "status": "active" },
             { "name": "github", "status": "active" }
         ],
-        "message": "数据源中心 UI 尚未开放（P1-4）"
+        "message": "数据源中心已启用"
     })
 }
 
@@ -189,5 +269,29 @@ mod tests {
         // The actual redaction depends on USERPROFILE env var
         // Just verify it doesn't panic
         assert!(!redacted.is_empty());
+    }
+
+    #[test]
+    fn test_collect_recent_errors_is_bounded_newest_first_and_redacted() {
+        let directory =
+            std::env::temp_dir().join(format!("retroframe-diagnostics-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let log = directory.join("retroframe.log.2026-07-12");
+        std::fs::write(
+            &log,
+            "2026-07-12T10:00:00Z INFO app: started\n\
+             2026-07-12T10:01:00Z ERROR api: request key=secret-value failed\n\
+             2026-07-12T10:02:00Z ERROR db: write failed\n",
+        )
+        .unwrap();
+
+        let errors = collect_recent_errors_from_dir(&directory, 2);
+        assert_eq!(errors.len(), 2);
+        assert_eq!(errors[0].time, "2026-07-12T10:02:00Z");
+        assert!(errors[0].message.contains("write failed"));
+        assert!(errors[1].message.contains("[REDACTED]"));
+        assert!(!errors[1].message.contains("secret-value"));
+
+        std::fs::remove_dir_all(directory).unwrap();
     }
 }
