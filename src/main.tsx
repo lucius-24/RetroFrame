@@ -6,6 +6,16 @@ import "./widgets/widgets.css";
 // pages.css 必须最后导入，确保覆盖所有组件级 CSS (widgets.css 等)
 import "./styles/pages.css";
 import retroFrameLogo from "./assets/retroframe-logo.png";
+import {
+  applyAppearanceSettings,
+  DEFAULT_APPEARANCE_SETTINGS,
+  loadAndApplyAppearanceSettings,
+} from "./shared/appSettings";
+
+applyAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
+void loadAndApplyAppearanceSettings().catch(() => {
+  // Defaults are already applied. A database failure must not block startup.
+});
 
 const params = new URLSearchParams(window.location.search);
 const widgetParam = params.get("widget");

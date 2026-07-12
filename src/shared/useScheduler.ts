@@ -11,6 +11,7 @@ type ScheduledCallback = () => void | Promise<void>;
 interface ScheduleBucket {
   callbacks: Set<ScheduledCallback>;
   timer: ReturnType<typeof setInterval> | null;
+  lastRunAt: number;
 }
 
 const buckets = new Map<number, ScheduleBucket>();
@@ -26,13 +27,17 @@ function run(callback: ScheduledCallback) {
   }
 }
 
-function tick(bucket: ScheduleBucket) {
+function tick(bucket: ScheduleBucket, intervalMs: number, force = false) {
+  const now = Date.now();
+  const lowPower = document.documentElement.dataset.lowPower === "enabled";
+  if (!force && lowPower && now - bucket.lastRunAt < intervalMs * 3) return;
+  bucket.lastRunAt = now;
   bucket.callbacks.forEach(run);
 }
 
 function startBucket(intervalMs: number, bucket: ScheduleBucket) {
   if (bucket.timer !== null || document.hidden || bucket.callbacks.size === 0) return;
-  bucket.timer = setInterval(() => tick(bucket), intervalMs);
+  bucket.timer = setInterval(() => tick(bucket, intervalMs), intervalMs);
 }
 
 function stopBucket(bucket: ScheduleBucket) {
@@ -46,7 +51,7 @@ function handleVisibilityChange() {
     if (document.hidden) {
       stopBucket(bucket);
     } else {
-      tick(bucket);
+      tick(bucket, intervalMs, true);
       startBucket(intervalMs, bucket);
     }
   });
@@ -68,7 +73,7 @@ function subscribe(intervalMs: number, callback: ScheduledCallback) {
   ensureVisibilityListener();
   let bucket = buckets.get(intervalMs);
   if (!bucket) {
-    bucket = { callbacks: new Set(), timer: null };
+    bucket = { callbacks: new Set(), timer: null, lastRunAt: Date.now() };
     buckets.set(intervalMs, bucket);
   }
   bucket.callbacks.add(callback);

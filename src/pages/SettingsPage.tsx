@@ -9,6 +9,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
 import { notify } from "../shared/notifications";
+import {
+  applyAppearanceSettings,
+  parseStoredBoolean,
+  parseStoredString,
+  readAppearanceSettings,
+  type AnimationLevel,
+} from "../shared/appSettings";
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -26,15 +33,12 @@ export function SettingsPage({
   const [autoStart, setAutoStart] = useState(false);
   const [startMinimized, setStartMinimized] = useState(false);
   const [closeToTray, setCloseToTray] = useState(true);
-  const [animationLevel, setAnimationLevel] = useState("full");
+  const [animationLevel, setAnimationLevel] = useState<AnimationLevel>("full");
   const [lowPower, setLowPower] = useState(false);
   const [transparency, setTransparency] = useState(true);
   const [dbVersion, setDbVersion] = useState("—");
   const [appVersion, setAppVersion] = useState("—");
-  const [telemetry, setTelemetry] = useState(false);
   const [hourFormat, setHourFormat] = useState("24h");
-  const [crashReport, setCrashReport] = useState(true);
-  const [networkLog, setNetworkLog] = useState(false);
   const [updateState, setUpdateState] = useState<{
     checking: boolean;
     available: boolean;
@@ -52,9 +56,16 @@ export function SettingsPage({
         const map: Record<string, string> = {};
         for (const [k, v] of pairs) map[k] = v;
         setDbVersion(map.schemaVersion || "—");
-        if (map.hour_format) setHourFormat(map.hour_format.replace(/"/g, ""));
+        setStartMinimized(parseStoredBoolean(map.start_minimized, false));
+        setCloseToTray(parseStoredBoolean(map.close_to_tray, true));
+        setHourFormat(parseStoredString(map.hour_format, "24h"));
+        const appearance = readAppearanceSettings(map);
+        setAnimationLevel(appearance.animationLevel);
+        setTransparency(appearance.transparency);
+        setLowPower(appearance.lowPower);
+        applyAppearanceSettings(appearance);
         if (map.theme) {
-          const idx = BUILTIN_THEMES.findIndex((t) => t.id === map.theme.replace(/"/g, ""));
+          const idx = BUILTIN_THEMES.findIndex((t) => t.id === parseStoredString(map.theme, ""));
           if (idx >= 0) onThemeChange(idx);
         }
       })
@@ -70,7 +81,7 @@ export function SettingsPage({
       .catch(() => {});
   }, [onThemeChange]);
 
-  const save = async (key: string, value: string) => {
+  const save = async (key: string, value: string | boolean) => {
     try {
       await invoke("set_setting", { key, value: JSON.stringify(value) });
       return true;
@@ -89,11 +100,6 @@ export function SettingsPage({
       console.error("Auto-start toggle failed:", e);
       notify("error", "开机启动设置失败", getErrorMessage(e), false);
     }
-  };
-
-  const clearCache = async () => {
-    // 当前未实现缓存层，此处仅提示用户
-    notify("info", "无需清理", "当前版本未使用本地缓存");
   };
 
   const checkForUpdates = async () => {
@@ -168,7 +174,7 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = startMinimized;
               setStartMinimized(v);
-              if (!(await save("start_minimized", String(v)))) setStartMinimized(previous);
+              if (!(await save("start_minimized", v))) setStartMinimized(previous);
             }}
           />
           <SettingsToggle
@@ -178,7 +184,7 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = closeToTray;
               setCloseToTray(v);
-              if (!(await save("close_to_tray", String(v)))) setCloseToTray(previous);
+              if (!(await save("close_to_tray", v))) setCloseToTray(previous);
             }}
           />
           <SettingsSelect
@@ -226,8 +232,13 @@ export function SettingsPage({
             ]}
             onChange={async (v) => {
               const previous = animationLevel;
-              setAnimationLevel(v);
-              if (!(await save("animation_level", v))) setAnimationLevel(previous);
+              const next = v as AnimationLevel;
+              setAnimationLevel(next);
+              applyAppearanceSettings({ animationLevel: next, transparency, lowPower });
+              if (!(await save("animation_level", next))) {
+                setAnimationLevel(previous);
+                applyAppearanceSettings({ animationLevel: previous, transparency, lowPower });
+              }
             }}
           />
           <SettingsToggle
@@ -237,7 +248,11 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = transparency;
               setTransparency(v);
-              if (!(await save("transparency", String(v)))) setTransparency(previous);
+              applyAppearanceSettings({ animationLevel, transparency: v, lowPower });
+              if (!(await save("transparency", v))) {
+                setTransparency(previous);
+                applyAppearanceSettings({ animationLevel, transparency: previous, lowPower });
+              }
             }}
           />
           <SettingsToggle
@@ -247,10 +262,14 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = lowPower;
               setLowPower(v);
-              if (!(await save("low_power", String(v)))) setLowPower(previous);
+              applyAppearanceSettings({ animationLevel, transparency, lowPower: v });
+              if (!(await save("low_power", v))) {
+                setLowPower(previous);
+                applyAppearanceSettings({ animationLevel, transparency, lowPower: previous });
+              }
             }}
           />
-          <SettingsInfo label="默认显示器" value="主显示器（暂不支持切换）" />
+          <SettingsInfo label="默认显示器" value="跟随 Windows 主显示器" />
           <SettingsInfo label="DPI 缩放" value="跟随系统" />
         </div>
 
@@ -267,15 +286,9 @@ export function SettingsPage({
             </button>
           </div>
           <SettingsInfo label="数据库版本" value={`v${dbVersion}`} />
-          <SettingsInfo label="缓存" value="未使用本地缓存" />
-          <div className="settings-row">
-            <span>清理缓存</span>
-            <button className="settings-action-btn" onClick={clearCache}>
-              清理
-            </button>
-          </div>
+          <SettingsInfo label="缓存策略" value="实时请求，不写入本地缓存" />
           <SettingsInfo label="数据目录" value="%APPDATA%\RetroFrame" />
-          <SettingsInfo label="配置备份" value="未启用（请使用导出功能手动备份）" />
+          <SettingsInfo label="配置备份" value="使用下方导出与导入功能" />
           <div className="settings-row">
             <span>配置导出</span>
             <button
@@ -315,37 +328,9 @@ export function SettingsPage({
         {/* 隐私与安全 */}
         <div className="settings-section">
           <div className="settings-title">隐私与安全</div>
-          <SettingsToggle
-            label="遥测"
-            value={telemetry}
-            desc="匿名使用数据（当前未实现）"
-            onChange={async (v) => {
-              const previous = telemetry;
-              setTelemetry(v);
-              if (!(await save("telemetry", String(v)))) setTelemetry(previous);
-            }}
-          />
-          <SettingsToggle
-            label="崩溃报告"
-            value={crashReport}
-            desc="本地保存崩溃日志，不上传"
-            onChange={async (v) => {
-              const previous = crashReport;
-              setCrashReport(v);
-              if (!(await save("crash_report", String(v)))) setCrashReport(previous);
-            }}
-          />
-          <SettingsToggle
-            label="网络请求日志"
-            value={networkLog}
-            desc="记录所有 HTTP 请求（调试用）"
-            onChange={async (v) => {
-              const previous = networkLog;
-              setNetworkLog(v);
-              if (!(await save("network_log", String(v)))) setNetworkLog(previous);
-            }}
-          />
-          <SettingsInfo label="API Key 存储" value="未实现（数据源暂不使用密钥）" />
+          <SettingsInfo label="数据收集" value="不收集或上传使用数据" />
+          <SettingsInfo label="诊断日志" value="仅保存在本地，不自动上传" />
+          <SettingsInfo label="API Key" value="当前数据源无需密钥" />
           <SettingsInfo label="本地数据加密" value="未启用" />
         </div>
 

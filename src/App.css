@@ -241,6 +241,52 @@ html[data-scanlines="true"] body::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+html[data-animation-level="reduced"] *,
+html[data-animation-level="reduced"] *::before,
+html[data-animation-level="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.12s !important;
+}
+
+html[data-animation-level="none"] *,
+html[data-animation-level="none"] *::before,
+html[data-animation-level="none"] *::after {
+  animation: none !important;
+  scroll-behavior: auto !important;
+  transition: none !important;
+}
+
+html[data-transparency="disabled"] {
+  --glass-bg: var(--bg-panel);
+  --glass-card: var(--bg-card);
+}
+
+html[data-transparency="disabled"] *,
+html[data-transparency="disabled"] *::before,
+html[data-transparency="disabled"] *::after {
+  backdrop-filter: none !important;
+}
+
+html[data-low-power="enabled"] {
+  --glow-green: none;
+  --glow-cyan: none;
+  --glow-text: none;
+}
+
+html[data-low-power="enabled"] body::after {
+  display: none !important;
+}
+
+html[data-low-power="enabled"] *,
+html[data-low-power="enabled"] *::before,
+html[data-low-power="enabled"] *::after {
+  animation: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition-duration: 0.01ms !important;
+}
 /* Lightweight shell shown while the selected window bundle loads. */
 .app-loading {
   min-height: 100vh;

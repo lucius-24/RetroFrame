@@ -45,4 +45,45 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("保存设置失败");
     expect(screen.getByRole("alert")).toHaveTextContent("database unavailable");
   });
+
+  it("restores every persisted setting and applies appearance preferences", async () => {
+    invoke.mockImplementation((command: string) => {
+      if (command === "list_settings") {
+        return Promise.resolve([
+          ["start_minimized", "true"],
+          ["close_to_tray", "false"],
+          ["hour_format", '"12h"'],
+          ["animation_level", '"reduced"'],
+          ["transparency", "false"],
+          ["low_power", "true"],
+        ]);
+      }
+      if (command === "is_auto_start_enabled") return Promise.resolve(false);
+      if (command === "get_app_version") return Promise.resolve("0.1.0");
+      return Promise.resolve(undefined);
+    });
+
+    render(
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenDataSources={vi.fn()}
+        themeIdx={0}
+        onThemeChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      const switches = screen.getAllByRole("switch");
+      expect(switches[1]).toHaveAttribute("aria-checked", "true");
+      expect(switches[2]).toHaveAttribute("aria-checked", "false");
+      expect(switches[3]).toHaveAttribute("aria-checked", "false");
+      expect(switches[4]).toHaveAttribute("aria-checked", "true");
+    });
+
+    const selects = screen.getAllByRole("combobox");
+    expect(selects[1]).toHaveValue("12h");
+    expect(selects[2]).toHaveValue("reduced");
+    expect(document.documentElement.dataset.transparency).toBe("disabled");
+    expect(document.documentElement.dataset.lowPower).toBe("enabled");
+  });
 });

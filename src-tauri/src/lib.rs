@@ -42,8 +42,35 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(db)
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let close_to_tray = window
+                    .state::<Database>()
+                    .with_conn(|conn| {
+                        database::settings_repo::get_bool(conn, "close_to_tray", true)
+                    })
+                    .unwrap_or(true);
+                if close_to_tray {
+                    api.prevent_close();
+                    if let Err(error) = window.hide() {
+                        tracing::warn!(%error, "Failed to hide the main window");
+                    }
+                }
+            }
+        })
         .setup(|app| {
             setup_tray(app)?;
+            let start_minimized = app.state::<Database>().with_conn(|conn| {
+                database::settings_repo::get_bool(conn, "start_minimized", false)
+            })?;
+            if start_minimized {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.hide()?;
+                }
+            }
             // 崩溃恢复：检测上次是否正常退出（PRD 9.16, 20.3）
             let was_clean = crash_recovery::was_clean_shutdown();
             if !was_clean {

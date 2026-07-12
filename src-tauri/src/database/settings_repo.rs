@@ -18,6 +18,26 @@ pub fn get(conn: &Connection, key: &str) -> AppResult<Option<String>> {
     }
 }
 
+/// Read a boolean setting while accepting both native JSON booleans and the
+/// legacy JSON-string representation written by early frontend versions.
+pub fn get_bool(conn: &Connection, key: &str, default: bool) -> AppResult<bool> {
+    let Some(value) = get(conn, key)? else {
+        return Ok(default);
+    };
+
+    if let Ok(parsed) = serde_json::from_str::<bool>(&value) {
+        return Ok(parsed);
+    }
+    if let Ok(parsed) = serde_json::from_str::<String>(&value) {
+        return Ok(match parsed.as_str() {
+            "true" => true,
+            "false" => false,
+            _ => default,
+        });
+    }
+    Ok(default)
+}
+
 /// Set a setting value (upsert).
 pub fn set(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
     conn.execute(
@@ -88,6 +108,19 @@ mod tests {
         let conn = setup_db();
         let val = get(&conn, "nonexistent").unwrap();
         assert_eq!(val, None);
+    }
+
+    #[test]
+    fn test_get_bool_supports_current_and_legacy_values() {
+        let conn = setup_db();
+        set(&conn, "native", "true").unwrap();
+        set(&conn, "legacy", "\"false\"").unwrap();
+        set(&conn, "invalid", "\"unknown\"").unwrap();
+
+        assert!(get_bool(&conn, "native", false).unwrap());
+        assert!(!get_bool(&conn, "legacy", true).unwrap());
+        assert!(get_bool(&conn, "invalid", true).unwrap());
+        assert!(!get_bool(&conn, "missing", false).unwrap());
     }
 
     #[test]

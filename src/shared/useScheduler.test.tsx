@@ -15,7 +15,10 @@ function SingleConsumer({ callback }: { callback: () => void | Promise<void> }) 
 }
 
 describe("useScheduler", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    delete document.documentElement.dataset.lowPower;
+    vi.useRealTimers();
+  });
 
   it("shares one timer for all subscribers with the same interval and cleans up", () => {
     vi.useFakeTimers();
@@ -64,6 +67,20 @@ describe("useScheduler", () => {
     expect(callback).toHaveBeenCalledTimes(1);
 
     await act(async () => resolve());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(callback).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it("reduces polling frequency while low-power mode is enabled", () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.lowPower = "enabled";
+    const callback = vi.fn();
+    const view = render(<SingleConsumer callback={callback} />);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    act(() => vi.advanceTimersByTime(2000));
+    expect(callback).toHaveBeenCalledTimes(1);
     act(() => vi.advanceTimersByTime(1000));
     expect(callback).toHaveBeenCalledTimes(2);
     view.unmount();
