@@ -4533,10 +4533,11 @@ select option:checked {
 .hw-kicker {
   color: var(--neon-cyan);
   font-family: "Orbitron", sans-serif;
-  font-size: clamp(0.42rem, 1.65cqmin, 0.62rem);
+  font-size: clamp(0.54rem, 1.9cqmin, 0.72rem);
+  font-weight: 600;
   letter-spacing: clamp(0.06em, 0.35cqmin, 0.16em);
   line-height: 1.1;
-  opacity: 0.72;
+  opacity: 0.92;
   white-space: nowrap;
 }
 
@@ -4544,7 +4545,7 @@ select option:checked {
   max-width: min(32cqw, 210px);
   overflow: hidden;
   color: var(--text-primary);
-  font-size: clamp(0.65rem, 3cqmin, 1rem);
+  font-size: clamp(0.78rem, 3.2cqmin, 1.08rem);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4573,7 +4574,7 @@ select option:checked {
   max-width: 18cqw;
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: clamp(0.5rem, 1.9cqmin, 0.68rem);
+  font-size: clamp(0.6rem, 2.05cqmin, 0.76rem);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4637,7 +4638,8 @@ select option:checked {
 
 .hw-time {
   color: var(--text-secondary);
-  font-size: clamp(0.46rem, 1.9cqmin, 0.68rem);
+  font-size: clamp(0.62rem, 2.2cqmin, 0.82rem);
+  font-weight: 500;
 }
 
 .hw-icon {
@@ -4648,18 +4650,21 @@ select option:checked {
 .hw-temp {
   color: var(--text-primary);
   font-family: "Orbitron", sans-serif;
-  font-size: clamp(0.64rem, 3.2cqmin, 1rem);
+  font-size: clamp(0.78rem, 3.5cqmin, 1.08rem);
+  font-weight: 600;
 }
 
 .hw-rain,
 .hw-wind {
   color: var(--neon-cyan);
-  font-size: clamp(0.4rem, 1.55cqmin, 0.58rem);
-  opacity: 0.74;
+  font-size: clamp(0.56rem, 1.9cqmin, 0.72rem);
+  font-weight: 500;
+  opacity: 0.9;
 }
 
 .hw-wind {
-  color: var(--text-dim);
+  color: var(--text-secondary);
+  opacity: 0.82;
 }
 
 .hourly-weather--state,
