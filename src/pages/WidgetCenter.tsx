@@ -144,11 +144,27 @@ export function WidgetCenter({ onSelect, onClose }: WidgetCenterProps) {
       ) : (
         <div className="wc-preview-grid">
           {filtered.map((w) => (
-            <div key={w.id} className="wc-preview-card">
+            <article key={w.id} className="wc-preview-card" data-widget-type={w.type}>
               <div className="wc-preview-header">
-                <span className="wc-preview-icon">{w.icon}</span>
-                <span className="wc-preview-name">{w.name}</span>
-                <span className="wc-preview-cat">{w.category}</span>
+                <span className="wc-preview-icon" aria-hidden="true">
+                  {w.icon}
+                </span>
+                <span className="wc-preview-meta">
+                  <span className="wc-preview-name">{w.name}</span>
+                  <span className="wc-preview-cat">{w.category}</span>
+                </span>
+                <button
+                  className="wc-preview-add"
+                  aria-label={`添加${w.name}到桌面`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelect(w);
+                  }}
+                  title="添加到桌面"
+                >
+                  <span aria-hidden="true">＋</span>
+                  添加
+                </button>
               </div>
               <div className="wc-preview-content">
                 {w.canPreview ? (
@@ -160,20 +176,7 @@ export function WidgetCenter({ onSelect, onClose }: WidgetCenterProps) {
                   </div>
                 )}
               </div>
-              <div className="wc-preview-footer">
-                <button
-                  className="wc-add-btn"
-                  aria-label={`添加${w.name}到桌面`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(w);
-                  }}
-                  title="添加到桌面"
-                >
-                  ＋ 添加到桌面
-                </button>
-              </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
