@@ -23,9 +23,11 @@ describe("widget catalog", () => {
     }
   });
 
-  it("does not expose retired filler widgets", () => {
+  it("does not expose retired widgets", () => {
     for (const type of RETIRED_WIDGET_TYPES) {
       expect(WIDGET_BY_TYPE.has(type)).toBe(false);
     }
+    expect(RETIRED_WIDGET_TYPES.has("com.retroframe.rss")).toBe(true);
+    expect(WIDGET_BY_ID.has("rss")).toBe(false);
   });
 });

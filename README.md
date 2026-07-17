@@ -31,7 +31,6 @@ RetroFrame 是一款基于 Tauri 2 + React + TypeScript 构建的复古风桌面
 额外组件：
 - 🐙 GitHub 仓库监控
 - 📡 HTTP 状态监控
-- 📺 RSS 订阅阅读器
 - 📺 YouTube 订阅统计
 - 📺 Bilibili 粉丝统计
 - 🔔 订阅追踪器

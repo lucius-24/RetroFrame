@@ -237,19 +237,34 @@ export function ImageAlbum({
 
       {/* Controls */}
       <div className="album-controls">
-        <button className="album-ctrl-btn" onClick={goPrev}>
+        <button type="button" className="album-ctrl-btn" onClick={goPrev} aria-label="上一张">
           ‹
         </button>
-        <button className="album-ctrl-btn" onClick={() => setPaused(!paused)}>
+        <button
+          type="button"
+          className="album-ctrl-btn"
+          onClick={() => setPaused(!paused)}
+          aria-label={paused ? "继续播放" : "暂停播放"}
+        >
           {paused ? "▶" : "⏸"}
         </button>
-        <button className="album-ctrl-btn" onClick={goNext}>
+        <button type="button" className="album-ctrl-btn" onClick={goNext} aria-label="下一张">
           ›
         </button>
-        <button className="album-ctrl-btn" onClick={() => setShowEffectPicker(!showEffectPicker)}>
+        <button
+          type="button"
+          className="album-ctrl-btn"
+          onClick={() => setShowEffectPicker(!showEffectPicker)}
+          aria-label="选择显示效果"
+        >
           🎨
         </button>
-        <button className="album-ctrl-btn album-dir-btn" onClick={pickDirectory}>
+        <button
+          type="button"
+          className="album-ctrl-btn album-dir-btn"
+          onClick={pickDirectory}
+          aria-label="选择图片目录"
+        >
           📂
         </button>
       </div>
@@ -259,6 +274,7 @@ export function ImageAlbum({
         <div className="album-effect-picker">
           {EFFECTS.map((e) => (
             <button
+              type="button"
               key={e.id}
               className={`album-effect-btn ${e.id === effect ? "active" : ""}`}
               onClick={() => saveEffect(e.id)}

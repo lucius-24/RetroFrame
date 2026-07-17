@@ -2,8 +2,10 @@
  * CryptoPrice Widget — 加密货币价格
  * 显示 BTC/ETH/BNB/SOL 价格与 24h 涨跌幅，模拟数据 + 随机波动，每 30 秒更新
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
+import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
 interface Crypto {
   code: string;
@@ -19,8 +21,29 @@ const INITIAL: Crypto[] = [
   { code: "SOL", name: "Solana", price: 145, change24h: 3.5 },
 ];
 
+const STORAGE_KEY = "crypto_price_watchlist";
+
+const isCrypto = (value: unknown): value is Crypto => {
+  if (!isMarketBase(value)) return false;
+  const row = value as Partial<Crypto>;
+  return (
+    typeof row.price === "number" &&
+    Number.isFinite(row.price) &&
+    typeof row.change24h === "number" &&
+    Number.isFinite(row.change24h)
+  );
+};
+
 export function CryptoPrice({ className = "" }: { className?: string }) {
   const [cryptos, setCryptos] = useState<Crypto[]>(INITIAL);
+  const [editing, setEditing] = useState(false);
+  const userEdited = useRef(false);
+
+  useEffect(() => {
+    loadMarketList(STORAGE_KEY, INITIAL, isCrypto).then((rows) => {
+      if (!userEdited.current) setCryptos(rows);
+    });
+  }, []);
 
   // 每 30 秒模拟价格波动（±2%）与涨跌幅波动
   useScheduler(() => {
@@ -36,9 +59,34 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
     );
   }, 30000);
 
+  const applyRows = (rows: MarketEditorRow[]) => {
+    userEdited.current = true;
+    const next = rows.map((row) => ({
+      code: row.code,
+      name: row.name,
+      price: Math.max(0, row.value ?? 0),
+      change24h: row.change ?? 0,
+    }));
+    setCryptos(next);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, next).catch(console.error);
+  };
+
+  const reset = () => {
+    userEdited.current = true;
+    setCryptos(INITIAL);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, INITIAL).catch(console.error);
+  };
+
   return (
     <div className={`crypto-price ${className}`}>
-      <div className="cp-header">₿ 加密货币</div>
+      <div className="cp-header">
+        <span>₿ 加密货币</span>
+        <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
+          编辑
+        </button>
+      </div>
       <div className="cp-list">
         {cryptos.map((c) => {
           const up = c.change24h >= 0;
@@ -62,6 +110,22 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
         })}
       </div>
       <div className="cp-footer">模拟数据 · 仅供参考</div>
+      {editing && (
+        <MarketListEditor
+          title="加密货币项目"
+          rows={cryptos.map((row) => ({
+            code: row.code,
+            name: row.name,
+            value: row.price,
+            change: row.change24h,
+          }))}
+          valueLabel="初始价格"
+          changeLabel="涨跌幅"
+          onSave={applyRows}
+          onReset={reset}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

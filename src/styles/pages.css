@@ -4493,6 +4493,279 @@ select option:checked {
   font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
 }
 
+/* Standalone/data-card layout -------------------------------------------------
+   Keep this after the legacy finance declarations above: those declarations
+   used to replace the responsive grid with a plain flex column, collapsing
+   every quote row into a thin strip at the top of a desktop widget window. */
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  gap: clamp(6px, 1.8cqmin, 14px);
+  padding: clamp(10px, 3cqmin, 22px);
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render
+  :is(.er-list, .cp-list, .fp-list, .gp-list) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: clamp(26px, 10cqh, 52px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-content: center;
+  justify-content: stretch;
+  justify-items: stretch;
+  overflow: hidden;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render
+  :is(.er-item, .cp-item, .fp-item, .gp-item) {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  justify-self: stretch;
+  padding-inline: clamp(2px, 1cqmin, 8px);
+  font-size: clamp(0.66rem, 2.5cqmin, 0.9rem);
+  line-height: 1.2;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render
+  :is(.er-header, .cp-header, .fp-header, .gp-header) {
+  font-size: clamp(0.78rem, 3.2cqmin, 1.12rem);
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render
+  :is(.er-footer, .cp-footer, .fp-footer, .gp-footer) {
+  font-size: clamp(0.52rem, 1.9cqmin, 0.68rem);
+  text-align: center;
+}
+
+.exchange-rate.widget-render :is(.er-name, .er-rate, .er-change),
+.gold-price.widget-render :is(.gp-name, .gp-price, .gp-change) {
+  flex: 1 1 0;
+}
+
+.exchange-rate.widget-render :is(.er-rate, .er-change),
+.gold-price.widget-render :is(.gp-price, .gp-change) {
+  text-align: right;
+}
+
+.fund-price.widget-render :is(.fp-left, .fp-right),
+.crypto-price.widget-render :is(.cp-left, .cp-right) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(5px, 1.5cqmin, 12px);
+}
+
+.fund-price.widget-render :is(.fp-left, .fp-right),
+.crypto-price.widget-render :is(.cp-left, .cp-right) {
+  flex: 1 1 0;
+}
+
+.fund-price.widget-render :is(.fp-right, .fp-nav, .fp-change),
+.crypto-price.widget-render :is(.cp-right, .cp-price, .cp-change) {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Uptime is a compact status summary. Its details must not consume the entire
+   remaining height, otherwise a tall desktop window pushes CPU and memory to
+   opposite ends of the card. */
+.system-uptime.widget-render {
+  justify-content: center;
+  gap: clamp(8px, 2.4cqmin, 18px);
+  padding: clamp(12px, 4cqmin, 28px);
+}
+
+.system-uptime.widget-render .su-value {
+  font-size: clamp(1rem, 6cqmin, 1.75rem);
+  line-height: 1.1;
+}
+
+.system-uptime.widget-render .su-details {
+  flex: 0 1 auto;
+  width: min(100%, 360px);
+  gap: clamp(6px, 1.8cqmin, 12px);
+  padding: clamp(8px, 2.4cqmin, 14px) clamp(10px, 3cqmin, 18px);
+  justify-content: flex-start;
+  border: 1px solid color-mix(in srgb, var(--neon-green) 10%, transparent);
+  border-radius: clamp(6px, 2cqmin, 10px);
+  background: color-mix(in srgb, var(--neon-green) 3%, transparent);
+}
+
+.system-uptime.widget-render .su-row {
+  flex: 0 0 auto;
+  font-size: clamp(0.66rem, 2.4cqmin, 0.86rem);
+  line-height: 1.3;
+}
+
+/* Album interaction layers ---------------------------------------------------
+   Legacy album-info rules left both top and bottom set, turning the invisible
+   metadata bar into a full-card hit target above the controls. Keep metadata
+   visual-only and reserve pointer input for the actual control surfaces. */
+.image-album .album-info {
+  bottom: auto;
+  pointer-events: none;
+}
+
+.image-album :is(.album-controls, .album-effect-picker) {
+  pointer-events: auto;
+}
+
+/* Shared finance editor ------------------------------------------------------
+   The editor lives inside the widget so scene cells and standalone desktop
+   windows expose the same configuration surface and persistence behavior. */
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price).widget-render {
+  position: relative;
+}
+
+:is(.er-header, .cp-header, .fp-header, .gp-header) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:is(.er-header, .cp-header, .fp-header, .gp-header) > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-edit-btn {
+  flex: 0 0 auto;
+  min-height: clamp(22px, 6cqmin, 28px);
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 42%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--neon-cyan) 8%, transparent);
+  color: var(--neon-cyan);
+  padding: 0 clamp(6px, 1.7cqmin, 10px);
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(0.5rem, 1.8cqmin, 0.68rem);
+}
+
+.market-edit-btn:hover {
+  border-color: var(--neon-cyan);
+  background: color-mix(in srgb, var(--neon-cyan) 15%, transparent);
+}
+
+.widget-render--preview .market-edit-btn {
+  display: none;
+}
+
+.market-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(5px, 1.5cqmin, 10px);
+  padding: clamp(8px, 2.5cqmin, 16px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 35%, transparent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--bg-card, #0c1428) 94%, black);
+  box-shadow: inset 0 0 28px color-mix(in srgb, var(--neon-cyan) 5%, transparent);
+  color: var(--text-primary);
+}
+
+.market-editor-header,
+.market-editor-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(4px, 1cqmin, 8px);
+}
+
+.market-editor-header {
+  justify-content: space-between;
+  color: var(--neon-cyan);
+  font-size: clamp(0.62rem, 2.6cqmin, 0.9rem);
+}
+
+.market-editor-header button,
+.market-editor-actions button,
+.market-editor-remove {
+  min-height: clamp(23px, 6cqmin, 30px);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  padding: 0 clamp(5px, 1.5cqmin, 9px);
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(0.48rem, 1.8cqmin, 0.68rem);
+}
+
+.market-editor-list {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: clamp(3px, 0.9cqmin, 6px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.market-editor-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(3px, 0.8cqmin, 6px);
+}
+
+.market-editor-row input {
+  width: 0;
+  min-width: 0;
+  min-height: clamp(24px, 7cqmin, 32px);
+  flex: 1 1 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  outline: 0;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  padding: 0 clamp(4px, 1.2cqmin, 8px);
+  font: inherit;
+  font-size: clamp(0.5rem, 1.9cqmin, 0.7rem);
+}
+
+.market-editor-row input:first-child {
+  flex-grow: 0.72;
+  text-transform: uppercase;
+}
+
+.market-editor-row input:focus {
+  border-color: var(--neon-cyan);
+}
+
+.market-editor-remove {
+  flex: 0 0 clamp(24px, 7cqmin, 31px);
+  padding: 0;
+  color: var(--neon-red);
+}
+
+.market-editor-actions {
+  justify-content: flex-end;
+}
+
+.market-editor-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.market-editor-actions .market-editor-save {
+  border-color: color-mix(in srgb, var(--neon-green) 50%, transparent);
+  color: var(--neon-green);
+}
+
 /* Hourly weather ---------------------------------------------------------- */
 .hourly-weather.widget-render {
   --hw-visible: 6;
@@ -5273,5 +5546,139 @@ select option:checked {
   .hw-pulse,
   .cu-mark--pulse {
     animation: none;
+  }
+}
+
+/* Subscription actions stay intentionally compact in normal display, but are
+   always reachable after entering management mode — including narrow desktop
+   widgets where the former icon-only controls were hidden entirely. */
+.sub-tracker .sub-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: clamp(4px, 1cqmin, 8px);
+}
+
+.sub-tracker .sub-manage-btn {
+  flex: 0 0 auto;
+  min-width: 42px;
+  min-height: 24px;
+  border: 1px solid color-mix(in srgb, var(--neon-orange) 55%, var(--border));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--neon-orange) 8%, transparent);
+  color: var(--neon-orange);
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(0.55rem, 2cqmin, 0.68rem);
+  line-height: 1;
+  padding: 4px 7px;
+}
+
+.sub-tracker .sub-manage-btn:hover,
+.sub-tracker .sub-manage-btn:focus-visible,
+.sub-tracker .sub-manage-btn.active {
+  border-color: var(--neon-orange);
+  background: color-mix(in srgb, var(--neon-orange) 16%, transparent);
+  outline: none;
+}
+
+.sub-tracker .sub-actions {
+  display: none;
+}
+
+.sub-tracker.is-managing .sub-item:not(.sub-editing) {
+  flex-wrap: wrap;
+}
+
+.sub-tracker.is-managing .sub-actions {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 2px 0 0;
+}
+
+.sub-tracker.is-managing .sub-action-btn {
+  width: auto;
+  min-width: 42px;
+  height: 25px;
+  border: 1px solid color-mix(in srgb, var(--text-dim) 45%, transparent);
+  border-radius: 4px;
+  opacity: 0.82;
+  padding: 0 7px;
+}
+
+.sub-tracker.is-managing .sub-action-delete.confirm {
+  border-color: color-mix(in srgb, var(--neon-red) 70%, transparent);
+  background: color-mix(in srgb, var(--neon-red) 12%, transparent);
+  color: var(--neon-red);
+  opacity: 1;
+}
+
+.sub-tracker .sub-editing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  overflow-y: auto;
+}
+
+.sub-tracker .sub-editing .sub-input {
+  min-width: 0;
+}
+
+.sub-tracker .sub-editing .sub-form-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  margin: 2px 0 0;
+}
+
+.sub-tracker .sub-editing .sub-btn {
+  width: auto;
+  min-width: 52px;
+}
+
+@container widget (max-width: 270px) {
+  .sub-tracker .sub-header-actions :is(.sub-alert, .sub-total) {
+    display: none;
+  }
+
+  .sub-tracker .sub-editing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sub-tracker .sub-editing .sub-form-actions {
+    grid-column: 1;
+  }
+}
+
+/* Widget chrome contract ---------------------------------------------------
+   A card is content-first at rest. Buttons are revealed only while the user
+   is interacting with that card. Keeping them in layout avoids reflow, and
+   :focus-visible preserves keyboard access without leaving mouse-clicked
+   controls visible after the pointer exits. This final layer intentionally
+   wins over legacy component-specific opacity rules. */
+@media (hover: hover) and (pointer: fine) {
+  .widget-render button:not(.weather-city) {
+    opacity: 0 !important;
+    pointer-events: none;
+    transition:
+      opacity 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .widget-render:hover button:not(.weather-city),
+  .widget-render button:not(.weather-city):focus-visible {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+
+  /* Compact stock cards used to remove the delete control from layout. It is
+     now restored on hover so narrow desktop widgets follow the same contract. */
+  .widget-render:hover .stock-remove,
+  .widget-render .stock-remove:focus-visible {
+    display: inline-flex;
   }
 }

@@ -21,6 +21,7 @@ export const RETIRED_WIDGET_TYPES = new Set([
   "com.retroframe.dev.timestamp",
   "com.retroframe.productivity.habit",
   "com.retroframe.productivity.note",
+  "com.retroframe.rss",
 ]);
 
 export function isRetiredWidgetType(widgetType: string): boolean {
@@ -304,14 +305,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     type: "com.retroframe.http_monitor",
     name: "服务监测",
     icon: "🔍",
-    category: "开发者工具",
-    canPreview: true,
-  },
-  {
-    id: "rss",
-    type: "com.retroframe.rss",
-    name: "RSS",
-    icon: "📰",
     category: "开发者工具",
     canPreview: true,
   },

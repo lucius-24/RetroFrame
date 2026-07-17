@@ -14,6 +14,7 @@ import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps
 import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
 import { FitScaler } from "./shared/FitScaler";
+import { isWidgetInteractionTarget } from "./shared/widgetInteraction";
 import "./widgets/widgetDisplay.css";
 
 interface MonitorInfo {
@@ -331,13 +332,7 @@ export function WidgetDisplay() {
     if (locked) return; // 锁定位置时禁止拖动
     const target = e.target as HTMLElement;
     // 排除交互元素及其子元素
-    if (
-      target.closest(
-        'button, select, input, textarea, a, [role="button"], .ms-mode-btn, .widget-ctrl-btn, .widget-size-btn, .widget-size-picker, .widget-monitor-picker, .widget-monitor-btn, option, .auto-rule-delete',
-      )
-    ) {
-      return;
-    }
+    if (isWidgetInteractionTarget(target)) return;
     // 避免右键和中键触发
     if (e.button !== 0) return;
     getCurrentWindow()

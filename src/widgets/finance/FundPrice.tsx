@@ -2,7 +2,9 @@
  * FundPrice Widget — 基金净值模拟
  * 展示 3 只预设基金的名称、净值、涨跌幅，基于日期种子生成确定性数据
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
+import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
 interface Fund {
   code: string;
@@ -16,6 +18,8 @@ const FUNDS = [
   { code: "161725", name: "招商中证白酒" },
   { code: "005827", name: "易方达蓝筹精选" },
 ];
+
+const STORAGE_KEY = "fund_price_watchlist";
 
 // 基于日期生成种子
 const seedOfDay = () => {
@@ -34,21 +38,50 @@ const mulberry32 = (seed: number) => () => {
 
 export function FundPrice({ className = "" }: { className?: string }) {
   const [funds, setFunds] = useState<Fund[]>([]);
+  const [configuredFunds, setConfiguredFunds] = useState(FUNDS);
+  const [editing, setEditing] = useState(false);
+  const userEdited = useRef(false);
+
+  useEffect(() => {
+    loadMarketList(STORAGE_KEY, FUNDS, isMarketBase).then((rows) => {
+      if (!userEdited.current) setConfiguredFunds(rows);
+    });
+  }, []);
 
   // 每天基于种子生成确定性数据
   useEffect(() => {
     const rng = mulberry32(seedOfDay());
-    const data = FUNDS.map((f) => {
+    const data = configuredFunds.map((f) => {
       const baseNav = 1 + rng() * 3; // 1~4 元
       const change = parseFloat(((rng() - 0.5) * 4).toFixed(2)); // ±2%
       return { code: f.code, name: f.name, nav: parseFloat(baseNav.toFixed(4)), change };
     });
     setFunds(data);
-  }, []);
+  }, [configuredFunds]);
+
+  const applyRows = (rows: MarketEditorRow[]) => {
+    userEdited.current = true;
+    const next = rows.map(({ code, name }) => ({ code, name }));
+    setConfiguredFunds(next);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, next).catch(console.error);
+  };
+
+  const reset = () => {
+    userEdited.current = true;
+    setConfiguredFunds(FUNDS);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, FUNDS).catch(console.error);
+  };
 
   return (
     <div className={`fund-price ${className}`}>
-      <div className="fp-header">📊 基金净值</div>
+      <div className="fp-header">
+        <span>📊 基金净值</span>
+        <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
+          编辑
+        </button>
+      </div>
       <div className="fp-list">
         {funds.map((f) => {
           const up = f.change >= 0;
@@ -73,6 +106,15 @@ export function FundPrice({ className = "" }: { className?: string }) {
         {funds.length === 0 && <div className="fp-empty">加载中...</div>}
       </div>
       <div className="fp-footer">模拟数据 · 每日更新</div>
+      {editing && (
+        <MarketListEditor
+          title="基金项目"
+          rows={configuredFunds}
+          onSave={applyRows}
+          onReset={reset}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

@@ -49,7 +49,6 @@ const ExchangeRate = lazyNamed(() => import("./finance/ExchangeRate"), "Exchange
 const CryptoPrice = lazyNamed(() => import("./finance/CryptoPrice"), "CryptoPrice");
 const FundPrice = lazyNamed(() => import("./finance/FundPrice"), "FundPrice");
 const GoldPrice = lazyNamed(() => import("./finance/GoldPrice"), "GoldPrice");
-const RssWidget = lazyNamed(() => import("./info/RssWidget"), "RssWidget");
 const TodoList = lazyNamed(() => import("./productivity/TodoList"), "TodoList");
 const YoutubeStats = lazyNamed(() => import("./social/YoutubeStats"), "YoutubeStats");
 const BilibiliStats = lazyNamed(() => import("./social/BilibiliStats"), "BilibiliStats");
@@ -200,8 +199,6 @@ function WidgetContent({
       return <Stopwatch className={renderClassName} />;
     case "com.retroframe.stock":
       return <StockWidget className={renderClassName} />;
-    case "com.retroframe.rss":
-      return <RssWidget className={renderClassName} />;
     case "com.retroframe.http_monitor":
       return <HttpMonitor className={renderClassName} />;
     // 新增组件

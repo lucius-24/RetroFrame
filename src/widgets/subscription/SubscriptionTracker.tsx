@@ -25,6 +25,14 @@ const STORAGE_KEY = "subscriptions";
 export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps) {
   const [items, setItems] = useState<Subscription[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    amount: "",
+    renewDate: "",
+    category: "其他",
+  });
+  const [managing, setManaging] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ name: "", amount: "", renewDate: "", category: "其他" });
 
@@ -68,10 +76,36 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
 
   const deleteItem = (id: string) => {
     saveItems(items.filter((i) => i.id !== id));
+    setPendingDelete(null);
+    if (items.length <= 1) setManaging(false);
   };
 
-  const updateItem = (id: string, updates: Partial<Subscription>) => {
-    saveItems(items.map((i) => (i.id === id ? { ...i, ...updates } : i)));
+  const startEditing = (item: Subscription) => {
+    setPendingDelete(null);
+    setEditing(item.id);
+    setEditForm({
+      name: item.name,
+      amount: String(item.amount),
+      renewDate: item.renewDate,
+      category: item.category,
+    });
+  };
+
+  const saveEdit = () => {
+    if (!editing || !editForm.name.trim() || !editForm.renewDate) return;
+    saveItems(
+      items.map((item) =>
+        item.id === editing
+          ? {
+              ...item,
+              name: editForm.name.trim(),
+              amount: parseFloat(editForm.amount) || 0,
+              renewDate: editForm.renewDate,
+              category: editForm.category,
+            }
+          : item,
+      ),
+    );
     setEditing(null);
   };
 
@@ -86,12 +120,25 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
   }).length;
 
   return (
-    <div className={`sub-tracker ${className}`}>
+    <div className={`sub-tracker ${managing ? "is-managing" : ""} ${className}`}>
       <div className="sub-header">
         <span className="sub-title">💳 订阅管理</span>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="sub-header-actions">
           {expiringCount > 0 && <span className="sub-alert">⚠ {expiringCount} 即将到期</span>}
           <span className="sub-total">¥{monthlyTotal}/月</span>
+          {items.length > 0 && (
+            <button
+              type="button"
+              className={`sub-manage-btn ${managing ? "active" : ""}`}
+              onClick={() => {
+                setManaging((value) => !value);
+                setEditing(null);
+                setPendingDelete(null);
+              }}
+            >
+              {managing ? "完成" : "管理"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -161,24 +208,45 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
               <div key={item.id} className="sub-item sub-editing">
                 <input
                   className="sub-input"
-                  defaultValue={item.name}
-                  onBlur={(e) => updateItem(item.id, { name: e.target.value })}
+                  aria-label="订阅名称"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                 />
                 <input
                   className="sub-input"
+                  aria-label="订阅金额"
                   type="number"
-                  defaultValue={item.amount}
-                  onBlur={(e) => updateItem(item.id, { amount: parseFloat(e.target.value) || 0 })}
+                  value={editForm.amount}
+                  onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
                 />
                 <input
                   className="sub-input"
+                  aria-label="续费日期"
                   type="date"
-                  defaultValue={item.renewDate}
-                  onBlur={(e) => updateItem(item.id, { renewDate: e.target.value })}
+                  value={editForm.renewDate}
+                  onChange={(e) => setEditForm({ ...editForm, renewDate: e.target.value })}
                 />
-                <button className="sub-btn" onClick={() => setEditing(null)}>
-                  ✓
-                </button>
+                <select
+                  className="sub-input"
+                  aria-label="订阅分类"
+                  value={editForm.category}
+                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                >
+                  <option>娱乐</option>
+                  <option>存储</option>
+                  <option>开发</option>
+                  <option>办公</option>
+                  <option>工具</option>
+                  <option>其他</option>
+                </select>
+                <div className="sub-form-actions">
+                  <button type="button" className="sub-btn sub-btn-add" onClick={saveEdit}>
+                    保存
+                  </button>
+                  <button type="button" className="sub-btn" onClick={() => setEditing(null)}>
+                    取消
+                  </button>
+                </div>
               </div>
             );
           }
@@ -196,15 +264,28 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
                 </span>
               </div>
               <div className="sub-actions">
-                <button className="sub-action-btn" onClick={() => setEditing(item.id)}>
-                  ✎
+                <button type="button" className="sub-action-btn" onClick={() => startEditing(item)}>
+                  编辑
                 </button>
                 <button
-                  className="sub-action-btn sub-action-delete"
-                  onClick={() => deleteItem(item.id)}
+                  type="button"
+                  className={`sub-action-btn sub-action-delete ${pendingDelete === item.id ? "confirm" : ""}`}
+                  onClick={() => {
+                    if (pendingDelete === item.id) deleteItem(item.id);
+                    else setPendingDelete(item.id);
+                  }}
                 >
-                  ✕
+                  {pendingDelete === item.id ? "确认删除" : "删除"}
                 </button>
+                {pendingDelete === item.id && (
+                  <button
+                    type="button"
+                    className="sub-action-btn"
+                    onClick={() => setPendingDelete(null)}
+                  >
+                    取消
+                  </button>
+                )}
               </div>
             </div>
           );

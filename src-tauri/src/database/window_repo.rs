@@ -95,6 +95,7 @@ const RETIRED_WIDGET_TYPES: &[&str] = &[
     "com.retroframe.dev.timestamp",
     "com.retroframe.productivity.habit",
     "com.retroframe.productivity.note",
+    "com.retroframe.rss",
 ];
 
 /// Get window state by ID.
@@ -413,21 +414,30 @@ mod tests {
     #[test]
     fn cleanup_removes_retired_widget_windows() {
         let conn = setup_db();
-        save(
-            &conn,
-            &SaveWindowState {
-                window_id: "widget-calculator".into(),
-                window_type: "widget".into(),
-                width: 380.0,
-                height: 240.0,
-                config: Some(r#"{"widget_type":"com.retroframe.productivity.calculator"}"#.into()),
-                ..Default::default()
-            },
-        )
-        .unwrap();
+        for (window_id, widget_type) in [
+            (
+                "widget-calculator",
+                "com.retroframe.productivity.calculator",
+            ),
+            ("widget-rss", "com.retroframe.rss"),
+        ] {
+            save(
+                &conn,
+                &SaveWindowState {
+                    window_id: window_id.into(),
+                    window_type: "widget".into(),
+                    width: 380.0,
+                    height: 240.0,
+                    config: Some(format!(r#"{{"widget_type":"{}"}}"#, widget_type)),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        }
 
-        assert_eq!(cleanup_invalid_windows(&conn).unwrap(), 1);
+        assert_eq!(cleanup_invalid_windows(&conn).unwrap(), 2);
         assert!(get(&conn, "widget-calculator").is_err());
+        assert!(get(&conn, "widget-rss").is_err());
     }
 
     #[test]

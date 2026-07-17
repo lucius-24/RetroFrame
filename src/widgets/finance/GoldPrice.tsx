@@ -2,8 +2,10 @@
  * GoldPrice Widget — 贵金属价格
  * 显示黄金/白银/铂金的每克价格，模拟数据 + 随机微小波动，每 60 秒更新
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
+import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
 interface Metal {
   code: string;
@@ -18,8 +20,24 @@ const INITIAL: Metal[] = [
   { code: "XPT", name: "铂金", price: 218.6, prev: 218.6 },
 ];
 
+const STORAGE_KEY = "gold_price_watchlist";
+
+const isMetal = (value: unknown): value is Metal => {
+  if (!isMarketBase(value)) return false;
+  const row = value as Partial<Metal>;
+  return typeof row.price === "number" && Number.isFinite(row.price);
+};
+
 export function GoldPrice({ className = "" }: { className?: string }) {
   const [metals, setMetals] = useState<Metal[]>(INITIAL);
+  const [editing, setEditing] = useState(false);
+  const userEdited = useRef(false);
+
+  useEffect(() => {
+    loadMarketList(STORAGE_KEY, INITIAL, isMetal).then((rows) => {
+      if (!userEdited.current) setMetals(rows.map((row) => ({ ...row, prev: row.price })));
+    });
+  }, []);
 
   // 每 60 秒模拟价格波动（±0.8%）
   useScheduler(() => {
@@ -31,9 +49,34 @@ export function GoldPrice({ className = "" }: { className?: string }) {
     );
   }, 60000);
 
+  const applyRows = (rows: MarketEditorRow[]) => {
+    userEdited.current = true;
+    const next = rows.map((row) => ({
+      code: row.code,
+      name: row.name,
+      price: Math.max(0, row.value ?? 0),
+      prev: Math.max(0, row.value ?? 0),
+    }));
+    setMetals(next);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, next).catch(console.error);
+  };
+
+  const reset = () => {
+    userEdited.current = true;
+    setMetals(INITIAL);
+    setEditing(false);
+    saveMarketList(STORAGE_KEY, INITIAL).catch(console.error);
+  };
+
   return (
     <div className={`gold-price ${className}`}>
-      <div className="gp-header">🥇 贵金属（元/克）</div>
+      <div className="gp-header">
+        <span>🥇 贵金属（元/克）</span>
+        <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
+          编辑
+        </button>
+      </div>
       <div className="gp-list">
         {metals.map((m) => {
           const up = m.price >= m.prev;
@@ -53,6 +96,16 @@ export function GoldPrice({ className = "" }: { className?: string }) {
         })}
       </div>
       <div className="gp-footer">模拟数据 · 仅供参考</div>
+      {editing && (
+        <MarketListEditor
+          title="贵金属项目"
+          rows={metals.map((row) => ({ code: row.code, name: row.name, value: row.price }))}
+          valueLabel="初始价格"
+          onSave={applyRows}
+          onReset={reset}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }
