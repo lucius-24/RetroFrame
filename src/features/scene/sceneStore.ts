@@ -188,6 +188,41 @@ export async function createCustomScene(name: string, theme: string): Promise<Sc
   return scene;
 }
 
+export interface CustomSceneInput {
+  id?: string;
+  name: string;
+  description?: string;
+  theme: string;
+  widgets: WidgetSlot[];
+}
+
+/** Persist a complete custom-scene draft in one operation. */
+export async function saveCustomScene(input: CustomSceneInput): Promise<SceneConfig> {
+  const existing = input.id ? allScenes.find((scene) => scene.id === input.id) : undefined;
+  if (existing && !existing.isCustom) {
+    throw new Error("Built-in scenes cannot be overwritten");
+  }
+
+  const scene: SceneConfig = existing || {
+    id: `custom-${Date.now()}`,
+    name: "",
+    description: "",
+    theme: input.theme,
+    widgets: [],
+    isCustom: true,
+  };
+  scene.name = input.name.trim();
+  scene.description = input.description?.trim() || `自定义组合 · ${input.widgets.length} 个组件`;
+  scene.theme = input.theme;
+  scene.widgets = input.widgets.map((widget) => ({ ...widget }));
+  scene.isCustom = true;
+
+  if (!existing) allScenes.push(scene);
+  await saveCustomScenes();
+  if (scene.id === currentSceneId) listeners.forEach((listener) => listener(scene));
+  return cloneScenes([scene])[0];
+}
+
 function rectanglesOverlap(a: Pick<WidgetSlot, "x" | "y" | "w" | "h">, b: WidgetSlot) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }

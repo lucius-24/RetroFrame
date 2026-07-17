@@ -3,7 +3,7 @@
  * No async init, no database loading — uses built-in defaults immediately.
  */
 
-import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { WidgetRenderer } from "../widgets";
 import { createWidgetWindow } from "../shared/windowManager";
@@ -14,7 +14,6 @@ import { AutomationPage } from "./AutomationPage";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 import { DataSourcePage } from "./DataSourcePage";
 import { NotificationToast } from "../shared/notifications";
-import { WidgetErrorBoundary } from "../features/scene/WidgetErrorBoundary";
 import { notify } from "../shared/notifications";
 import { getErrorMessage } from "../shared/errors";
 import {
@@ -28,10 +27,6 @@ import { BUILTIN_THEMES, applyTheme } from "../features/themes/themeEngine";
 import { getAppVersion, getMemoryInfo, type MemoryInfo } from "../shared/api/tauri";
 import { useScheduler } from "../shared/useScheduler";
 import retroFrameLogo from "../assets/retroframe-logo.png";
-
-const SceneEditor = lazy(() =>
-  import("../features/editor/SceneEditor").then((module) => ({ default: module.SceneEditor })),
-);
 
 /**
  * 单个 widget 渲染槽位，用 React.memo 包裹。
@@ -86,9 +81,8 @@ export function HomePage() {
   const [scene, setScene] = useState<SceneConfig>(getCurrentScene());
   const [themeIdx, setThemeIdx] = useState(0);
   const [overlay, setOverlay] = useState<
-    "none" | "settings" | "automation" | "widgets" | "editor" | "diagnostics" | "datasources"
+    "none" | "settings" | "automation" | "widgets" | "diagnostics" | "datasources"
   >("none");
-  const [editingScene, setEditingScene] = useState<SceneConfig | null>(null);
   const [showScene, setShowScene] = useState(false);
   const [showWin, setShowWin] = useState(false);
   const [winState, setWinState] = useState({ top: false, frame: false, fs: false, cursor: false });
@@ -278,14 +272,7 @@ export function HomePage() {
       <main className="app-main">
         {showScene && (
           <div className="overlay-page">
-            <SceneTemplate
-              onBack={() => setShowScene(false)}
-              onEditScene={(target) => {
-                setEditingScene(target);
-                setShowScene(false);
-                setOverlay("editor");
-              }}
-            />
+            <SceneTemplate onBack={() => setShowScene(false)} />
           </div>
         )}
         {showWin && (
@@ -385,28 +372,6 @@ export function HomePage() {
       {overlay === "automation" && (
         <div className="overlay-page">
           <AutomationPage onBack={closeOverlay} />
-        </div>
-      )}
-      {overlay === "editor" && (
-        <div className="overlay-page">
-          <WidgetErrorBoundary widgetId="场景编辑器" onRetry={() => window.location.reload()}>
-            <Suspense
-              fallback={
-                <div className="page-loading" role="status">
-                  正在加载场景编辑器…
-                </div>
-              }
-            >
-              <SceneEditor
-                sceneId={(editingScene || scene).id}
-                initialScene={editingScene || scene}
-                onClose={() => {
-                  setEditingScene(null);
-                  setOverlay("none");
-                }}
-              />
-            </Suspense>
-          </WidgetErrorBoundary>
         </div>
       )}
       {overlay === "diagnostics" && (

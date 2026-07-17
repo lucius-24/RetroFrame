@@ -1170,6 +1170,60 @@ button:focus-visible {
   color: var(--neon-red);
 }
 
+.scene-page-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scene-page-title h1 {
+  margin: 0;
+}
+
+.scene-page-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+
+.scene-template-page .scene-preview {
+  position: relative;
+}
+
+.scene-active-flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  border: 1px solid var(--neon-green);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--neon-green) 10%, var(--bg-deep));
+  color: var(--neon-green);
+  font-size: 0.48rem;
+}
+
+.scene-template-badge {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+  font-weight: 500;
+}
+
+.scene-actions-refined .scene-action-select {
+  order: 1;
+}
+
+.scene-actions-refined .scene-action-edit {
+  order: 2;
+}
+
+.scene-actions-refined .scene-action-delete {
+  order: 3;
+  flex: 0 0 auto;
+}
+
 .scene-add-widget-picker {
   display: flex;
   flex-direction: column;

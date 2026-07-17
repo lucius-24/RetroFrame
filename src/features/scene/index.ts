@@ -5,6 +5,7 @@ export {
   onSceneChange,
   initScene,
   createCustomScene,
+  saveCustomScene,
   addWidgetToScene,
   removeWidgetFromScene,
   resizeWidgetInScene,
@@ -15,4 +16,10 @@ export {
   SCENE_WIDGET_SIZES,
   WIDGET_SIZES,
 } from "./sceneStore";
-export type { SceneConfig, WidgetSlot, WidgetSizeKey, SceneWidgetSizeKey } from "./sceneStore";
+export type {
+  SceneConfig,
+  WidgetSlot,
+  WidgetSizeKey,
+  SceneWidgetSizeKey,
+  CustomSceneInput,
+} from "./sceneStore";

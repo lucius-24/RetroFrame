@@ -42,6 +42,22 @@ describe("sceneStore", () => {
     expect(before.find((item) => item.id === scene.id)?.widgets).toHaveLength(0);
   });
 
+  it("saves a complete custom scene draft atomically", async () => {
+    const store = await import("./sceneStore");
+    const saved = await store.saveCustomScene({
+      name: "Dashboard",
+      theme: "crt-terminal",
+      widgets: [{ id: "draft", widgetId: "clock", x: 0, y: 0, w: 2, h: 1 }],
+    });
+
+    expect(saved).toMatchObject({ name: "Dashboard", isCustom: true });
+    expect(store.getAllScenes().find((scene) => scene.id === saved.id)?.widgets).toHaveLength(1);
+    expect(invoke).toHaveBeenLastCalledWith(
+      "set_setting",
+      expect.objectContaining({ key: "custom_scenes" }),
+    );
+  });
+
   it("packs mixed widget sizes into the 4 by 3 scene grid", async () => {
     const store = await import("./sceneStore");
     const scene = await store.createCustomScene("Mixed", "crt-terminal");
