@@ -17,15 +17,25 @@ describe("WidgetRenderer", () => {
     expect(screen.getByText("未知组件: com.retroframe.missing")).toBeInTheDocument();
   });
 
-  it("exposes the rendering mode to adaptive information widgets", async () => {
-    render(<WidgetRenderer widgetId="com.retroframe.stock" mode="standalone" />);
+  it("exposes the rendering mode to every widget family", async () => {
+    render(
+      <>
+        <WidgetRenderer widgetId="com.retroframe.stock" mode="standalone" />
+        <WidgetRenderer widgetId="com.retroframe.date.calendar.month" mode="preview" />
+      </>,
+    );
 
     await waitFor(
-      () =>
+      () => {
         expect(document.querySelector(".stock-widget")).toHaveClass(
           "widget-render",
           "widget-render--standalone",
-        ),
+        );
+        expect(document.querySelector(".month-calendar")).toHaveClass(
+          "widget-render",
+          "widget-render--preview",
+        );
+      },
       { timeout: 5000 },
     );
   });

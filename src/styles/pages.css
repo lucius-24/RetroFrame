@@ -3791,6 +3791,512 @@ select option:checked {
   }
 }
 
+/* Universal size-aware rendering contract. Every catalogue widget receives
+   .widget-render plus a mode class from WidgetRenderer, then consumes the same
+   spacing and typography budget regardless of scene, standalone or preview. */
+.widget-render {
+  --widget-pad: clamp(5px, 1.8cqmin, 12px);
+  --widget-gap: clamp(3px, 1.2cqmin, 9px);
+  --widget-row-min: clamp(30px, 9cqmin, 46px);
+  --widget-title-size: clamp(0.62rem, 2.7cqmin, 0.92rem);
+  --widget-body-size: clamp(0.54rem, 2.2cqmin, 0.78rem);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.widget-render :is(input, select, button) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Media empty states previously carried 260px minimum heights, which clipped
+   small scene cells before a source was configured. */
+:is(.album-empty, .gif-empty, .video-empty).widget-render {
+  min-height: 0;
+  padding: var(--widget-pad);
+  overflow: hidden;
+}
+
+:is(.album-empty, .gif-empty, .video-empty).widget-render
+  :is(.album-empty-icon, .gif-empty-icon, .video-empty-icon) {
+  font-size: clamp(1rem, 10cqmin, 2.5rem);
+}
+
+/* Calendar uses the actual component class names and lets all 5/6 week rows
+   share the remaining height instead of relying on square cells. */
+.month-calendar.widget-render {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: var(--widget-gap);
+  padding: var(--widget-pad);
+  overflow: hidden;
+}
+
+.month-calendar .mc-header {
+  overflow: hidden;
+  color: var(--neon-cyan);
+  font-family: "Orbitron", sans-serif;
+  font-size: var(--widget-title-size);
+  line-height: 1.15;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-calendar .mc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(1px, 0.6cqmin, 4px);
+}
+
+.month-calendar :is(.mc-weekday, .mc-cell) {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  border-radius: clamp(2px, 0.8cqmin, 5px);
+  font-size: clamp(0.44rem, 2cqmin, 0.76rem);
+  line-height: 1;
+}
+
+.month-calendar .mc-weekday {
+  color: var(--text-dim);
+}
+
+.month-calendar .mc-today {
+  background: var(--neon-green);
+  color: #000;
+  font-weight: 700;
+}
+
+/* Editable/list widgets all use header + flexible list. Fixed max-heights are
+   cancelled; scrolling is reserved for genuine data overflow. */
+:is(.todo-list, .http-monitor, .rss-widget, .anniversary-widget).widget-render {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--widget-pad);
+  gap: var(--widget-gap);
+  overflow: hidden;
+}
+
+.todo-list.widget-render {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.todo-list .tl-header {
+  min-width: 0;
+  font-size: clamp(0.72rem, 4.2cqmin, 1.35rem);
+  line-height: 1.1;
+}
+
+.todo-list .tl-input-row {
+  min-width: 0;
+  gap: var(--widget-gap);
+}
+
+.todo-list :is(.tl-input, .tl-add-btn) {
+  min-height: clamp(28px, 9cqmin, 42px);
+  padding-block: clamp(3px, 1.4cqmin, 8px);
+  font-size: clamp(0.6rem, 2.8cqmin, 0.92rem);
+}
+
+.todo-list .tl-add-btn {
+  min-width: clamp(28px, 9cqmin, 42px);
+  padding-inline: clamp(6px, 2cqmin, 12px);
+}
+
+.todo-list .tl-items {
+  display: grid;
+  grid-auto-rows: minmax(var(--widget-row-min), auto);
+  min-width: 0;
+  min-height: 0;
+  gap: var(--widget-gap);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.todo-list .tl-item {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(3px, 1.2cqmin, 8px) clamp(5px, 1.6cqmin, 10px);
+  gap: clamp(5px, 1.5cqmin, 10px);
+  font-size: var(--widget-body-size);
+}
+
+.todo-list .tl-empty {
+  min-height: 0;
+  font-size: clamp(0.62rem, 2.8cqmin, 0.92rem);
+}
+
+:is(.http-monitor, .rss-widget, .anniversary-widget).widget-render {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  justify-content: stretch;
+}
+
+:is(.http-monitor, .rss-widget, .anniversary-widget) :is(.http-header, .rss-header, .ann-header) {
+  min-width: 0;
+  margin: 0;
+}
+
+:is(.http-monitor, .rss-widget, .anniversary-widget) :is(.http-title, .rss-title, .ann-title) {
+  overflow: hidden;
+  font-size: var(--widget-title-size);
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.http-monitor, .rss-widget, .anniversary-widget) :is(.http-list, .rss-list, .ann-list) {
+  display: grid;
+  grid-auto-rows: minmax(var(--widget-row-min), 1fr);
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  gap: var(--widget-gap);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+:is(.http-monitor, .rss-widget, .anniversary-widget) :is(.http-item, .rss-item, .ann-item) {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(3px, 1cqmin, 7px) clamp(5px, 1.4cqmin, 9px);
+  gap: clamp(4px, 1.3cqmin, 8px);
+  overflow: hidden;
+  font-size: var(--widget-body-size);
+}
+
+:is(.http-monitor, .anniversary-widget):has(:is(.http-add-form, .ann-form)) {
+  grid-template-rows: auto minmax(0, 2fr) minmax(0, 1fr);
+}
+
+:is(.http-monitor, .anniversary-widget) :is(.http-add-form, .ann-form) {
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.http-monitor :is(.http-name, .http-code, .http-time),
+.rss-widget :is(.rss-item-title, .rss-item-date),
+.anniversary-widget :is(.ann-name, .ann-date, .ann-days) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rss-widget {
+  max-height: none;
+}
+
+.rss-widget .rss-item-date {
+  flex: 0 0 auto;
+}
+
+/* Summary/data widgets stretch internal grids but keep every text cell
+   truncatable. This prevents one long repository, IP or channel name from
+   widening or vertically clipping the whole card. */
+:is(
+  .github-widget,
+  .social-widget,
+  .network-speed,
+  .network-info,
+  .system-uptime,
+  .disk-space
+).widget-render {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--widget-pad);
+  gap: var(--widget-gap);
+  overflow: hidden;
+}
+
+.github-widget.widget-render {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-content: stretch;
+}
+
+.github-widget .gh-header,
+.github-widget .gh-repo-name,
+.github-widget .gh-edit {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.github-widget .gh-repo-name {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.github-widget .gh-stats {
+  min-width: 0;
+  min-height: 0;
+  align-content: stretch;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--widget-gap);
+}
+
+.github-widget .gh-stat {
+  min-width: 0;
+  min-height: 0;
+  justify-content: center;
+  padding: clamp(3px, 1.4cqmin, 8px);
+}
+
+.github-widget .gh-stat-value {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(0.62rem, 4cqmin, 1.1rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-widget.widget-render {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.social-widget .social-stats {
+  min-width: 0;
+  min-height: 0;
+}
+
+.social-widget .social-stat {
+  min-width: 0;
+  min-height: 0;
+  justify-content: center;
+  padding: clamp(3px, 1.2cqmin, 10px);
+  overflow: hidden;
+}
+
+.social-widget :is(.social-stat-value, .social-stat-label) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.network-speed .net-details,
+.network-info .ni-list,
+.system-uptime .su-details {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  overflow: hidden;
+}
+
+:is(.network-speed, .network-info, .system-uptime) :is(.net-row, .ni-row, .su-row) {
+  min-width: 0;
+  min-height: 0;
+  gap: var(--widget-gap);
+}
+
+:is(.network-speed, .network-info, .system-uptime)
+  :is(.net-key, .net-value, .ni-key, .ni-value, .su-key, .su-val, .su-value) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-uptime .su-value {
+  font-size: clamp(0.82rem, 6cqmin, 1.5rem);
+}
+
+.disk-space.widget-render {
+  justify-content: stretch;
+  overflow-y: auto;
+}
+
+.disk-space .disk-row {
+  min-width: 0;
+}
+
+/* Instrument widgets preserve the primary reading first. Charts and verbose
+   labels yield at short heights instead of forcing the gauge outside. */
+.system-monitor.widget-render {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) minmax(18px, auto) auto;
+  min-width: 0;
+  min-height: 0;
+  justify-content: stretch;
+  padding: var(--widget-pad);
+  gap: var(--widget-gap);
+  overflow: hidden;
+}
+
+.system-monitor .monitor-gauge {
+  min-width: 0;
+  min-height: 0;
+}
+
+.system-monitor .monitor-gauge svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.system-monitor .monitor-chart {
+  min-height: 0;
+  height: auto;
+}
+
+/* Clock faces must size from both available axes. Several legacy selectors
+   targeted classes that the current components no longer render. */
+.digital-clock.widget-render {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--widget-pad);
+  overflow: hidden;
+}
+
+.digital-clock .clock-time {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(0.9rem, min(12cqw, 28cqh), 3.2rem);
+  letter-spacing: clamp(0px, 0.8cqmin, 4px);
+  line-height: 1;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.nixie-clock.widget-render {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--widget-pad);
+  overflow: hidden;
+}
+
+.nixie-clock .nixie-digits {
+  max-width: 100%;
+  min-width: 0;
+  gap: clamp(1px, 1cqmin, 4px);
+}
+
+.nixie-clock .nixie-tube {
+  width: clamp(17px, 10.5cqw, 36px);
+  height: clamp(30px, 42cqh, 60px);
+  min-width: 0;
+}
+
+.nixie-clock :is(.nixie-glow, .nixie-dim) {
+  font-size: clamp(0.9rem, min(8cqw, 24cqh), 2rem);
+}
+
+.nixie-clock .nixie-colon {
+  font-size: clamp(0.7rem, min(5cqw, 18cqh), 1.5rem);
+}
+
+.countdown-widget.widget-render {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--widget-pad);
+  gap: var(--widget-gap);
+  overflow: hidden;
+}
+
+.countdown-widget .countdown-edit {
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  gap: var(--widget-gap);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.countdown-widget .countdown-edit-title {
+  font-size: var(--widget-title-size);
+  line-height: 1.1;
+}
+
+.countdown-widget .countdown-input {
+  min-height: clamp(26px, 8cqmin, 34px);
+  padding: clamp(3px, 1cqmin, 6px) clamp(5px, 1.6cqmin, 9px);
+  font-size: var(--widget-body-size);
+}
+
+.countdown-widget .countdown-datetime {
+  min-width: 0;
+  gap: var(--widget-gap);
+}
+
+.countdown-widget .countdown-field {
+  min-width: 0;
+  gap: 2px;
+}
+
+.countdown-widget .countdown-field-label {
+  font-size: clamp(0.44rem, 1.8cqmin, 0.6rem);
+  line-height: 1;
+}
+
+.countdown-widget .countdown-confirm {
+  min-height: clamp(26px, 8cqmin, 34px);
+  padding: 0 clamp(8px, 2cqmin, 16px);
+  font-size: var(--widget-body-size);
+}
+
+@container widget (max-height: 235px) {
+  .widget-render {
+    --widget-pad: clamp(4px, 1.3cqmin, 7px);
+    --widget-gap: clamp(2px, 0.8cqmin, 4px);
+    --widget-row-min: 28px;
+  }
+
+  .todo-list .tl-count,
+  .http-monitor .http-count,
+  .rss-widget .rss-count,
+  .anniversary-widget .ann-date,
+  .github-widget :is(.gh-extra, .gh-stat-label),
+  .social-widget .social-icon,
+  .network-speed .net-divider,
+  .system-uptime .su-title,
+  .disk-space .disk-free,
+  .system-monitor .monitor-chart {
+    display: none;
+  }
+
+  .github-widget .gh-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .system-monitor.widget-render {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}
+
+@container widget (max-width: 350px) {
+  .todo-list .tl-del,
+  .http-monitor .http-actions,
+  .anniversary-widget .ann-actions,
+  .rss-widget .rss-item-date,
+  .github-widget .gh-edit-btn,
+  .social-widget .social-edit-btn {
+    display: none;
+  }
+
+  .http-monitor .http-time {
+    width: auto;
+  }
+}
+
 .scene-widget > *,
 .fit-scaler-content > *,
 .wc-preview-surface .fit-scaler-content > * {

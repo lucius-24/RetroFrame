@@ -78,28 +78,28 @@ function WidgetContent({
         <FlipClock
           format={config.format as "12h" | "24h"}
           showSeconds={config.show_seconds as boolean}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.clock.analog":
-      return <AnalogClock className={className} />;
+      return <AnalogClock className={renderClassName} />;
     case "com.retroframe.clock.nixie":
-      return <NixieClock className={className} />;
+      return <NixieClock className={renderClassName} />;
     case "com.retroframe.clock.crt":
-      return <CrtClock className={className} />;
+      return <CrtClock className={renderClassName} />;
     case "com.retroframe.clock.lunar":
-      return <LunarCalendar className={className} />;
+      return <LunarCalendar className={renderClassName} />;
     case "com.retroframe.clock.world":
-      return <WorldClock zones={config.zones as string[]} className={className} />;
+      return <WorldClock zones={config.zones as string[]} className={renderClassName} />;
     case "com.retroframe.clock.stopwatch":
-      return <Stopwatch className={className} />;
+      return <Stopwatch className={renderClassName} />;
     case "com.retroframe.date.calendar":
     case "com.retroframe.date":
       return (
         <DateDisplay
           dateFormat={config.date_format as string}
           showWeekday={config.show_weekday as boolean}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.album.image":
@@ -110,23 +110,30 @@ function WidgetContent({
           transition={config.transition as "fade" | "slide" | "kenburns" | "none"}
           intervalSec={config.interval_sec as number}
           showInfo={config.show_info as boolean}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.album.gif":
-      return <GifPlayer src={config.source as string} className={className} />;
+      return <GifPlayer src={config.source as string} className={renderClassName} />;
     case "com.retroframe.system.cpu":
-      return <SystemMonitor type="cpu" showChart color="var(--neon-green)" className={className} />;
+      return (
+        <SystemMonitor type="cpu" showChart color="var(--neon-green)" className={renderClassName} />
+      );
     case "com.retroframe.system.memory":
       return (
-        <SystemMonitor type="memory" showChart color="var(--neon-cyan)" className={className} />
+        <SystemMonitor
+          type="memory"
+          showChart
+          color="var(--neon-cyan)"
+          className={renderClassName}
+        />
       );
     case "com.retroframe.system.network":
-      return <NetworkSpeed className={className} />;
+      return <NetworkSpeed className={renderClassName} />;
     case "com.retroframe.system.disk":
-      return <DiskSpace className={className} />;
+      return <DiskSpace className={renderClassName} />;
     case "com.retroframe.system.uptime":
-      return <SystemUptime className={className} />;
+      return <SystemUptime className={renderClassName} />;
     case "com.retroframe.weather":
       return (
         <WeatherWidget
@@ -142,7 +149,7 @@ function WidgetContent({
         <GithubWidget
           owner={config.owner as string}
           repo={config.repo as string}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.time.countdown":
@@ -150,7 +157,7 @@ function WidgetContent({
         <Countdown
           targetDate={config.target_date as string}
           label={config.label as string}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.time.pomodoro":
@@ -158,23 +165,23 @@ function WidgetContent({
         <Pomodoro
           workMinutes={config.work_minutes as number}
           breakMinutes={config.break_minutes as number}
-          className={className}
+          className={renderClassName}
         />
       );
     case "com.retroframe.network.info":
-      return <NetworkInfo className={className} />;
+      return <NetworkInfo className={renderClassName} />;
     case "com.retroframe.subscription":
       return <SubscriptionTracker className={renderClassName} />;
     case "com.retroframe.media.video":
-      return <VideoPlayer src={config.source as string} className={className} />;
+      return <VideoPlayer src={config.source as string} className={renderClassName} />;
     case "com.retroframe.music.spectrum":
-      return <MusicSpectrum className={className} />;
+      return <MusicSpectrum className={renderClassName} />;
     case "com.retroframe.pixel":
-      return <PixelArtWidget className={className} />;
+      return <PixelArtWidget className={renderClassName} />;
     case "com.retroframe.time.anniversary":
-      return <Anniversary className={className} />;
+      return <Anniversary className={renderClassName} />;
     case "com.retroframe.time.stopwatch":
-      return <Stopwatch className={className} />;
+      return <Stopwatch className={renderClassName} />;
     case "com.retroframe.stock":
       return <StockWidget className={renderClassName} />;
     case "com.retroframe.rss":
@@ -183,11 +190,11 @@ function WidgetContent({
       return <HttpMonitor className={renderClassName} />;
     // 新增组件
     case "com.retroframe.album.photowall":
-      return <PhotoWall className={className} />;
+      return <PhotoWall className={renderClassName} />;
     case "com.retroframe.date.calendar.month":
-      return <MonthCalendar className={className} />;
+      return <MonthCalendar className={renderClassName} />;
     case "com.retroframe.productivity.todo":
-      return <TodoList className={className} />;
+      return <TodoList className={renderClassName} />;
     case "com.retroframe.finance.exchange":
       return <ExchangeRate className={renderClassName} />;
     case "com.retroframe.finance.crypto":
@@ -197,12 +204,12 @@ function WidgetContent({
     case "com.retroframe.finance.gold":
       return <GoldPrice className={renderClassName} />;
     case "com.retroframe.social.youtube":
-      return <YoutubeStats channelId={config.channel_id as string} className={className} />;
+      return <YoutubeStats channelId={config.channel_id as string} className={renderClassName} />;
     case "com.retroframe.social.bilibili":
-      return <BilibiliStats uid={config.uid as string} className={className} />;
+      return <BilibiliStats uid={config.uid as string} className={renderClassName} />;
     default:
       return (
-        <div className={`widget-unknown ${className}`}>
+        <div className={`widget-unknown ${renderClassName}`}>
           <span>未知组件: {widgetId}</span>
         </div>
       );
