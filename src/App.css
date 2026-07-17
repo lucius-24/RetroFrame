@@ -29,19 +29,36 @@
   --text-secondary: rgba(160, 220, 200, 0.6);
   --text-dim: rgba(120, 180, 160, 0.35);
 
+  /* Typography: Latin keeps the terminal identity while CJK uses a bundled,
+     screen-optimized sans face instead of an unpredictable system fallback. */
+  --font-cjk: "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-ui: "JetBrains Mono", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-display: "Orbitron", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans SC", "Microsoft YaHei UI", monospace;
+
   /* Glow */
   --glow-green: 0 0 8px rgba(0, 255, 170, 0.4), 0 0 20px rgba(0, 255, 170, 0.15);
   --glow-cyan: 0 0 8px rgba(0, 229, 255, 0.4), 0 0 20px rgba(0, 229, 255, 0.15);
   --glow-text: 0 0 6px rgba(0, 255, 170, 0.3);
 
-  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  font-family: var(--font-ui);
   color-scheme: dark;
+  font-synthesis: style;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 body {

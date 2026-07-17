@@ -14,6 +14,9 @@ importers:
       '@fontsource-variable/orbitron':
         specifier: 5.2.8
         version: 5.2.8
+      '@fontsource/noto-sans-sc':
+        specifier: 5.2.8
+        version: 5.2.8
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.1
@@ -424,6 +427,9 @@ packages:
 
   '@fontsource-variable/orbitron@5.2.8':
     resolution: {integrity: sha512-Jazvuj2cgBq663z1j/+JdwH2ztqQ8RaGhJgdHYphFbtfowiFaR74R8UgZl7x1skbXmUMWWH1jXfG7mrYFIYK0A==}
+
+  '@fontsource/noto-sans-sc@5.2.8':
+    resolution: {integrity: sha512-8T8HxIS3uAMCfaQawKRH/6yYZ1oRnJZB/CrGwfxGgJa+zAOBgx2lqZMiTY/WbQpLGlPRqX4zHXJYI09CI2q6tA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2095,6 +2101,8 @@ snapshots:
   '@fontsource-variable/jetbrains-mono@5.2.8': {}
 
   '@fontsource-variable/orbitron@5.2.8': {}
+
+  '@fontsource/noto-sans-sc@5.2.8': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
