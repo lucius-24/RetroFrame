@@ -8,6 +8,7 @@
 
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../themes/themeEngine";
+import { isRetiredWidgetType } from "../../widgets/catalog";
 
 export interface WidgetSlot {
   id: string;
@@ -123,6 +124,13 @@ const cloneScenes = (scenes: SceneConfig[]) =>
     widgets: scene.widgets.map((widget) => ({ ...widget })),
   }));
 
+function withoutRetiredWidgets(scene: SceneConfig): SceneConfig {
+  return {
+    ...scene,
+    widgets: scene.widgets.filter((widget) => !isRetiredWidgetType(widget.widgetId)),
+  };
+}
+
 let allScenes: SceneConfig[] = cloneScenes(BUILTIN_SCENES);
 let currentSceneId = "default";
 let listeners: Array<(scene: SceneConfig) => void> = [];
@@ -224,14 +232,22 @@ async function loadCustomScenes() {
     const data = await invoke<string>("get_setting", { key: "custom_scenes" });
     if (data) {
       const custom: SceneConfig[] = JSON.parse(data);
-      allScenes = [
-        ...cloneScenes(BUILTIN_SCENES),
-        ...custom.map((s) => ({
+      const cleanedCustom = custom.map((s) =>
+        withoutRetiredWidgets({
           ...s,
           widgets: s.widgets.map((widget) => ({ ...widget })),
           isCustom: true,
-        })),
-      ];
+        }),
+      );
+      allScenes = [...cloneScenes(BUILTIN_SCENES), ...cleanedCustom];
+      if (
+        cleanedCustom.some((scene, index) => scene.widgets.length !== custom[index].widgets.length)
+      ) {
+        await invoke("set_setting", {
+          key: "custom_scenes",
+          value: JSON.stringify(cleanedCustom),
+        });
+      }
     }
   } catch {
     allScenes = cloneScenes(BUILTIN_SCENES);
@@ -240,12 +256,25 @@ async function loadCustomScenes() {
   try {
     const data = await invoke<string>("get_setting", { key: "scene_overrides" });
     const overrides: SceneConfig[] = data ? JSON.parse(data) : [];
-    overriddenBuiltInIds = new Set(overrides.map((scene) => scene.id));
-    const overrideMap = new Map(overrides.map((scene) => [scene.id, scene]));
+    const cleanedOverrides = overrides.map(withoutRetiredWidgets);
+    overriddenBuiltInIds = new Set(cleanedOverrides.map((scene) => scene.id));
+    const overrideMap = new Map(cleanedOverrides.map((scene) => [scene.id, scene]));
     allScenes = allScenes.map((scene) => {
       const override = overrideMap.get(scene.id);
-      return override ? { ...scene, ...override, isCustom: scene.isCustom } : scene;
+      return override
+        ? withoutRetiredWidgets({ ...scene, ...override, isCustom: scene.isCustom })
+        : scene;
     });
+    if (
+      cleanedOverrides.some(
+        (scene, index) => scene.widgets.length !== overrides[index].widgets.length,
+      )
+    ) {
+      await invoke("set_setting", {
+        key: "scene_overrides",
+        value: JSON.stringify(cleanedOverrides),
+      });
+    }
   } catch {
     overriddenBuiltInIds = new Set();
   }

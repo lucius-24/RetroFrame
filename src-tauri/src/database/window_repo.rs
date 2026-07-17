@@ -81,6 +81,18 @@ const SELECT_COLS: &str = "window_id, window_type, x, y, width, height, monitor_
     always_on_top, always_on_bottom, skip_taskbar, decorations, transparent, \
     fullscreen, maximized, minimized, locked, visible, config, created_at, updated_at";
 
+const RETIRED_WIDGET_TYPES: &[&str] = &[
+    "com.retroframe.media.palette",
+    "com.retroframe.productivity.water",
+    "com.retroframe.productivity.calculator",
+    "com.retroframe.dev.unit",
+    "com.retroframe.dev.json",
+    "com.retroframe.dev.regex",
+    "com.retroframe.game.snake",
+    "com.retroframe.game.life",
+    "com.retroframe.game.particle",
+];
+
 /// Get window state by ID.
 pub fn get(conn: &Connection, window_id: &str) -> AppResult<WindowState> {
     conn.query_row(
@@ -221,7 +233,7 @@ pub fn cleanup_invalid_windows(conn: &Connection) -> AppResult<usize> {
                     // Widget windows must have a non-empty widget_type
                     v.get("widget_type")
                         .and_then(|t| t.as_str())
-                        .map(|s| !s.trim().is_empty())
+                        .map(|s| !s.trim().is_empty() && !RETIRED_WIDGET_TYPES.contains(&s))
                         .unwrap_or(false)
                 } else {
                     // Other window types must have at least a "mode" field
@@ -373,5 +385,25 @@ mod tests {
         .unwrap();
         delete(&conn, "del").unwrap();
         assert!(get(&conn, "del").is_err());
+    }
+
+    #[test]
+    fn cleanup_removes_retired_widget_windows() {
+        let conn = setup_db();
+        save(
+            &conn,
+            &SaveWindowState {
+                window_id: "widget-calculator".into(),
+                window_type: "widget".into(),
+                width: 380.0,
+                height: 240.0,
+                config: Some(r#"{"widget_type":"com.retroframe.productivity.calculator"}"#.into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+        assert_eq!(cleanup_invalid_windows(&conn).unwrap(), 1);
+        assert!(get(&conn, "widget-calculator").is_err());
     }
 }

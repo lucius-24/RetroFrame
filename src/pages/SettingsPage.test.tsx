@@ -49,7 +49,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("database unavailable");
   });
 
-  it("restores every persisted setting and applies appearance preferences", async () => {
+  it("restores every persisted control without reapplying global appearance", async () => {
     invoke.mockImplementation((command: string) => {
       if (command === "list_settings") {
         return Promise.resolve([
@@ -68,6 +68,9 @@ describe("SettingsPage", () => {
       }
       return Promise.resolve(undefined);
     });
+
+    document.documentElement.dataset.transparency = "enabled";
+    document.documentElement.dataset.lowPower = "disabled";
 
     render(
       <SettingsPage
@@ -89,9 +92,34 @@ describe("SettingsPage", () => {
     const selects = screen.getAllByRole("combobox");
     expect(selects[1]).toHaveValue("12h");
     expect(selects[2]).toHaveValue("reduced");
-    expect(document.documentElement.dataset.transparency).toBe("disabled");
-    expect(document.documentElement.dataset.lowPower).toBe("enabled");
+    expect(document.documentElement.dataset.transparency).toBe("enabled");
+    expect(document.documentElement.dataset.lowPower).toBe("disabled");
     expect(screen.getByRole("button", { name: "检查" })).toBeDisabled();
     expect(screen.getByText("当前版本使用手动安装包更新")).toBeInTheDocument();
+  });
+
+  it("does not replace the active theme while opening settings", async () => {
+    invoke.mockImplementation((command: string) => {
+      if (command === "list_settings") return Promise.resolve([["theme", '"retro-amber"']]);
+      if (command === "is_auto_start_enabled") return Promise.resolve(false);
+      if (command === "get_app_version") return Promise.resolve("0.1.0");
+      if (command === "get_update_configuration") {
+        return Promise.resolve({ configured: false, message: "当前版本使用手动安装包更新" });
+      }
+      return Promise.resolve(undefined);
+    });
+    const onThemeChange = vi.fn();
+
+    render(
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenDataSources={vi.fn()}
+        themeIdx={0}
+        onThemeChange={onThemeChange}
+      />,
+    );
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("list_settings"));
+    expect(onThemeChange).not.toHaveBeenCalled();
   });
 });

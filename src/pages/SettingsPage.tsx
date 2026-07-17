@@ -69,11 +69,6 @@ export function SettingsPage({
         setAnimationLevel(appearance.animationLevel);
         setTransparency(appearance.transparency);
         setLowPower(appearance.lowPower);
-        applyAppearanceSettings(appearance);
-        if (map.theme) {
-          const idx = BUILTIN_THEMES.findIndex((t) => t.id === parseStoredString(map.theme, ""));
-          if (idx >= 0) onThemeChange(idx);
-        }
       })
       .catch(() => {});
 
@@ -108,7 +103,7 @@ export function SettingsPage({
         message: "更新检查仅在桌面应用中可用",
       }));
     }
-  }, [onThemeChange]);
+  }, []);
 
   const save = async (key: string, value: string | boolean) => {
     try {

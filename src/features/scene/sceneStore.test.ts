@@ -42,6 +42,42 @@ describe("sceneStore", () => {
     expect(store.getCurrentScene().id).toBe("default");
   });
 
+  it("removes retired widgets from saved custom scenes", async () => {
+    const customScene = {
+      id: "custom-cleanup",
+      name: "Cleanup",
+      description: "",
+      theme: "crt-terminal",
+      isCustom: true,
+      widgets: [
+        { id: "keep", widgetId: "com.retroframe.clock.digital", x: 0, y: 0, w: 1, h: 1 },
+        {
+          id: "remove",
+          widgetId: "com.retroframe.productivity.calculator",
+          x: 1,
+          y: 0,
+          w: 1,
+          h: 1,
+        },
+      ],
+    };
+    invoke.mockImplementation((_command: string, args?: { key?: string }) => {
+      if (args?.key === "custom_scenes") return Promise.resolve(JSON.stringify([customScene]));
+      return Promise.resolve(null);
+    });
+    const store = await import("./sceneStore");
+
+    await store.initScene();
+
+    expect(store.getAllScenes().find((scene) => scene.id === customScene.id)?.widgets).toEqual([
+      customScene.widgets[0],
+    ]);
+    expect(invoke).toHaveBeenCalledWith(
+      "set_setting",
+      expect.objectContaining({ key: "custom_scenes" }),
+    );
+  });
+
   it("notifies subscribers once and supports unsubscribe", async () => {
     const store = await import("./sceneStore");
     const listener = vi.fn();

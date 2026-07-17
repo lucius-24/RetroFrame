@@ -31,12 +31,17 @@
 }
 
 .header-btn:focus-visible,
-.header-select:focus-visible,
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
+button:focus-visible {
   outline: 2px solid var(--neon-cyan);
   outline-offset: 2px;
+}
+
+/* Form controls use their existing border as the only focus indicator. */
+:where(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline: none;
+  outline-offset: 0;
+  border-color: var(--neon-cyan);
+  box-shadow: none;
 }
 
 /* ── Launcher Bar ── */
@@ -2674,8 +2679,7 @@ select option:checked {
 
 /* ═══════════════════════════════════════════════════════
    新增组件样式
-   PhotoWall / ColorPalette / JsonFormatter / RegexTester
-   TimestampConverter / Snake / GameOfLife / ParticleField
+   PhotoWall / TimestampConverter
    统一使用 container query clamp() 做响应式
    ═══════════════════════════════════════════════════════ */
 
@@ -2749,164 +2753,6 @@ select option:checked {
   font-size: 0.55rem;
 }
 
-/* ── Color Palette 调色板 ── */
-.color-palette {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(4px, 2cqmin, 10px);
-  width: 100%;
-  min-height: clamp(50px, 30cqmin, 200px);
-  box-sizing: border-box;
-}
-.cp-swatches {
-  display: flex;
-  gap: clamp(2px, 1.2cqmin, 6px);
-  flex: 1;
-  min-height: 0;
-}
-.cp-swatch {
-  flex: 1;
-  border: none;
-  border-radius: clamp(3px, 1.5cqmin, 8px);
-  cursor: pointer;
-  color: #fff;
-  font-size: clamp(0.5rem, 2cqmin, 0.8rem);
-  font-weight: 700;
-  font-family: "JetBrains Mono", monospace;
-  transition: transform 0.2s;
-  min-height: 0;
-  min-width: 0;
-}
-.cp-swatch:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-}
-.cp-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  color: var(--text-dim);
-}
-
-/* ── JSON Formatter ── */
-.json-formatter {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(3px, 1.5cqmin, 8px);
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  width: 100%;
-  min-height: clamp(80px, 50cqmin, 320px);
-  box-sizing: border-box;
-}
-.jf-input,
-.jf-output {
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text-primary);
-  padding: clamp(3px, 1.5cqmin, 8px);
-  font-family: inherit;
-  font-size: inherit;
-  resize: none;
-}
-.jf-input:focus {
-  border-color: var(--neon-cyan);
-  outline: none;
-}
-.jf-actions {
-  display: flex;
-  gap: 6px;
-}
-.jf-btn {
-  flex: 1;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--neon-cyan);
-  border-radius: 6px;
-  cursor: pointer;
-  padding: clamp(2px, 1cqmin, 6px);
-  font-size: inherit;
-  font-family: inherit;
-  transition: all 0.2s;
-}
-.jf-btn:hover {
-  border-color: var(--neon-cyan);
-  background: rgba(0, 229, 255, 0.08);
-}
-.jf-output {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: clamp(40px, 30cqmin, 220px);
-  overflow: auto;
-  color: var(--neon-green);
-}
-.jf-error {
-  color: var(--neon-red);
-  font-size: inherit;
-  word-break: break-all;
-}
-
-/* ── Regex Tester ── */
-.regex-tester {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(3px, 1.5cqmin, 8px);
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  width: 100%;
-  min-height: clamp(80px, 50cqmin, 320px);
-  box-sizing: border-box;
-}
-.rt-pattern,
-.rt-text {
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text-primary);
-  padding: clamp(3px, 1.5cqmin, 8px);
-  font-family: inherit;
-  font-size: inherit;
-  resize: none;
-}
-.rt-pattern:focus,
-.rt-text:focus {
-  border-color: var(--neon-cyan);
-  outline: none;
-}
-.rt-highlight {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: clamp(3px, 1.5cqmin, 8px);
-  color: var(--text-secondary);
-  word-break: break-all;
-  min-height: clamp(20px, 8cqmin, 50px);
-  line-height: 1.5;
-}
-.rt-match {
-  background: rgba(0, 255, 170, 0.25);
-  color: var(--neon-green);
-  border-radius: 3px;
-  padding: 0 2px;
-}
-.rt-count {
-  font-size: inherit;
-  color: var(--text-dim);
-}
-.rt-error {
-  color: var(--neon-red);
-  font-size: inherit;
-  word-break: break-all;
-}
-
 /* ── Timestamp Converter ── */
 .timestamp-converter {
   display: flex;
@@ -2947,91 +2793,6 @@ select option:checked {
   color: var(--neon-green);
   font-size: clamp(0.55rem, 2.2cqmin, 0.85rem);
   word-break: break-all;
-}
-
-/* ── Snake Game ── */
-.snake-game {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(4px, 2cqmin, 10px);
-  width: 100%;
-  min-height: clamp(80px, 50cqmin, 320px);
-  box-sizing: border-box;
-}
-.sg-score {
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
-  color: var(--neon-green);
-}
-.sg-canvas {
-  width: 100%;
-  max-width: min(100%, 70cqmin);
-  height: auto;
-  aspect-ratio: 1 / 1;
-  image-rendering: pixelated;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #0a0e1a;
-}
-.sg-btn {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--neon-cyan);
-  border-radius: 6px;
-  cursor: pointer;
-  padding: clamp(2px, 1cqmin, 6px) clamp(8px, 4cqmin, 16px);
-  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  font-family: "JetBrains Mono", monospace;
-  transition: all 0.2s;
-}
-.sg-btn:hover {
-  border-color: var(--neon-cyan);
-  background: rgba(0, 229, 255, 0.08);
-}
-
-/* ── Game of Life ── */
-.game-of-life {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(4px, 2cqmin, 10px);
-  width: 100%;
-  min-height: clamp(60px, 40cqmin, 260px);
-  box-sizing: border-box;
-}
-.gol-gen {
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.55rem, 2.4cqmin, 0.85rem);
-  color: var(--neon-cyan);
-}
-.gol-canvas {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 2;
-  image-rendering: pixelated;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #0a0e1a;
-}
-
-/* ── Particle Field ── */
-.particle-field {
-  width: 100%;
-  min-height: clamp(60px, 40cqmin, 260px);
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-}
-.pf-canvas {
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  aspect-ratio: 3 / 2;
-  display: block;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #0a0e1a;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -3096,6 +2857,8 @@ select option:checked {
 .tl-header {
   display: flex;
   gap: clamp(2px, 1cqmin, 6px);
+  font-size: clamp(0.85rem, 7cqmin, 1.35rem);
+  line-height: 1.15;
 }
 .tl-input {
   flex: 1;
@@ -3105,7 +2868,7 @@ select option:checked {
   border-radius: 4px;
   color: var(--text-primary);
   padding: clamp(2px, 1cqmin, 6px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  font-size: clamp(0.65rem, 4cqmin, 0.75rem);
   outline: none;
 }
 .tl-add-btn {
@@ -3114,7 +2877,7 @@ select option:checked {
   border: none;
   border-radius: 4px;
   padding: clamp(2px, 1cqmin, 6px) clamp(6px, 3cqmin, 12px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  font-size: clamp(0.65rem, 4cqmin, 0.75rem);
   cursor: pointer;
   font-weight: 700;
   flex-shrink: 0;
@@ -3293,54 +3056,6 @@ select option:checked {
   text-align: center;
 }
 
-/* ── 喝水提醒 ── */
-.water-reminder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(4px, 2cqmin, 10px);
-}
-.wr-count {
-  font-family: "Orbitron", sans-serif;
-  font-size: clamp(2rem, 14cqmin, 4rem);
-  color: var(--neon-cyan);
-  font-weight: 700;
-  text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
-}
-.wr-label {
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  color: var(--text-dim);
-}
-.wr-progress {
-  width: 80%;
-  height: clamp(4px, 2cqmin, 8px);
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.wr-progress-bar {
-  height: 100%;
-  background: var(--neon-cyan);
-  transition: width 0.3s;
-}
-.wr-buttons {
-  display: flex;
-  gap: clamp(4px, 2cqmin, 10px);
-}
-.wr-btn {
-  background: rgba(0, 229, 255, 0.1);
-  border: 1px solid var(--neon-cyan);
-  color: var(--neon-cyan);
-  border-radius: 4px;
-  padding: clamp(3px, 1.5cqmin, 8px) clamp(8px, 4cqmin, 16px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  cursor: pointer;
-}
-
 /* ── 快速笔记 ── */
 .quick-note {
   display: flex;
@@ -3369,58 +3084,6 @@ select option:checked {
   outline: none;
 }
 
-/* ── 计算器 ── */
-.calculator {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(3px, 1.5cqmin, 6px);
-}
-.calc-display {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: clamp(4px, 2cqmin, 10px);
-  text-align: right;
-  font-family: "Orbitron", sans-serif;
-  font-size: clamp(0.9rem, 5cqmin, 1.8rem);
-  color: var(--neon-green);
-  min-height: clamp(20px, 8cqmin, 40px);
-  overflow: hidden;
-}
-.calc-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: clamp(2px, 1cqmin, 4px);
-}
-.calc-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-primary);
-  font-size: clamp(0.6rem, 3cqmin, 1rem);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.calc-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-.calc-btn.op {
-  color: var(--neon-cyan);
-}
-.calc-btn.eq {
-  background: rgba(0, 255, 170, 0.15);
-  color: var(--neon-green);
-}
-.calc-btn.clr {
-  color: var(--neon-red);
-}
-
 /* ── 二维码 ── */
 .qr-code {
   display: flex;
@@ -3447,60 +3110,6 @@ select option:checked {
   height: clamp(80px, 40cqmin, 200px);
   background: #fff;
   border-radius: 4px;
-}
-
-/* ── 单位转换 ── */
-.unit-converter {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(4px, 2cqmin, 10px);
-  justify-content: center;
-}
-.uc-tabs {
-  display: flex;
-  gap: clamp(2px, 1cqmin, 6px);
-  justify-content: center;
-}
-.uc-tab {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  padding: clamp(2px, 1cqmin, 4px) clamp(6px, 3cqmin, 12px);
-  border-radius: 4px;
-  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  cursor: pointer;
-}
-.uc-tab.active {
-  border-color: var(--neon-cyan);
-  color: var(--neon-cyan);
-}
-.uc-row {
-  display: flex;
-  gap: clamp(3px, 1.5cqmin, 6px);
-  align-items: center;
-}
-.uc-input {
-  flex: 1;
-  min-width: 0;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: clamp(3px, 1.5cqmin, 6px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  outline: none;
-}
-.uc-select {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-secondary);
-  padding: clamp(2px, 1cqmin, 4px);
-  font-size: clamp(0.45rem, 1.8cqmin, 0.65rem);
-  outline: none;
 }
 
 /* ── 汇率 ── */

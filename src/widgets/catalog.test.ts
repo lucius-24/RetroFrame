@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { WIDGET_BY_ID, WIDGET_BY_TYPE, WIDGET_CATALOG, WIDGET_CATEGORIES } from "./catalog";
+import {
+  RETIRED_WIDGET_TYPES,
+  WIDGET_BY_ID,
+  WIDGET_BY_TYPE,
+  WIDGET_CATALOG,
+  WIDGET_CATEGORIES,
+} from "./catalog";
 
 describe("widget catalog", () => {
   it("has unique stable ids and widget types", () => {
@@ -14,6 +20,12 @@ describe("widget catalog", () => {
       expect(widget.name).not.toBe("");
       expect(widget.icon).not.toBe("");
       expect(WIDGET_CATEGORIES).toContain(widget.category);
+    }
+  });
+
+  it("does not expose retired filler widgets", () => {
+    for (const type of RETIRED_WIDGET_TYPES) {
+      expect(WIDGET_BY_TYPE.has(type)).toBe(false);
     }
   });
 });

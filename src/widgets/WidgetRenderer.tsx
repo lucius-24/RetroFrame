@@ -38,7 +38,6 @@ const SubscriptionTracker = lazyNamed(
 const HttpMonitor = lazyNamed(() => import("./monitor/HttpMonitor"), "HttpMonitor");
 const VideoPlayer = lazyNamed(() => import("./media/VideoPlayer"), "VideoPlayer");
 const MusicSpectrum = lazyNamed(() => import("./media/MusicSpectrum"), "MusicSpectrum");
-const ColorPalette = lazyNamed(() => import("./media/ColorPalette"), "ColorPalette");
 const PixelArtWidget = lazyNamed(() => import("./pixel/PixelArtWidget"), "PixelArtWidget");
 const StockWidget = lazyNamed(() => import("./finance/StockWidget"), "StockWidget");
 const ExchangeRate = lazyNamed(() => import("./finance/ExchangeRate"), "ExchangeRate");
@@ -46,22 +45,14 @@ const CryptoPrice = lazyNamed(() => import("./finance/CryptoPrice"), "CryptoPric
 const FundPrice = lazyNamed(() => import("./finance/FundPrice"), "FundPrice");
 const GoldPrice = lazyNamed(() => import("./finance/GoldPrice"), "GoldPrice");
 const RssWidget = lazyNamed(() => import("./info/RssWidget"), "RssWidget");
-const JsonFormatter = lazyNamed(() => import("./dev/JsonFormatter"), "JsonFormatter");
-const RegexTester = lazyNamed(() => import("./dev/RegexTester"), "RegexTester");
 const TimestampConverter = lazyNamed(
   () => import("./dev/TimestampConverter"),
   "TimestampConverter",
 );
 const QrCode = lazyNamed(() => import("./dev/QrCode"), "QrCode");
-const UnitConverter = lazyNamed(() => import("./dev/UnitConverter"), "UnitConverter");
-const Snake = lazyNamed(() => import("./game/Snake"), "Snake");
-const GameOfLife = lazyNamed(() => import("./game/GameOfLife"), "GameOfLife");
-const ParticleField = lazyNamed(() => import("./game/ParticleField"), "ParticleField");
 const TodoList = lazyNamed(() => import("./productivity/TodoList"), "TodoList");
 const HabitTracker = lazyNamed(() => import("./productivity/HabitTracker"), "HabitTracker");
-const WaterReminder = lazyNamed(() => import("./productivity/WaterReminder"), "WaterReminder");
 const QuickNote = lazyNamed(() => import("./productivity/QuickNote"), "QuickNote");
-const Calculator = lazyNamed(() => import("./productivity/Calculator"), "Calculator");
 const YoutubeStats = lazyNamed(() => import("./social/YoutubeStats"), "YoutubeStats");
 const BilibiliStats = lazyNamed(() => import("./social/BilibiliStats"), "BilibiliStats");
 
@@ -200,36 +191,18 @@ function WidgetContent({
     // 新增组件
     case "com.retroframe.album.photowall":
       return <PhotoWall className={className} />;
-    case "com.retroframe.media.palette":
-      return <ColorPalette className={className} />;
-    case "com.retroframe.dev.json":
-      return <JsonFormatter className={className} />;
-    case "com.retroframe.dev.regex":
-      return <RegexTester className={className} />;
     case "com.retroframe.dev.timestamp":
       return <TimestampConverter className={className} />;
-    case "com.retroframe.game.snake":
-      return <Snake className={className} />;
-    case "com.retroframe.game.life":
-      return <GameOfLife className={className} />;
-    case "com.retroframe.game.particle":
-      return <ParticleField className={className} />;
     case "com.retroframe.date.calendar.month":
       return <MonthCalendar className={className} />;
     case "com.retroframe.productivity.todo":
       return <TodoList className={className} />;
     case "com.retroframe.productivity.habit":
       return <HabitTracker className={className} />;
-    case "com.retroframe.productivity.water":
-      return <WaterReminder className={className} />;
     case "com.retroframe.productivity.note":
       return <QuickNote className={className} />;
-    case "com.retroframe.productivity.calculator":
-      return <Calculator className={className} />;
     case "com.retroframe.dev.qrcode":
       return <QrCode className={className} />;
-    case "com.retroframe.dev.unit":
-      return <UnitConverter className={className} />;
     case "com.retroframe.finance.exchange":
       return <ExchangeRate className={className} />;
     case "com.retroframe.finance.crypto":

@@ -7,6 +7,22 @@ export interface WidgetInfo {
   canPreview: boolean;
 }
 
+export const RETIRED_WIDGET_TYPES = new Set([
+  "com.retroframe.media.palette",
+  "com.retroframe.productivity.water",
+  "com.retroframe.productivity.calculator",
+  "com.retroframe.dev.unit",
+  "com.retroframe.dev.json",
+  "com.retroframe.dev.regex",
+  "com.retroframe.game.snake",
+  "com.retroframe.game.life",
+  "com.retroframe.game.particle",
+]);
+
+export function isRetiredWidgetType(widgetType: string): boolean {
+  return RETIRED_WIDGET_TYPES.has(widgetType);
+}
+
 export const WIDGET_CATALOG: WidgetInfo[] = [
   // 时间日期 — all can preview
   {
@@ -138,14 +154,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     category: "相册媒体",
     canPreview: true,
   },
-  {
-    id: "color-palette",
-    type: "com.retroframe.media.palette",
-    name: "调色板",
-    icon: "🎨",
-    category: "相册媒体",
-    canPreview: true,
-  },
   // 天气生活 — can preview (loads own data)
   {
     id: "weather",
@@ -179,14 +187,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     category: "天气生活",
     canPreview: true,
   },
-  {
-    id: "water-reminder",
-    type: "com.retroframe.productivity.water",
-    name: "喝水提醒",
-    icon: "💧",
-    category: "天气生活",
-    canPreview: true,
-  },
   // 效率工具
   {
     id: "subscription",
@@ -205,26 +205,10 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     canPreview: true,
   },
   {
-    id: "calculator",
-    type: "com.retroframe.productivity.calculator",
-    name: "计算器",
-    icon: "🧮",
-    category: "效率工具",
-    canPreview: true,
-  },
-  {
     id: "qr-code",
     type: "com.retroframe.dev.qrcode",
     name: "二维码",
     icon: "📱",
-    category: "效率工具",
-    canPreview: true,
-  },
-  {
-    id: "unit-converter",
-    type: "com.retroframe.dev.unit",
-    name: "单位转换",
-    icon: "📏",
     category: "效率工具",
     canPreview: true,
   },
@@ -336,22 +320,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     canPreview: true,
   },
   {
-    id: "json-formatter",
-    type: "com.retroframe.dev.json",
-    name: "JSON 格式化",
-    icon: "{}",
-    category: "开发者工具",
-    canPreview: true,
-  },
-  {
-    id: "regex-tester",
-    type: "com.retroframe.dev.regex",
-    name: "正则测试",
-    icon: "🔍",
-    category: "开发者工具",
-    canPreview: true,
-  },
-  {
     id: "timestamp-converter",
     type: "com.retroframe.dev.timestamp",
     name: "时间戳转换",
@@ -390,30 +358,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     type: "com.retroframe.music.spectrum",
     name: "音乐频谱",
     icon: "🎵",
-    category: "娱乐与像素",
-    canPreview: true,
-  },
-  {
-    id: "snake",
-    type: "com.retroframe.game.snake",
-    name: "贪吃蛇",
-    icon: "🐍",
-    category: "娱乐与像素",
-    canPreview: true,
-  },
-  {
-    id: "game-of-life",
-    type: "com.retroframe.game.life",
-    name: "生命游戏",
-    icon: "🧬",
-    category: "娱乐与像素",
-    canPreview: true,
-  },
-  {
-    id: "particle-field",
-    type: "com.retroframe.game.particle",
-    name: "粒子动画",
-    icon: "✨",
     category: "娱乐与像素",
     canPreview: true,
   },

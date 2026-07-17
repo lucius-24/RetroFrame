@@ -3,7 +3,7 @@
  * No async init, no database loading — uses built-in defaults immediately.
  */
 
-import { lazy, memo, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { WidgetRenderer } from "../widgets";
 import { createWidgetWindow } from "../shared/windowManager";
@@ -173,10 +173,12 @@ export function HomePage() {
     };
   }, []);
 
-  const handleTheme = (idx: number) => {
+  const handleTheme = useCallback((idx: number) => {
     setThemeIdx(idx);
     applyTheme(BUILTIN_THEMES[idx]);
-  };
+  }, []);
+
+  const closeOverlay = useCallback(() => setOverlay("none"), []);
 
   const launchWidget = async (id: string, type: string) => {
     try {
@@ -366,14 +368,14 @@ export function HomePage() {
             onSelect={(w) => {
               launchWidget(w.id, w.type);
             }}
-            onClose={() => setOverlay("none")}
+            onClose={closeOverlay}
           />
         </div>
       )}
       {overlay === "settings" && (
         <div className="overlay-page">
           <SettingsPage
-            onBack={() => setOverlay("none")}
+            onBack={closeOverlay}
             onOpenDataSources={() => setOverlay("datasources")}
             themeIdx={themeIdx}
             onThemeChange={handleTheme}
@@ -382,7 +384,7 @@ export function HomePage() {
       )}
       {overlay === "automation" && (
         <div className="overlay-page">
-          <AutomationPage onBack={() => setOverlay("none")} />
+          <AutomationPage onBack={closeOverlay} />
         </div>
       )}
       {overlay === "editor" && (
@@ -409,7 +411,7 @@ export function HomePage() {
       )}
       {overlay === "diagnostics" && (
         <div className="overlay-page">
-          <DiagnosticsPage onBack={() => setOverlay("none")} />
+          <DiagnosticsPage onBack={closeOverlay} />
         </div>
       )}
       {overlay === "datasources" && (
