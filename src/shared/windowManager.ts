@@ -29,33 +29,6 @@ export interface CreateWindowOpts {
 
 const windows = new Map<string, WebviewWindow>();
 
-const LEGACY_WIDGET_SIZE = { width: 380, height: 240 };
-
-const WIDGET_TYPE_DEFAULTS: Record<string, Partial<CreateWindowOpts>> = {
-  "com.retroframe.productivity.todo": {
-    width: 240,
-    height: 160,
-    minWidth: 220,
-    minHeight: 140,
-  },
-};
-
-export function getWidgetWindowDefaults(widgetType: string): Partial<CreateWindowOpts> {
-  return WIDGET_TYPE_DEFAULTS[widgetType] ?? {};
-}
-
-export function shouldMigrateLegacyWidgetSize(
-  widgetType: string,
-  width: number,
-  height: number,
-): boolean {
-  return (
-    widgetType in WIDGET_TYPE_DEFAULTS &&
-    Math.abs(width - LEGACY_WIDGET_SIZE.width) < 1 &&
-    Math.abs(height - LEGACY_WIDGET_SIZE.height) < 1
-  );
-}
-
 /** Counter for cascading widget positions. */
 let widgetOffset = 0;
 
@@ -192,7 +165,6 @@ export async function createWidgetWindow(
   opts?: Partial<CreateWindowOpts>,
 ): Promise<WebviewWindow | null> {
   const windowId = `widget-${widgetId}`;
-  const widgetOpts = { ...getWidgetWindowDefaults(widgetType), ...opts };
   // 仅在新窗口创建后补充 widget_type 信息；已存在窗口直接返回，避免覆盖位置
   const existed = windows.has(windowId);
   return createWindow({
@@ -200,7 +172,7 @@ export async function createWidgetWindow(
     mode: "widget",
     title: widgetType,
     url: `index.html?widget=${encodeURIComponent(widgetType)}&id=${encodeURIComponent(widgetId)}`,
-    ...widgetOpts,
+    ...opts,
   }).then((win) => {
     if (win && !existed) {
       // 补充保存 widget_type 到 config，供启动时恢复使用
@@ -209,15 +181,15 @@ export async function createWidgetWindow(
         input: {
           window_id: windowId,
           window_type: "widget",
-          x: widgetOpts.x ?? 80,
-          y: widgetOpts.y ?? 80,
-          width: widgetOpts.width ?? 380,
-          height: widgetOpts.height ?? 240,
-          always_on_top: widgetOpts.alwaysOnTop ?? true,
-          skip_taskbar: !(widgetOpts.showInTaskbar ?? false),
-          decorations: widgetOpts.decorations ?? false,
-          transparent: widgetOpts.transparent ?? true,
-          fullscreen: widgetOpts.fullscreen ?? false,
+          x: opts?.x ?? 80,
+          y: opts?.y ?? 80,
+          width: opts?.width ?? 380,
+          height: opts?.height ?? 240,
+          always_on_top: opts?.alwaysOnTop ?? true,
+          skip_taskbar: !(opts?.showInTaskbar ?? false),
+          decorations: opts?.decorations ?? false,
+          transparent: opts?.transparent ?? true,
+          fullscreen: opts?.fullscreen ?? false,
           locked: false,
           visible: true,
           config: JSON.stringify({ mode: "widget", widget_type: widgetType, widget_id: widgetId }),

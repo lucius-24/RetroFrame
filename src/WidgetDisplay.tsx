@@ -14,7 +14,6 @@ import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps
 import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
 import { FitScaler } from "./shared/FitScaler";
-import { getWidgetWindowDefaults, shouldMigrateLegacyWidgetSize } from "./shared/windowManager";
 import "./widgets/widgetDisplay.css";
 
 interface MonitorInfo {
@@ -28,8 +27,6 @@ interface MonitorInfo {
 
 interface WindowState {
   config: string;
-  width: number;
-  height: number;
 }
 
 function parseWidgetConfig(config?: string): Record<string, unknown> {
@@ -103,19 +100,8 @@ export function WidgetDisplay() {
     const win = getCurrentWindow();
     const windowId = win.label;
     invoke<WindowState | null>("get_window_state", { windowId })
-      .then(async (ws) => {
+      .then((ws) => {
         if (!ws) return;
-        try {
-          if (shouldMigrateLegacyWidgetSize(type, ws.width, ws.height)) {
-            const defaults = getWidgetWindowDefaults(type);
-            if (defaults.width && defaults.height) {
-              const { LogicalSize } = await import("@tauri-apps/api/dpi");
-              await win.setSize(new LogicalSize(defaults.width, defaults.height));
-            }
-          }
-        } catch {
-          /* 尺寸迁移失败不应影响其他窗口状态恢复 */
-        }
         try {
           const cfg = JSON.parse(ws.config || "{}");
           if (typeof cfg.locked === "boolean") setLocked(cfg.locked);

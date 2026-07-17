@@ -91,6 +91,10 @@ const RETIRED_WIDGET_TYPES: &[&str] = &[
     "com.retroframe.game.snake",
     "com.retroframe.game.life",
     "com.retroframe.game.particle",
+    "com.retroframe.dev.qrcode",
+    "com.retroframe.dev.timestamp",
+    "com.retroframe.productivity.habit",
+    "com.retroframe.productivity.note",
 ];
 
 /// Get window state by ID.

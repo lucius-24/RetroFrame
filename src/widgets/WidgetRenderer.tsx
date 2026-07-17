@@ -45,14 +45,7 @@ const CryptoPrice = lazyNamed(() => import("./finance/CryptoPrice"), "CryptoPric
 const FundPrice = lazyNamed(() => import("./finance/FundPrice"), "FundPrice");
 const GoldPrice = lazyNamed(() => import("./finance/GoldPrice"), "GoldPrice");
 const RssWidget = lazyNamed(() => import("./info/RssWidget"), "RssWidget");
-const TimestampConverter = lazyNamed(
-  () => import("./dev/TimestampConverter"),
-  "TimestampConverter",
-);
-const QrCode = lazyNamed(() => import("./dev/QrCode"), "QrCode");
 const TodoList = lazyNamed(() => import("./productivity/TodoList"), "TodoList");
-const HabitTracker = lazyNamed(() => import("./productivity/HabitTracker"), "HabitTracker");
-const QuickNote = lazyNamed(() => import("./productivity/QuickNote"), "QuickNote");
 const YoutubeStats = lazyNamed(() => import("./social/YoutubeStats"), "YoutubeStats");
 const BilibiliStats = lazyNamed(() => import("./social/BilibiliStats"), "BilibiliStats");
 
@@ -191,18 +184,10 @@ function WidgetContent({
     // 新增组件
     case "com.retroframe.album.photowall":
       return <PhotoWall className={className} />;
-    case "com.retroframe.dev.timestamp":
-      return <TimestampConverter className={className} />;
     case "com.retroframe.date.calendar.month":
       return <MonthCalendar className={className} />;
     case "com.retroframe.productivity.todo":
       return <TodoList className={className} />;
-    case "com.retroframe.productivity.habit":
-      return <HabitTracker className={className} />;
-    case "com.retroframe.productivity.note":
-      return <QuickNote className={className} />;
-    case "com.retroframe.dev.qrcode":
-      return <QrCode className={className} />;
     case "com.retroframe.finance.exchange":
       return <ExchangeRate className={className} />;
     case "com.retroframe.finance.crypto":

@@ -913,8 +913,9 @@ button:focus-visible {
 
 .wc-preview-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
 .wc-preview-card {
@@ -1388,12 +1389,14 @@ select option:checked {
 .wc-preview-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .wc-preview-content {
-  height: 200px;
+  height: auto;
+  aspect-ratio: 19 / 12;
   flex-shrink: 0;
-  padding: 12px;
+  padding: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2753,48 +2756,6 @@ select option:checked {
   font-size: 0.55rem;
 }
 
-/* ── Timestamp Converter ── */
-.timestamp-converter {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(6px, 3cqmin, 14px);
-  font-family: "JetBrains Mono", monospace;
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  width: 100%;
-  min-height: clamp(80px, 45cqmin, 280px);
-  box-sizing: border-box;
-}
-.ts-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ts-label {
-  font-size: clamp(0.5rem, 1.8cqmin, 0.65rem);
-  color: var(--text-dim);
-  letter-spacing: 0.5px;
-}
-.ts-input {
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text-primary);
-  padding: clamp(3px, 1.5cqmin, 8px);
-  font-family: inherit;
-  font-size: inherit;
-}
-.ts-input:focus {
-  border-color: var(--neon-cyan);
-  outline: none;
-}
-.ts-result {
-  color: var(--neon-green);
-  font-size: clamp(0.55rem, 2.2cqmin, 0.85rem);
-  word-break: break-all;
-}
-
 /* ═══════════════════════════════════════════════════════
    组2新增组件样式（天气生活/效率工具/金融行情）
    ═══════════════════════════════════════════════════════ */
@@ -2851,33 +2812,40 @@ select option:checked {
   flex-direction: column;
   height: 100%;
   width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(3px, 1.5cqmin, 8px);
+  padding: clamp(10px, 3cqmin, 18px);
+  gap: clamp(8px, 2cqmin, 14px);
 }
 .tl-header {
   display: flex;
-  gap: clamp(2px, 1cqmin, 6px);
-  font-size: clamp(0.85rem, 7cqmin, 1.35rem);
-  line-height: 1.15;
+  align-items: baseline;
+  gap: clamp(6px, 2cqmin, 10px);
+  font-size: clamp(1.15rem, 7cqmin, 1.75rem);
+  line-height: 1.1;
 }
 .tl-input {
   flex: 1;
   min-width: 0;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
   color: var(--text-primary);
-  padding: clamp(2px, 1cqmin, 6px);
-  font-size: clamp(0.65rem, 4cqmin, 0.75rem);
+  min-height: clamp(40px, 12cqmin, 46px);
+  padding: clamp(7px, 2.5cqmin, 10px);
+  font-size: clamp(0.9rem, 4.5cqmin, 1rem);
   outline: none;
+}
+.tl-input:focus {
+  border-color: var(--neon-green);
 }
 .tl-add-btn {
   background: var(--neon-green);
   color: #000;
   border: none;
-  border-radius: 4px;
-  padding: clamp(2px, 1cqmin, 6px) clamp(6px, 3cqmin, 12px);
-  font-size: clamp(0.65rem, 4cqmin, 0.75rem);
+  border-radius: 6px;
+  min-width: clamp(38px, 12cqmin, 46px);
+  min-height: clamp(40px, 12cqmin, 46px);
+  padding: clamp(7px, 2.5cqmin, 10px) clamp(10px, 3cqmin, 14px);
+  font-size: clamp(1rem, 4.5cqmin, 1.1rem);
   cursor: pointer;
   font-weight: 700;
   flex-shrink: 0;
@@ -2888,23 +2856,27 @@ select option:checked {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(2px, 1cqmin, 4px);
+  gap: clamp(6px, 2cqmin, 10px);
 }
 .tl-item {
   display: flex;
   align-items: center;
-  gap: clamp(3px, 1.5cqmin, 6px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
+  gap: clamp(8px, 2.5cqmin, 12px);
+  font-size: clamp(0.9rem, 4cqmin, 1rem);
   color: var(--text-primary);
-  padding: clamp(2px, 1cqmin, 4px);
+  min-height: clamp(40px, 11cqmin, 46px);
+  padding: clamp(6px, 2cqmin, 9px) clamp(8px, 2.5cqmin, 12px);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-card) 55%, transparent);
 }
 .tl-item.tl-done .tl-text {
   text-decoration: line-through;
   opacity: 0.5;
 }
 .tl-item input[type="checkbox"] {
-  width: clamp(10px, 4cqmin, 16px);
-  height: clamp(10px, 4cqmin, 16px);
+  width: clamp(16px, 5cqmin, 20px);
+  height: clamp(16px, 5cqmin, 20px);
   cursor: pointer;
   accent-color: var(--neon-green);
   flex-shrink: 0;
@@ -2915,7 +2887,8 @@ select option:checked {
   border: none;
   color: var(--text-dim);
   cursor: pointer;
-  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
+  padding: 4px;
+  font-size: clamp(0.9rem, 3.5cqmin, 1.1rem);
 }
 .tl-text {
   min-width: 0;
@@ -2927,16 +2900,16 @@ select option:checked {
   display: grid;
   place-items: center;
   color: var(--text-dim);
-  font-size: clamp(0.7rem, 3cqmin, 1rem);
+  font-size: clamp(0.9rem, 4cqmin, 1.15rem);
   text-align: center;
 }
 .tl-input-row {
   display: flex;
   width: 100%;
-  gap: clamp(4px, 1.5cqmin, 8px);
+  gap: clamp(8px, 2.5cqmin, 12px);
 }
 .tl-count {
-  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
+  font-size: clamp(0.65rem, 2.5cqmin, 0.8rem);
   color: var(--text-dim);
   text-align: center;
 }
@@ -2954,8 +2927,9 @@ select option:checked {
 .wc-preview-content {
   container: widget-preview / size;
   width: 100%;
-  height: clamp(220px, 30vw, 360px);
-  min-height: 220px;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 19 / 12;
   padding: 8px;
   align-items: stretch;
   justify-content: stretch;
@@ -3012,104 +2986,6 @@ select option:checked {
   padding: 5px 12px;
   cursor: pointer;
   font: inherit;
-}
-
-/* ── 习惯打卡 ── */
-.habit-tracker {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(3px, 1.5cqmin, 8px);
-}
-.ht-title {
-  font-size: clamp(0.6rem, 2.5cqmin, 0.9rem);
-  color: var(--neon-green);
-  text-align: center;
-}
-.ht-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: clamp(2px, 1cqmin, 4px);
-}
-.ht-day {
-  aspect-ratio: 1;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
-  color: var(--text-dim);
-}
-.ht-day.done {
-  background: rgba(0, 255, 170, 0.2);
-  border-color: var(--neon-green);
-  color: var(--neon-green);
-}
-.ht-streak {
-  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-/* ── 快速笔记 ── */
-.quick-note {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(2px, 1cqmin, 4px);
-}
-.qn-count {
-  font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
-  color: var(--text-dim);
-  text-align: right;
-}
-.qn-textarea {
-  flex: 1;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: clamp(4px, 2cqmin, 8px);
-  font-size: clamp(0.5rem, 2cqmin, 0.75rem);
-  font-family: "JetBrains Mono", monospace;
-  resize: none;
-  outline: none;
-}
-
-/* ── 二维码 ── */
-.qr-code {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  padding: clamp(4px, 2cqmin, 10px);
-  gap: clamp(4px, 2cqmin, 8px);
-  align-items: center;
-}
-.qr-input {
-  width: 100%;
-  box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-primary);
-  padding: clamp(3px, 1.5cqmin, 6px);
-  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
-  outline: none;
-}
-.qr-canvas {
-  width: clamp(80px, 40cqmin, 200px);
-  height: clamp(80px, 40cqmin, 200px);
-  background: #fff;
-  border-radius: 4px;
 }
 
 /* ── 汇率 ── */

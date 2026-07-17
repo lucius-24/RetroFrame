@@ -17,6 +17,10 @@ export const RETIRED_WIDGET_TYPES = new Set([
   "com.retroframe.game.snake",
   "com.retroframe.game.life",
   "com.retroframe.game.particle",
+  "com.retroframe.dev.qrcode",
+  "com.retroframe.dev.timestamp",
+  "com.retroframe.productivity.habit",
+  "com.retroframe.productivity.note",
 ]);
 
 export function isRetiredWidgetType(widgetType: string): boolean {
@@ -179,36 +183,12 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     category: "天气生活",
     canPreview: true,
   },
-  {
-    id: "habit-tracker",
-    type: "com.retroframe.productivity.habit",
-    name: "习惯打卡",
-    icon: "🔥",
-    category: "天气生活",
-    canPreview: true,
-  },
   // 效率工具
   {
     id: "subscription",
     type: "com.retroframe.subscription",
     name: "订阅管理",
     icon: "💳",
-    category: "效率工具",
-    canPreview: true,
-  },
-  {
-    id: "quick-note",
-    type: "com.retroframe.productivity.note",
-    name: "快速笔记",
-    icon: "📝",
-    category: "效率工具",
-    canPreview: true,
-  },
-  {
-    id: "qr-code",
-    type: "com.retroframe.dev.qrcode",
-    name: "二维码",
-    icon: "📱",
     category: "效率工具",
     canPreview: true,
   },
@@ -316,14 +296,6 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
     type: "com.retroframe.rss",
     name: "RSS",
     icon: "📰",
-    category: "开发者工具",
-    canPreview: true,
-  },
-  {
-    id: "timestamp-converter",
-    type: "com.retroframe.dev.timestamp",
-    name: "时间戳转换",
-    icon: "🕐",
     category: "开发者工具",
     canPreview: true,
   },
