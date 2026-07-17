@@ -4583,7 +4583,7 @@ select option:checked {
   grid-template-columns: repeat(var(--hw-visible), minmax(0, 1fr));
   min-width: 0;
   min-height: 0;
-  gap: clamp(3px, 1.2cqmin, 8px);
+  gap: 0;
   overflow: hidden;
 }
 
@@ -4597,16 +4597,29 @@ select option:checked {
   justify-content: space-evenly;
   padding: clamp(4px, 1.5cqmin, 9px) clamp(2px, 0.8cqmin, 6px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--neon-cyan) 16%, var(--border));
-  border-radius: clamp(5px, 1.7cqmin, 9px);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--neon-cyan) 5%, transparent), transparent 70%),
-    color-mix(in srgb, var(--bg-card) 84%, transparent);
+  background: transparent;
 }
 
 .hw-hour:first-child {
-  border-color: color-mix(in srgb, var(--neon-cyan) 62%, var(--border));
-  box-shadow: inset 0 0 18px color-mix(in srgb, var(--neon-cyan) 7%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--neon-cyan) 6%, transparent),
+    transparent 76%
+  );
+}
+
+.hw-hour + .hw-hour::before {
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--text-dim) 9%, transparent);
+  content: "";
+}
+
+.hw-hour:first-child .hw-time {
+  color: var(--neon-cyan);
 }
 
 .hw-hour:nth-child(n + 7) {
@@ -4757,15 +4770,13 @@ select option:checked {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  border: 1px solid color-mix(in srgb, var(--neon-cyan) 52%, var(--border));
   border-radius: clamp(6px, 1.8cqmin, 10px);
-  background: color-mix(in srgb, var(--neon-cyan) 8%, var(--bg-card));
+  background: color-mix(in srgb, var(--neon-cyan) 8%, transparent);
   color: var(--neon-cyan);
   font-family: "Orbitron", sans-serif;
   font-size: clamp(0.78rem, 3.6cqmin, 1.18rem);
   font-weight: 800;
   letter-spacing: -0.2em;
-  box-shadow: inset 0 0 14px color-mix(in srgb, var(--neon-cyan) 7%, transparent);
   text-shadow: 0 0 11px color-mix(in srgb, var(--neon-cyan) 54%, transparent);
 }
 
@@ -4806,9 +4817,8 @@ select option:checked {
   gap: clamp(4px, 1cqmin, 7px);
   flex: 0 0 auto;
   padding: clamp(4px, 1cqmin, 6px) clamp(7px, 1.8cqmin, 11px);
-  border: 1px solid color-mix(in srgb, var(--neon-green) 38%, var(--border));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--neon-green) 8%, var(--bg-card));
+  background: color-mix(in srgb, var(--neon-green) 9%, transparent);
   color: var(--neon-green);
   font-family: "Orbitron", sans-serif;
   font-size: clamp(0.5rem, 1.8cqmin, 0.68rem);
@@ -4829,7 +4839,7 @@ select option:checked {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 0;
   min-height: 0;
-  gap: clamp(8px, 2.2cqmin, 16px);
+  gap: 0;
 }
 
 .cu-windows--1 {
@@ -4846,18 +4856,15 @@ select option:checked {
   gap: clamp(5px, 1.5cqmin, 10px);
   padding: clamp(9px, 2.5cqmin, 17px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--cu-accent) 25%, var(--border));
-  border-radius: clamp(8px, 2.2cqmin, 13px);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--cu-accent) 10%, transparent),
-      transparent 48%
-    ),
-    color-mix(in srgb, var(--bg-card) 82%, transparent);
-  box-shadow:
-    inset 3px 0 0 color-mix(in srgb, var(--cu-accent) 76%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent);
+  background: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--cu-accent) 7%, transparent),
+    transparent 52%
+  );
+}
+
+.cu-window + .cu-window {
+  border-left: 1px solid color-mix(in srgb, var(--text-dim) 10%, transparent);
 }
 
 .cu-window--warning {
@@ -4951,7 +4958,6 @@ select option:checked {
 .cu-progress {
   height: clamp(5px, 1.5cqmin, 9px);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--cu-accent) 18%, var(--border));
   border-radius: 999px;
   background: color-mix(in srgb, var(--text-dim) 10%, transparent);
 }
@@ -4989,8 +4995,8 @@ select option:checked {
   width: 0.55em;
   aspect-ratio: 1;
   flex: 0 0 auto;
-  border: 1px solid var(--cu-accent);
   border-radius: 50%;
+  background: var(--cu-accent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--cu-accent) 45%, transparent);
 }
 
@@ -5018,7 +5024,6 @@ select option:checked {
   width: clamp(18px, 5cqmin, 25px);
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--neon-purple) 45%, var(--border));
   border-radius: 4px;
   background: color-mix(in srgb, var(--neon-purple) 8%, transparent);
   color: var(--neon-purple);
@@ -5053,7 +5058,6 @@ select option:checked {
   min-height: 0;
   padding: 0;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--neon-cyan) 34%, var(--border));
   border-radius: 50%;
   outline: none;
   background: color-mix(in srgb, var(--neon-cyan) 5%, transparent);
@@ -5070,7 +5074,7 @@ select option:checked {
 
 .cu-refresh:hover,
 .cu-refresh:focus-visible {
-  border-color: var(--neon-cyan);
+  background: color-mix(in srgb, var(--neon-cyan) 12%, transparent);
   color: var(--neon-cyan);
   transform: rotate(20deg);
 }
@@ -5199,6 +5203,11 @@ select option:checked {
   .cu-windows:not(.cu-windows--1) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .cu-windows:not(.cu-windows--1) .cu-window + .cu-window {
+    border-top: 1px solid color-mix(in srgb, var(--text-dim) 10%, transparent);
+    border-left: 0;
   }
 }
 
