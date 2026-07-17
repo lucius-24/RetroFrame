@@ -6,7 +6,7 @@
  */
 
 import { BUILTIN_THEMES } from "../features/themes/themeEngine";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import {
   getAllScenes,
   getCurrentScene,
@@ -14,6 +14,13 @@ import {
   createCustomScene,
   deleteCustomScene,
   addWidgetToScene,
+  removeWidgetFromScene,
+  resizeWidgetInScene,
+  canPlaceWidgetInScene,
+  SCENE_GRID,
+  SCENE_WIDGET_SIZES,
+  type SceneWidgetSizeKey,
+  type WidgetSlot,
   type SceneConfig,
 } from "../features/scene/sceneStore";
 import { WIDGET_BY_TYPE, WIDGET_CATALOG } from "../widgets/catalog";
@@ -24,6 +31,13 @@ interface SceneTemplateProps {
   onEditScene: (scene: SceneConfig) => void;
 }
 
+function getSlotSize(slot: WidgetSlot): SceneWidgetSizeKey | "custom" {
+  const match = Object.entries(SCENE_WIDGET_SIZES).find(
+    ([, preset]) => preset.w === slot.w && preset.h === slot.h,
+  );
+  return (match?.[0] as SceneWidgetSizeKey | undefined) ?? "custom";
+}
+
 export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
   const [scenes, setScenes] = useState<SceneConfig[]>(getAllScenes());
   const [currentId, setCurrentId] = useState(getCurrentScene().id);
@@ -31,6 +45,7 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
   const [newName, setNewName] = useState("");
   const [newTheme, setNewTheme] = useState("crt-terminal");
   const [showAddWidget, setShowAddWidget] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<SceneWidgetSizeKey>("small");
 
   useEffect(() => {
     setScenes(getAllScenes());
@@ -61,10 +76,32 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
   };
 
   const handleAddWidget = async (sceneId: string, widgetType: string) => {
-    await addWidgetToScene(sceneId, widgetType);
+    const added = await addWidgetToScene(sceneId, widgetType, selectedSize);
+    if (!added) {
+      notify("warning", "当前尺寸无法放入", "请选择更小的尺寸或先调整已有组件");
+      return;
+    }
     setScenes(getAllScenes());
-    setShowAddWidget(null);
-    notify("success", "组件已添加", WIDGET_BY_TYPE.get(widgetType)?.name || "");
+    const size = SCENE_WIDGET_SIZES[selectedSize];
+    notify(
+      "success",
+      "组件已添加",
+      `${WIDGET_BY_TYPE.get(widgetType)?.name || ""} · ${size.label} ${size.detail}`,
+    );
+  };
+
+  const handleResizeWidget = async (sceneId: string, slotId: string, size: SceneWidgetSizeKey) => {
+    const resized = await resizeWidgetInScene(sceneId, slotId, size);
+    if (!resized) {
+      notify("warning", "没有足够空间", "组件尺寸保持不变");
+      return;
+    }
+    setScenes(getAllScenes());
+  };
+
+  const handleRemoveWidget = async (sceneId: string, slotId: string) => {
+    await removeWidgetFromScene(sceneId, slotId);
+    setScenes(getAllScenes());
   };
 
   return (
@@ -125,11 +162,11 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
                   }}
                 >
                   <div className="scene-preview-grid">
-                    {scene.widgets.slice(0, 9).map((slot, i) => {
+                    {scene.widgets.map((slot) => {
                       const def = WIDGET_BY_TYPE.get(slot.widgetId);
                       return (
                         <div
-                          key={i}
+                          key={slot.id}
                           className="scene-preview-cell"
                           style={{
                             gridColumn: `${slot.x + 1} / span ${slot.w}`,
@@ -139,6 +176,9 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
                           }}
                         >
                           <span className="scene-preview-icon">{def?.icon || "?"}</span>
+                          <span className="scene-preview-size">
+                            {slot.w}×{slot.h}
+                          </span>
                         </div>
                       );
                     })}
@@ -177,9 +217,10 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
                     <>
                       <button
                         className="scene-action-btn scene-action-add"
-                        onClick={() =>
-                          setShowAddWidget(showAddWidget === scene.id ? null : scene.id)
-                        }
+                        onClick={() => {
+                          setSelectedSize("small");
+                          setShowAddWidget(showAddWidget === scene.id ? null : scene.id);
+                        }}
                       >
                         + 组件
                       </button>
@@ -196,15 +237,115 @@ export function SceneTemplate({ onBack, onEditScene }: SceneTemplateProps) {
                 {/* Add widget picker */}
                 {showAddWidget === scene.id && (
                   <div className="scene-add-widget-picker">
-                    {WIDGET_CATALOG.map((w) => (
-                      <button
-                        key={w.id}
-                        className="scene-add-widget-option"
-                        onClick={() => handleAddWidget(scene.id, w.type)}
-                      >
-                        {w.icon} {w.name}
-                      </button>
-                    ))}
+                    <div className="scene-picker-heading">
+                      <div>
+                        <strong>选择组件尺寸</strong>
+                        <span>4×3 网格 · 大小组件可自由组合</span>
+                      </div>
+                      <span className="scene-grid-usage">
+                        {Math.min(
+                          scene.widgets.reduce((total, slot) => total + slot.w * slot.h, 0),
+                          SCENE_GRID.columns * SCENE_GRID.rows,
+                        )}
+                        /{SCENE_GRID.columns * SCENE_GRID.rows} 格
+                      </span>
+                    </div>
+
+                    <div className="scene-size-options" role="group" aria-label="组件尺寸">
+                      {Object.entries(SCENE_WIDGET_SIZES).map(([key, size]) => {
+                        const sizeKey = key as SceneWidgetSizeKey;
+                        const available = canPlaceWidgetInScene(scene, sizeKey);
+                        return (
+                          <button
+                            key={key}
+                            className={`scene-size-option ${selectedSize === key ? "active" : ""}`}
+                            aria-pressed={selectedSize === key}
+                            disabled={!available}
+                            onClick={() => setSelectedSize(sizeKey)}
+                          >
+                            <span
+                              className="scene-size-shape"
+                              style={{ "--cols": size.w, "--rows": size.h } as CSSProperties}
+                            />
+                            <span>{size.label}</span>
+                            <small>{size.detail}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="scene-widget-options">
+                      {WIDGET_CATALOG.map((widget) => (
+                        <button
+                          key={widget.id}
+                          className="scene-add-widget-option"
+                          disabled={!canPlaceWidgetInScene(scene, selectedSize)}
+                          onClick={() => handleAddWidget(scene.id, widget.type)}
+                        >
+                          <span>{widget.icon}</span>
+                          {widget.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    {scene.widgets.length > 0 && (
+                      <div className="scene-added-widgets">
+                        <div className="scene-added-title">已添加 · 可随时调整尺寸</div>
+                        {scene.widgets.map((slot) => {
+                          const definition = WIDGET_BY_TYPE.get(slot.widgetId);
+                          const sizeKey = getSlotSize(slot);
+                          return (
+                            <div key={slot.id} className="scene-added-row">
+                              <span className="scene-added-name">
+                                {definition?.icon || "?"} {definition?.name || slot.widgetId}
+                              </span>
+                              <select
+                                className="scene-added-size"
+                                aria-label={`调整${definition?.name || slot.widgetId}尺寸`}
+                                value={sizeKey}
+                                onChange={(event) => {
+                                  if (event.target.value !== "custom") {
+                                    handleResizeWidget(
+                                      scene.id,
+                                      slot.id,
+                                      event.target.value as SceneWidgetSizeKey,
+                                    );
+                                  }
+                                }}
+                              >
+                                {sizeKey === "custom" && (
+                                  <option value="custom">
+                                    自定义 {slot.w}×{slot.h}
+                                  </option>
+                                )}
+                                {Object.entries(SCENE_WIDGET_SIZES).map(([key, size]) => (
+                                  <option
+                                    key={key}
+                                    value={key}
+                                    disabled={
+                                      !canPlaceWidgetInScene(
+                                        scene,
+                                        key as SceneWidgetSizeKey,
+                                        slot.id,
+                                      )
+                                    }
+                                  >
+                                    {size.label} · {size.detail}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                className="scene-added-remove"
+                                aria-label={`移除${definition?.name || slot.widgetId}`}
+                                onClick={() => handleRemoveWidget(scene.id, slot.id)}
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

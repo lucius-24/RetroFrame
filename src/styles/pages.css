@@ -1068,6 +1068,7 @@ button:focus-visible {
 }
 
 .scene-preview-cell {
+  position: relative;
   border: 1px solid;
   border-radius: 3px;
   display: flex;
@@ -1078,6 +1079,15 @@ button:focus-visible {
 
 .scene-preview-icon {
   opacity: 0.6;
+}
+
+.scene-preview-size {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  color: var(--text-dim);
+  font-size: 0.42rem;
+  opacity: 0.65;
 }
 
 .scene-info {
@@ -1162,29 +1172,196 @@ button:focus-visible {
 
 .scene-add-widget-picker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.02);
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  background:
+    linear-gradient(180deg, rgba(0, 229, 255, 0.035), transparent 80px), rgba(255, 255, 255, 0.02);
   border-top: 1px solid var(--border);
-  max-height: 150px;
+  max-height: 390px;
   overflow-y: auto;
 }
 
+.scene-picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-primary);
+  font-size: 0.68rem;
+}
+
+.scene-picker-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scene-picker-heading span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+
+.scene-grid-usage {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 7px;
+  color: var(--neon-cyan) !important;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.scene-size-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.scene-size-option {
+  min-width: 0;
+  min-height: 58px;
+  display: grid;
+  grid-template-rows: 20px auto auto;
+  place-items: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.6rem;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+
+.scene-size-option:hover:not(:disabled) {
+  border-color: var(--neon-cyan);
+  transform: translateY(-1px);
+}
+
+.scene-size-option.active {
+  border-color: var(--neon-green);
+  background: rgba(0, 255, 170, 0.08);
+  color: var(--neon-green);
+}
+
+.scene-size-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.28;
+}
+
+.scene-size-option small {
+  color: var(--text-dim);
+  font-size: 0.46rem;
+}
+
+.scene-size-shape {
+  --unit: 5px;
+  width: calc(var(--cols) * var(--unit) + 2px);
+  height: calc(var(--rows) * var(--unit) + 2px);
+  min-width: 7px;
+  min-height: 7px;
+  max-width: 24px;
+  max-height: 14px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.scene-widget-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 132px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
 .scene-add-widget-option {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-dim);
-  padding: 3px 8px;
-  border-radius: 3px;
+  padding: 6px 8px;
+  border-radius: 5px;
   cursor: pointer;
   font-size: 0.6rem;
+  text-align: left;
   transition: all 0.15s;
 }
 
 .scene-add-widget-option:hover {
   border-color: var(--neon-cyan);
   color: var(--neon-cyan);
+}
+
+.scene-add-widget-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+.scene-added-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+
+.scene-added-title {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+  letter-spacing: 0.3px;
+}
+
+.scene-added-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 26px;
+  align-items: center;
+  gap: 6px;
+}
+
+.scene-added-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene-added-size {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.52rem;
+  outline: 0;
+}
+
+.scene-added-size:focus-visible {
+  border-color: var(--neon-cyan);
+}
+
+.scene-added-remove {
+  width: 26px;
+  height: 26px;
+  border: 1px solid color-mix(in srgb, var(--neon-red) 35%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--neon-red);
+  cursor: pointer;
+  font-size: 0.8rem;
 }
 
 /* ── Scene Grid Fix ──────────────────────────────────────── */

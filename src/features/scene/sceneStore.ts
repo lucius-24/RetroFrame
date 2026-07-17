@@ -28,6 +28,18 @@ export interface SceneConfig {
   isCustom?: boolean;
 }
 
+export const SCENE_GRID = { columns: 4, rows: 3 } as const;
+
+export const SCENE_WIDGET_SIZES = {
+  small: { w: 1, h: 1, label: "小", detail: "1×1" },
+  medium: { w: 2, h: 1, label: "中", detail: "2×1" },
+  large: { w: 2, h: 2, label: "大", detail: "2×2" },
+  wide: { w: 4, h: 1, label: "通栏", detail: "4×1" },
+  tall: { w: 1, h: 2, label: "纵向", detail: "1×2" },
+} as const;
+
+export type SceneWidgetSizeKey = keyof typeof SCENE_WIDGET_SIZES;
+
 export const BUILTIN_SCENES: SceneConfig[] = [
   {
     id: "default",
@@ -137,7 +149,10 @@ let listeners: Array<(scene: SceneConfig) => void> = [];
 let overriddenBuiltInIds = new Set<string>();
 
 export function getAllScenes(): SceneConfig[] {
-  return allScenes;
+  // UI consumers need a new snapshot after every mutation. Returning the
+  // mutable backing array makes React bail out of consecutive setState calls
+  // because the reference has not changed.
+  return cloneScenes(allScenes);
 }
 export function getCurrentScene(): SceneConfig {
   return allScenes.find((s) => s.id === currentSceneId) || allScenes[0];
@@ -173,20 +188,77 @@ export async function createCustomScene(name: string, theme: string): Promise<Sc
   return scene;
 }
 
-export async function addWidgetToScene(sceneId: string, widgetId: string) {
-  const scene = allScenes.find((s) => s.id === sceneId);
-  if (!scene || scene.widgets.length >= 9) return;
-  const maxY = scene.widgets.reduce((max, w) => Math.max(max, w.y + w.h), 0);
-  const lastRow = scene.widgets.filter((w) => w.y + w.h === maxY);
-  let nextX = lastRow.reduce((sum, w) => sum + w.w, 0);
-  let nextY = maxY > 0 ? maxY - 1 : 0;
-  if (nextX >= 4) {
-    nextX = 0;
-    nextY = maxY;
+function rectanglesOverlap(a: Pick<WidgetSlot, "x" | "y" | "w" | "h">, b: WidgetSlot) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function findAvailableSlot(widgets: WidgetSlot[], w: number, h: number) {
+  for (let y = 0; y <= SCENE_GRID.rows - h; y += 1) {
+    for (let x = 0; x <= SCENE_GRID.columns - w; x += 1) {
+      const candidate = { x, y, w, h };
+      if (!widgets.some((widget) => rectanglesOverlap(candidate, widget))) return { x, y };
+    }
   }
-  scene.widgets.push({ id: `w-${Date.now()}`, widgetId, x: nextX, y: nextY, w: 1, h: 1 });
+  return null;
+}
+
+export function canPlaceWidgetInScene(
+  scene: SceneConfig,
+  size: SceneWidgetSizeKey,
+  excludingSlotId?: string,
+) {
+  const preset = SCENE_WIDGET_SIZES[size];
+  const widgets = excludingSlotId
+    ? scene.widgets.filter((widget) => widget.id !== excludingSlotId)
+    : scene.widgets;
+  return findAvailableSlot(widgets, preset.w, preset.h) !== null;
+}
+
+export async function addWidgetToScene(
+  sceneId: string,
+  widgetId: string,
+  size: SceneWidgetSizeKey = "small",
+): Promise<boolean> {
+  const scene = allScenes.find((s) => s.id === sceneId);
+  if (!scene) return false;
+  const preset = SCENE_WIDGET_SIZES[size];
+  const position = findAvailableSlot(scene.widgets, preset.w, preset.h);
+  if (!position) return false;
+  scene.widgets.push({
+    id: `w-${Date.now()}-${scene.widgets.length}`,
+    widgetId,
+    ...position,
+    w: preset.w,
+    h: preset.h,
+  });
   await saveCustomScenes();
   if (sceneId === currentSceneId) listeners.forEach((l) => l(scene));
+  return true;
+}
+
+export async function resizeWidgetInScene(
+  sceneId: string,
+  slotId: string,
+  size: SceneWidgetSizeKey,
+): Promise<boolean> {
+  const scene = allScenes.find((item) => item.id === sceneId);
+  const widget = scene?.widgets.find((item) => item.id === slotId);
+  if (!scene || !widget) return false;
+  const preset = SCENE_WIDGET_SIZES[size];
+  const otherWidgets = scene.widgets.filter((item) => item.id !== slotId);
+  const currentPlacement = { x: widget.x, y: widget.y, w: preset.w, h: preset.h };
+  const fitsAtCurrentPosition =
+    currentPlacement.x + preset.w <= SCENE_GRID.columns &&
+    currentPlacement.y + preset.h <= SCENE_GRID.rows &&
+    !otherWidgets.some((item) => rectanglesOverlap(currentPlacement, item));
+  const position = fitsAtCurrentPosition
+    ? { x: widget.x, y: widget.y }
+    : findAvailableSlot(otherWidgets, preset.w, preset.h);
+  if (!position) return false;
+  Object.assign(widget, position, { w: preset.w, h: preset.h });
+  await saveCustomScenes();
+  if (sceneId === currentSceneId) listeners.forEach((listener) => listener(scene));
+  return true;
 }
 
 export async function removeWidgetFromScene(sceneId: string, slotId: string) {
