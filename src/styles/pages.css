@@ -3382,6 +3382,237 @@ select option:checked {
   line-height: 1;
 }
 
+/* Information widgets use the card itself as their layout budget. Core values
+   retain priority; metadata and editing controls progressively yield space in
+   shorter/narrower scene cells and standalone windows. */
+:is(.stock-widget, .exchange-rate, .crypto-price, .fund-price, .gold-price) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  justify-content: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stock-widget {
+  gap: clamp(2px, 0.8cqmin, 6px);
+  padding: clamp(5px, 1.8cqmin, 10px);
+}
+
+.stock-widget .stock-header,
+.stock-widget .stock-footer {
+  min-width: 0;
+  margin: 0;
+}
+
+.stock-widget .stock-list {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: clamp(1px, 0.6cqmin, 4px);
+  overflow: hidden;
+}
+
+.stock-widget .stock-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(2px, 0.9cqmin, 6px) clamp(4px, 1.3cqmin, 8px);
+  overflow: hidden;
+}
+
+.stock-widget :is(.stock-item-left, .stock-item-right) {
+  min-width: 0;
+}
+
+.stock-widget .stock-item-left {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.stock-widget .stock-item-right {
+  flex: 0 1 auto;
+  gap: clamp(4px, 1.6cqmin, 10px);
+}
+
+.stock-widget :is(.stock-symbol, .stock-name, .stock-price, .stock-change) {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-widget .stock-symbol {
+  font-size: clamp(0.62rem, 2.8cqmin, 0.88rem);
+}
+
+.stock-widget .stock-name {
+  font-size: clamp(0.46rem, 1.8cqmin, 0.62rem);
+}
+
+.stock-widget .stock-price {
+  min-width: clamp(48px, 22cqw, 86px);
+  font-size: clamp(0.72rem, 4cqmin, 1.15rem) !important;
+}
+
+.stock-widget .stock-change {
+  min-width: clamp(48px, 19cqw, 72px);
+  justify-content: flex-end;
+  font-size: clamp(0.52rem, 2.2cqmin, 0.72rem);
+}
+
+.stock-widget .stock-disclaimer {
+  display: block;
+  overflow: hidden;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price) {
+  gap: clamp(2px, 0.8cqmin, 7px);
+  padding: clamp(5px, 1.8cqmin, 10px);
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(.er-list, .cp-list, .fp-list, .gp-list) {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: stretch;
+  overflow: hidden;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(.er-item, .cp-item, .fp-item, .gp-item) {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(4px, 1.4cqmin, 10px);
+  padding: clamp(2px, 0.8cqmin, 5px) 0;
+  overflow: hidden;
+  font-size: clamp(0.52rem, 2.1cqmin, 0.75rem);
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(.er-header, .cp-header, .fp-header, .gp-header) {
+  overflow: hidden;
+  font-size: clamp(0.62rem, 2.7cqmin, 0.95rem);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(.er-footer, .cp-footer, .fp-footer, .gp-footer) {
+  overflow: hidden;
+  font-size: clamp(0.45rem, 1.8cqmin, 0.65rem);
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(
+    .er-name,
+    .er-rate,
+    .er-change,
+    .cp-left,
+    .cp-right,
+    .fp-left,
+    .fp-right,
+    .gp-name,
+    .gp-price,
+    .gp-change
+  ) {
+  min-width: 0;
+}
+
+:is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+  :is(
+    .er-name,
+    .er-rate,
+    .er-change,
+    .cp-code,
+    .cp-name,
+    .cp-price,
+    .cp-change,
+    .fp-code,
+    .fp-name,
+    .fp-nav,
+    .fp-change,
+    .gp-name,
+    .gp-price,
+    .gp-change
+  ) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container widget (max-height: 320px) {
+  .stock-widget {
+    gap: 2px;
+    padding: clamp(4px, 1.4cqmin, 7px);
+  }
+
+  .stock-widget .stock-footer,
+  :is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+    :is(.er-footer, .cp-footer, .fp-footer, .gp-footer) {
+    display: none;
+  }
+
+  .stock-widget .stock-item {
+    padding-block: 2px;
+  }
+}
+
+@container widget (max-height: 235px) {
+  .stock-widget .stock-name,
+  .stock-widget .stock-time,
+  :is(.crypto-price, .fund-price) :is(.cp-name, .fp-name) {
+    display: none;
+  }
+
+  .stock-widget .stock-item-left {
+    gap: 0;
+  }
+}
+
+@container widget (max-width: 350px) {
+  .stock-widget .stock-remove {
+    display: none;
+  }
+
+  .stock-widget .stock-item-right {
+    gap: clamp(3px, 1.2cqmin, 6px);
+  }
+
+  :is(.crypto-price, .fund-price) :is(.cp-name, .fp-name) {
+    display: none;
+  }
+}
+
+@container widget (max-width: 270px) {
+  .stock-widget .stock-change {
+    min-width: 42px;
+  }
+
+  .stock-widget .stock-arrow {
+    display: none;
+  }
+
+  :is(.exchange-rate, .crypto-price, .fund-price, .gold-price)
+    :is(.er-header, .cp-header, .fp-header, .gp-header) {
+    font-size: 0.58rem;
+  }
+}
+
 .scene-widget > *,
 .fit-scaler-content > *,
 .wc-preview-surface .fit-scaler-content > * {

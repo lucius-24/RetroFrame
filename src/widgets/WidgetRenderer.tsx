@@ -164,7 +164,7 @@ function WidgetContent({
     case "com.retroframe.network.info":
       return <NetworkInfo className={className} />;
     case "com.retroframe.subscription":
-      return <SubscriptionTracker className={className} />;
+      return <SubscriptionTracker className={renderClassName} />;
     case "com.retroframe.media.video":
       return <VideoPlayer src={config.source as string} className={className} />;
     case "com.retroframe.music.spectrum":
@@ -176,11 +176,11 @@ function WidgetContent({
     case "com.retroframe.time.stopwatch":
       return <Stopwatch className={className} />;
     case "com.retroframe.stock":
-      return <StockWidget className={className} />;
+      return <StockWidget className={renderClassName} />;
     case "com.retroframe.rss":
-      return <RssWidget className={className} />;
+      return <RssWidget className={renderClassName} />;
     case "com.retroframe.http_monitor":
-      return <HttpMonitor className={className} />;
+      return <HttpMonitor className={renderClassName} />;
     // 新增组件
     case "com.retroframe.album.photowall":
       return <PhotoWall className={className} />;
@@ -189,13 +189,13 @@ function WidgetContent({
     case "com.retroframe.productivity.todo":
       return <TodoList className={className} />;
     case "com.retroframe.finance.exchange":
-      return <ExchangeRate className={className} />;
+      return <ExchangeRate className={renderClassName} />;
     case "com.retroframe.finance.crypto":
-      return <CryptoPrice className={className} />;
+      return <CryptoPrice className={renderClassName} />;
     case "com.retroframe.finance.fund":
-      return <FundPrice className={className} />;
+      return <FundPrice className={renderClassName} />;
     case "com.retroframe.finance.gold":
-      return <GoldPrice className={className} />;
+      return <GoldPrice className={renderClassName} />;
     case "com.retroframe.social.youtube":
       return <YoutubeStats channelId={config.channel_id as string} className={className} />;
     case "com.retroframe.social.bilibili":
