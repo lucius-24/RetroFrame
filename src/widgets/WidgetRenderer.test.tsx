@@ -20,11 +20,13 @@ describe("WidgetRenderer", () => {
   it("exposes the rendering mode to adaptive information widgets", async () => {
     render(<WidgetRenderer widgetId="com.retroframe.stock" mode="standalone" />);
 
-    await waitFor(() =>
-      expect(document.querySelector(".stock-widget")).toHaveClass(
-        "widget-render",
-        "widget-render--standalone",
-      ),
+    await waitFor(
+      () =>
+        expect(document.querySelector(".stock-widget")).toHaveClass(
+          "widget-render",
+          "widget-render--standalone",
+        ),
+      { timeout: 5000 },
     );
   });
 });

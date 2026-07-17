@@ -3395,6 +3395,146 @@ select option:checked {
   overflow: hidden;
 }
 
+/* Subscription management follows the same data-density contract. The old
+   component-level 150px cap forced a scrollbar even when the card had ample
+   room, so the list now owns all space between its summary and add action. */
+.sub-tracker {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  justify-content: stretch;
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(4px, 1.2cqmin, 8px);
+  padding: clamp(5px, 1.8cqmin, 10px);
+  overflow: hidden;
+}
+
+.sub-tracker .sub-header {
+  min-width: 0;
+  margin: 0;
+  gap: 8px;
+}
+
+.sub-tracker .sub-header > div {
+  min-width: 0;
+}
+
+.sub-tracker :is(.sub-title, .sub-total, .sub-alert) {
+  overflow: hidden;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub-tracker .sub-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(0.62rem, 2.7cqmin, 0.9rem);
+}
+
+.sub-tracker .sub-total {
+  font-size: clamp(0.66rem, 3cqmin, 1rem);
+}
+
+.sub-tracker .sub-list {
+  display: grid;
+  grid-auto-rows: minmax(44px, 1fr);
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  gap: clamp(3px, 1cqmin, 7px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--neon-orange) 35%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.sub-tracker .sub-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sub-tracker .sub-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sub-tracker .sub-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--neon-orange) 35%, transparent);
+}
+
+.sub-tracker .sub-item {
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(5px, 1.4cqmin, 10px);
+  padding: clamp(3px, 1cqmin, 7px) clamp(5px, 1.4cqmin, 9px);
+  overflow: hidden;
+}
+
+.sub-tracker :is(.sub-item-left, .sub-item-right) {
+  min-width: 0;
+}
+
+.sub-tracker .sub-item-left {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.sub-tracker .sub-item-right {
+  flex: 0 1 clamp(58px, 25cqw, 100px);
+}
+
+.sub-tracker :is(.sub-name, .sub-category, .sub-amount, .sub-days) {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub-tracker :is(.sub-name, .sub-amount) {
+  font-size: clamp(0.62rem, 2.6cqmin, 0.88rem);
+}
+
+.sub-tracker :is(.sub-category, .sub-days) {
+  font-size: clamp(0.48rem, 1.9cqmin, 0.65rem);
+}
+
+.sub-tracker .sub-actions {
+  margin-left: 0;
+}
+
+.sub-tracker .sub-action-btn {
+  width: clamp(20px, 6cqmin, 26px);
+  height: clamp(20px, 6cqmin, 26px);
+  padding: 0;
+}
+
+.sub-tracker .sub-add-bottom {
+  height: clamp(28px, 10cqmin, 38px);
+  margin: 0;
+  padding-block: 0;
+}
+
+.sub-tracker .sub-empty {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 0;
+  padding: clamp(8px, 3cqmin, 20px);
+}
+
+.sub-tracker:has(.sub-add-form) {
+  grid-template-rows: auto minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.sub-tracker .sub-add-form {
+  min-height: 0;
+  margin: 0;
+  padding: clamp(6px, 2cqmin, 10px);
+  overflow-y: auto;
+}
+
 .stock-widget {
   gap: clamp(2px, 0.8cqmin, 6px);
   padding: clamp(5px, 1.8cqmin, 10px);
@@ -3570,6 +3710,24 @@ select option:checked {
   .stock-widget .stock-item {
     padding-block: 2px;
   }
+
+  .sub-tracker {
+    gap: 3px;
+    padding: clamp(4px, 1.4cqmin, 7px);
+  }
+
+  .sub-tracker .sub-list {
+    grid-auto-rows: minmax(34px, 1fr);
+    gap: 3px;
+  }
+
+  .sub-tracker .sub-item {
+    padding-block: 2px;
+  }
+
+  .sub-tracker .sub-add-bottom {
+    height: 28px;
+  }
 }
 
 @container widget (max-height: 235px) {
@@ -3580,6 +3738,21 @@ select option:checked {
   }
 
   .stock-widget .stock-item-left {
+    gap: 0;
+  }
+
+  .sub-tracker .sub-alert,
+  .sub-tracker .sub-category {
+    display: none;
+  }
+
+  .sub-tracker .sub-list {
+    grid-auto-rows: minmax(28px, 1fr);
+    gap: 2px;
+  }
+
+  .sub-tracker .sub-item-left,
+  .sub-tracker .sub-item-right {
     gap: 0;
   }
 }
@@ -3594,6 +3767,11 @@ select option:checked {
   }
 
   :is(.crypto-price, .fund-price) :is(.cp-name, .fp-name) {
+    display: none;
+  }
+
+  .sub-tracker .sub-alert,
+  .sub-tracker .sub-actions {
     display: none;
   }
 }
