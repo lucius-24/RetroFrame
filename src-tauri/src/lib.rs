@@ -168,6 +168,7 @@ pub fn run() {
             commands::get_system_metrics,
             commands::get_memory_info,
             commands::get_cpu_cores,
+            commands::get_codex_usage,
             // Data sources
             commands::fetch_weather,
             commands::fetch_rss,

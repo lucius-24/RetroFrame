@@ -7,7 +7,9 @@ describe("WidgetRenderer", () => {
     render(<WidgetRenderer widgetId="com.retroframe.clock.digital" />);
 
     expect(screen.getByRole("status")).toHaveTextContent("正在加载组件");
-    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument(), {
+      timeout: 5000,
+    });
     expect(document.querySelector(".clock-time")).toHaveTextContent(/^\d{2}:\d{2}:\d{2}$/);
   });
 

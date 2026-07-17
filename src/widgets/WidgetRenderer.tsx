@@ -25,6 +25,11 @@ const SystemMonitor = lazyNamed(() => import("./system/SystemMonitor"), "SystemM
 const DiskSpace = lazyNamed(() => import("./system/DiskSpace"), "DiskSpace");
 const SystemUptime = lazyNamed(() => import("./system/SystemUptime"), "SystemUptime");
 const WeatherWidget = lazyNamed(() => import("./weather/WeatherWidget"), "WeatherWidget");
+const HourlyWeatherWidget = lazyNamed(
+  () => import("./weather/HourlyWeatherWidget"),
+  "HourlyWeatherWidget",
+);
+const CodexUsageWidget = lazyNamed(() => import("./codex/CodexUsageWidget"), "CodexUsageWidget");
 const GithubWidget = lazyNamed(() => import("./github/GithubWidget"), "GithubWidget");
 const Countdown = lazyNamed(() => import("./time/Countdown"), "Countdown");
 const Pomodoro = lazyNamed(() => import("./time/Pomodoro"), "Pomodoro");
@@ -144,6 +149,17 @@ function WidgetContent({
           className={renderClassName}
         />
       );
+    case "com.retroframe.weather.hourly":
+      return (
+        <HourlyWeatherWidget
+          city={config.city as string}
+          lat={config.lat as number}
+          lon={config.lon as number}
+          className={renderClassName}
+        />
+      );
+    case "com.retroframe.codex.usage":
+      return <CodexUsageWidget className={renderClassName} />;
     case "com.retroframe.github":
       return (
         <GithubWidget

@@ -375,6 +375,18 @@ pub fn get_cpu_cores() -> usize {
     system::get_cpu_cores() as usize
 }
 
+/// Fetch the current user's Codex rate-limit windows through the local Codex
+/// app-server. Authentication remains entirely owned by Codex.
+#[tauri::command]
+pub async fn get_codex_usage() -> AppResult<crate::datasource::codex_usage::CodexUsageSnapshot> {
+    tokio::task::spawn_blocking(crate::datasource::codex_usage::fetch_codex_usage)
+        .await
+        .map_err(|error| {
+            crate::error::AppError::DataSourceError(format!("spawn_blocking join: {error}"))
+        })?
+        .map_err(crate::error::AppError::DataSourceError)
+}
+
 // ── Data Source Commands ─────────────────────────────────────────
 
 /// Fetch weather data via the weather adapter.

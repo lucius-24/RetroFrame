@@ -4492,3 +4492,599 @@ select option:checked {
   color: var(--neon-red);
   font-size: clamp(0.4rem, 1.5cqmin, 0.6rem);
 }
+
+/* Hourly weather ---------------------------------------------------------- */
+.hourly-weather.widget-render {
+  --hw-visible: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(7px, 2.4cqmin, 16px);
+  gap: clamp(6px, 2cqmin, 14px);
+  overflow: hidden;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.hw-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(7px, 2cqmin, 18px);
+}
+
+.hw-heading,
+.hw-current {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.hw-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.hw-kicker {
+  color: var(--neon-cyan);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.42rem, 1.65cqmin, 0.62rem);
+  letter-spacing: clamp(0.06em, 0.35cqmin, 0.16em);
+  line-height: 1.1;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.hw-city {
+  max-width: min(32cqw, 210px);
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: clamp(0.65rem, 3cqmin, 1rem);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-current {
+  justify-content: flex-end;
+  gap: clamp(3px, 1.2cqmin, 8px);
+}
+
+.hw-current-icon {
+  font-size: clamp(0.9rem, 4.5cqmin, 1.7rem);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--neon-yellow) 38%, transparent));
+}
+
+.hw-current-temp {
+  color: var(--neon-yellow);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.9rem, 5cqmin, 1.65rem);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--neon-yellow) 32%, transparent);
+}
+
+.hw-current-desc {
+  max-width: 18cqw;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: clamp(0.5rem, 1.9cqmin, 0.68rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-track {
+  display: grid;
+  grid-template-columns: repeat(var(--hw-visible), minmax(0, 1fr));
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(3px, 1.2cqmin, 8px);
+  overflow: hidden;
+}
+
+.hw-hour {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: clamp(4px, 1.5cqmin, 9px) clamp(2px, 0.8cqmin, 6px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 16%, var(--border));
+  border-radius: clamp(5px, 1.7cqmin, 9px);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--neon-cyan) 5%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg-card) 84%, transparent);
+}
+
+.hw-hour:first-child {
+  border-color: color-mix(in srgb, var(--neon-cyan) 62%, var(--border));
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--neon-cyan) 7%, transparent);
+}
+
+.hw-hour:nth-child(n + 7) {
+  display: none;
+}
+
+.hw-time,
+.hw-rain,
+.hw-wind {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-time {
+  color: var(--text-secondary);
+  font-size: clamp(0.46rem, 1.9cqmin, 0.68rem);
+}
+
+.hw-icon {
+  font-size: clamp(0.95rem, min(7cqw, 9cqh), 1.8rem);
+  line-height: 1;
+}
+
+.hw-temp {
+  color: var(--text-primary);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.64rem, 3.2cqmin, 1rem);
+}
+
+.hw-rain,
+.hw-wind {
+  color: var(--neon-cyan);
+  font-size: clamp(0.4rem, 1.55cqmin, 0.58rem);
+  opacity: 0.74;
+}
+
+.hw-wind {
+  color: var(--text-dim);
+}
+
+.hourly-weather--state,
+.codex-usage--state {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(5px, 2cqmin, 10px);
+  padding: clamp(10px, 4cqmin, 24px);
+  text-align: center;
+}
+
+:is(.hourly-weather--state, .codex-usage--state) > span:not(.hw-pulse, .cu-mark) {
+  max-width: min(100%, 420px);
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: clamp(0.52rem, 2.2cqmin, 0.75rem);
+  text-overflow: ellipsis;
+}
+
+:is(.hourly-weather--state, .codex-usage--state) button {
+  min-height: clamp(26px, 8cqmin, 34px);
+  padding: 0 clamp(9px, 3cqmin, 16px);
+  border: 1px solid var(--neon-cyan);
+  border-radius: 5px;
+  outline: none;
+  background: color-mix(in srgb, var(--neon-cyan) 7%, transparent);
+  color: var(--neon-cyan);
+  font: inherit;
+  font-size: clamp(0.5rem, 2cqmin, 0.7rem);
+  cursor: pointer;
+}
+
+.hw-state-icon {
+  font-size: clamp(1.3rem, 10cqmin, 2.5rem);
+}
+
+.hw-pulse {
+  width: clamp(18px, 7cqmin, 30px);
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--neon-cyan) 18%, transparent);
+  border-top-color: var(--neon-cyan);
+  border-radius: 50%;
+  animation: widget-data-spin 0.9s linear infinite;
+}
+
+/* Codex usage ------------------------------------------------------------- */
+.codex-usage.widget-render {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(7px, 2.5cqmin, 16px);
+  gap: clamp(5px, 1.8cqmin, 12px);
+  overflow: hidden;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.cu-header,
+.cu-footer,
+.cu-brand,
+.cu-reset-cards {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.cu-header,
+.cu-footer {
+  width: 100%;
+  justify-content: space-between;
+  gap: clamp(6px, 2cqmin, 12px);
+}
+
+.cu-brand {
+  gap: clamp(5px, 1.7cqmin, 10px);
+}
+
+.cu-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--neon-cyan);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.72rem, 3.7cqmin, 1.25rem);
+  font-weight: 750;
+  letter-spacing: -0.12em;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--neon-cyan) 42%, transparent);
+}
+
+.cu-mark--pulse {
+  animation: codex-mark-pulse 1.2s ease-in-out infinite;
+}
+
+.cu-title-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cu-title-group strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.52rem, 2.2cqmin, 0.76rem);
+  letter-spacing: clamp(0.03em, 0.3cqmin, 0.12em);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cu-title-group span {
+  color: var(--text-dim);
+  font-size: clamp(0.37rem, 1.35cqmin, 0.5rem);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.cu-plan {
+  flex: 0 0 auto;
+  padding: clamp(2px, 0.7cqmin, 4px) clamp(5px, 1.5cqmin, 9px);
+  border: 1px solid color-mix(in srgb, var(--neon-green) 38%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--neon-green) 7%, transparent);
+  color: var(--neon-green);
+  font-size: clamp(0.42rem, 1.65cqmin, 0.58rem);
+  letter-spacing: 0.08em;
+}
+
+.cu-windows {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  gap: clamp(5px, 1.8cqmin, 12px);
+}
+
+.cu-windows--1 {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: center;
+}
+
+.cu-windows--1 .cu-window {
+  justify-content: center;
+}
+
+.cu-window {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 2cqmin, 13px);
+  padding: clamp(5px, 1.8cqmin, 11px);
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 14%, var(--border));
+  border-radius: clamp(6px, 2cqmin, 10px);
+  background:
+    radial-gradient(
+      circle at 18% 50%,
+      color-mix(in srgb, var(--neon-cyan) 6%, transparent),
+      transparent 42%
+    ),
+    color-mix(in srgb, var(--bg-card) 74%, transparent);
+}
+
+.cu-ring {
+  --cu-used: 0%;
+  position: relative;
+  display: grid;
+  width: clamp(48px, min(17cqw, 22cqh), 82px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-content: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--neon-cyan) var(--cu-used),
+    color-mix(in srgb, var(--text-dim) 13%, transparent) 0
+  );
+  text-align: center;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--neon-cyan) 8%, transparent);
+}
+
+.cu-ring::after {
+  position: absolute;
+  inset: clamp(4px, 1.5cqmin, 7px);
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 12%, transparent);
+  border-radius: inherit;
+  background: var(--bg-card);
+  content: "";
+}
+
+.cu-ring-value,
+.cu-ring-unit {
+  position: relative;
+  z-index: 1;
+}
+
+.cu-ring-value {
+  color: var(--text-primary);
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(0.7rem, 4cqmin, 1.1rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cu-ring-unit {
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: clamp(0.34rem, 1.25cqmin, 0.46rem);
+  line-height: 1;
+}
+
+.cu-window-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: clamp(2px, 0.7cqmin, 4px);
+}
+
+.cu-window-copy strong,
+.cu-used-text,
+.cu-reset {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cu-window-copy strong {
+  color: var(--text-primary);
+  font-size: clamp(0.55rem, 2.25cqmin, 0.78rem);
+}
+
+.cu-used-text {
+  color: var(--neon-cyan);
+  font-size: clamp(0.45rem, 1.7cqmin, 0.62rem);
+}
+
+.cu-reset {
+  color: var(--text-dim);
+  font-size: clamp(0.39rem, 1.45cqmin, 0.54rem);
+}
+
+.cu-footer {
+  min-height: clamp(22px, 7cqmin, 31px);
+  padding-top: clamp(3px, 1cqmin, 6px);
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.cu-reset-cards {
+  gap: clamp(3px, 1cqmin, 6px);
+  color: var(--text-secondary);
+  font-size: clamp(0.45rem, 1.8cqmin, 0.64rem);
+  white-space: nowrap;
+}
+
+.cu-reset-cards > span {
+  color: var(--neon-purple);
+  font-size: 1.15em;
+}
+
+.cu-reset-cards strong {
+  color: var(--neon-purple);
+  font-family: "Orbitron", sans-serif;
+}
+
+.cu-refresh {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(2px, 0.7cqmin, 4px) clamp(6px, 1.8cqmin, 10px);
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 34%, var(--border));
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: clamp(0.42rem, 1.6cqmin, 0.58rem);
+  cursor: pointer;
+}
+
+.cu-refresh:hover,
+.cu-refresh:focus-visible {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+
+@keyframes widget-data-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes codex-mark-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@container widget (min-width: 600px) {
+  .hourly-weather.widget-render {
+    --hw-visible: 8;
+  }
+  .hw-hour:nth-child(-n + 8) {
+    display: flex;
+  }
+  .hw-hour:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@container widget (min-width: 820px) {
+  .hourly-weather.widget-render {
+    --hw-visible: 10;
+  }
+  .hw-hour:nth-child(-n + 10) {
+    display: flex;
+  }
+  .hw-hour:nth-child(n + 11) {
+    display: none;
+  }
+}
+
+@container widget (max-width: 420px) {
+  .hourly-weather.widget-render {
+    --hw-visible: 4;
+  }
+  .hw-hour:nth-child(n + 5) {
+    display: none;
+  }
+  .hw-current-desc {
+    display: none;
+  }
+
+  .cu-windows {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .cu-window {
+    justify-content: flex-start;
+  }
+}
+
+@container widget (max-width: 280px) {
+  .hourly-weather.widget-render {
+    --hw-visible: 3;
+  }
+  .hw-hour:nth-child(n + 4) {
+    display: none;
+  }
+  .hw-kicker,
+  .cu-title-group span {
+    display: none;
+  }
+  .hw-city {
+    max-width: 42cqw;
+  }
+}
+
+@container widget (max-height: 210px) {
+  .hourly-weather.widget-render,
+  .codex-usage.widget-render {
+    padding: clamp(5px, 1.6cqmin, 9px);
+    gap: clamp(3px, 1cqmin, 6px);
+  }
+
+  .hw-kicker,
+  .hw-current-desc,
+  .hw-wind,
+  .cu-title-group span,
+  .cu-reset {
+    display: none;
+  }
+
+  .hw-hour {
+    padding-block: 3px;
+  }
+
+  .cu-ring {
+    width: clamp(42px, min(14cqw, 28cqh), 62px);
+  }
+
+  .cu-footer {
+    min-height: 20px;
+    padding-top: 2px;
+  }
+}
+
+/* Tall/narrow cards become a two-column forecast list. This uses vertical
+   space instead of squeezing six columns into a portrait desktop widget. */
+@container widget (max-width: 350px) and (min-height: 330px) {
+  .hourly-weather.widget-render {
+    --hw-visible: 6;
+  }
+
+  .hw-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  .hw-hour:nth-child(-n + 6) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    justify-items: start;
+    column-gap: clamp(4px, 1.5cqmin, 8px);
+  }
+
+  .hw-icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .hw-temp {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .hw-rain {
+    grid-column: 1;
+  }
+
+  .hw-wind {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-pulse,
+  .cu-mark--pulse {
+    animation: none;
+  }
+}

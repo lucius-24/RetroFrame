@@ -32,6 +32,11 @@ fn all_migrations() -> Vec<Migration> {
             name: "seed_widgets",
             sql: include_str!("migrations/003_seed_widgets.sql"),
         },
+        Migration {
+            id: 4,
+            name: "weather_codex_widgets",
+            sql: include_str!("migrations/004_weather_codex_widgets.sql"),
+        },
     ]
 }
 
@@ -155,7 +160,7 @@ mod tests {
 
         // Verify migration was recorded
         let applied = applied_migrations(&conn).unwrap();
-        assert_eq!(applied, vec![1, 2, 3]);
+        assert_eq!(applied, vec![1, 2, 3, 4]);
 
         // Verify tables were created
         let tables: Vec<String> = {
@@ -189,6 +194,6 @@ mod tests {
         run_migrations(&conn).unwrap();
 
         let applied = applied_migrations(&conn).unwrap();
-        assert_eq!(applied.len(), 3);
+        assert_eq!(applied.len(), 4);
     }
 }

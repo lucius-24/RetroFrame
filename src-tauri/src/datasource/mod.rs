@@ -4,6 +4,7 @@
 //! All data sources follow the DataSourceAdapter trait.
 
 pub mod cache;
+pub mod codex_usage;
 pub mod http_adapter;
 pub mod http_monitor;
 pub mod retry;

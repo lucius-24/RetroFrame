@@ -23,7 +23,21 @@ pub struct WeatherData {
     pub sunset: String,
     pub uv_index: f64,
     pub air_quality: String,
+    pub hourly: Vec<HourlyWeather>,
     pub updated_at: String,
+}
+
+/// One point in the local hourly forecast. Arrays returned by Open-Meteo are
+/// zipped defensively so a partial upstream response can never panic.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HourlyWeather {
+    pub time: String,
+    pub temperature: f64,
+    pub feels_like: f64,
+    pub weather_code: u32,
+    pub precipitation_probability: u32,
+    pub wind_speed: f64,
+    pub is_day: bool,
 }
 
 pub struct WeatherAdapter;
@@ -74,7 +88,7 @@ impl DataSourceAdapter for WeatherAdapter {
             .to_string();
 
         let url = format!(
-            "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=sunrise,sunset,uv_index_max&timezone=auto&forecast_days=1",
+            "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,wind_speed_10m,is_day&daily=sunrise,sunset,uv_index_max&timezone=auto&forecast_days=2&forecast_hours=24",
             lat, lon
         );
 
@@ -121,6 +135,72 @@ impl DataSourceAdapter for WeatherAdapter {
             .and_then(|v| v.as_u64())
             .unwrap_or(0) as u32;
 
+        let hourly = body
+            .get("hourly")
+            .map(|value| {
+                let times = value
+                    .get("time")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let temperatures = value
+                    .get("temperature_2m")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let feels_like = value
+                    .get("apparent_temperature")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let codes = value
+                    .get("weather_code")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let precipitation = value
+                    .get("precipitation_probability")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let wind = value
+                    .get("wind_speed_10m")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+                let daylight = value
+                    .get("is_day")
+                    .and_then(|v| v.as_array())
+                    .cloned()
+                    .unwrap_or_default();
+
+                times
+                    .iter()
+                    .take(24)
+                    .enumerate()
+                    .filter_map(|(index, time)| {
+                        Some(HourlyWeather {
+                            time: time.as_str()?.to_string(),
+                            temperature: temperatures.get(index)?.as_f64()?,
+                            feels_like: feels_like
+                                .get(index)
+                                .and_then(|v| v.as_f64())
+                                .unwrap_or_else(|| temperatures[index].as_f64().unwrap_or(0.0)),
+                            weather_code: codes.get(index).and_then(|v| v.as_u64()).unwrap_or(0)
+                                as u32,
+                            precipitation_probability: precipitation
+                                .get(index)
+                                .and_then(|v| v.as_u64())
+                                .unwrap_or(0)
+                                as u32,
+                            wind_speed: wind.get(index).and_then(|v| v.as_f64()).unwrap_or(0.0),
+                            is_day: daylight.get(index).and_then(|v| v.as_u64()).unwrap_or(1) != 0,
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+
         let weather = WeatherData {
             temperature: current
                 .get("temperature_2m")
@@ -166,6 +246,7 @@ impl DataSourceAdapter for WeatherAdapter {
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0),
             air_quality: "良好".to_string(),
+            hourly,
             updated_at: chrono::Utc::now().to_rfc3339(),
         };
 

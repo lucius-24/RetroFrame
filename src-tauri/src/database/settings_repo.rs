@@ -136,7 +136,7 @@ mod tests {
     fn test_schema_version() {
         let conn = setup_db();
         let version = schema_version(&conn).unwrap();
-        assert_eq!(version, 3);
+        assert_eq!(version, 4);
     }
 
     #[test]
