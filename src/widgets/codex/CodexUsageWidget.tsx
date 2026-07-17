@@ -55,6 +55,21 @@ function formatReset(timestamp?: number | null) {
   });
 }
 
+function formatUpdated(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "刚刚更新";
+  return `更新于 ${date.toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })}`;
+}
+
+function formatPercent(value: number) {
+  const normalized = Math.max(0, Math.min(100, value));
+  return Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(1);
+}
+
 export function CodexUsageWidget({ className = "" }: CodexUsageWidgetProps) {
   const [usage, setUsage] = useState<CodexUsageSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,30 +132,73 @@ export function CodexUsageWidget({ className = "" }: CodexUsageWidgetProps) {
       <header className="cu-header">
         <div className="cu-brand">
           <span className="cu-mark" aria-hidden="true">
-            ›_
+            <span>&gt;</span>
+            <span>_</span>
           </span>
           <span className="cu-title-group">
-            <strong>CODEX USAGE</strong>
-            <span>LOCAL APP SERVER</span>
+            <strong>Codex</strong>
+            <span>额度监控</span>
           </span>
         </div>
-        <span className="cu-plan">{plan}</span>
+        <span className="cu-plan">
+          <i aria-hidden="true" />
+          {plan}
+        </span>
       </header>
 
       <div className={`cu-windows cu-windows--${Math.min(usage.windows.length, 2)}`}>
         {usage.windows.slice(0, 2).map((window) => {
           const remaining = Math.max(0, 100 - window.usedPercent);
-          const style = { "--cu-used": `${window.usedPercent}%` } as CSSProperties;
+          const style = { "--cu-remaining": `${remaining}%` } as CSSProperties;
+          const state = remaining <= 10 ? "critical" : remaining <= 30 ? "warning" : "healthy";
           return (
-            <article className="cu-window" key={`${window.label}-${window.windowDurationMins}`}>
-              <div className="cu-ring" style={style}>
-                <span className="cu-ring-value">{remaining}</span>
-                <span className="cu-ring-unit">% 剩余</span>
-              </div>
-              <div className="cu-window-copy">
+            <article
+              className={`cu-window cu-window--${state}`}
+              key={`${window.label}-${window.windowDurationMins}`}
+              style={style}
+            >
+              <div className="cu-window-header">
                 <strong>{window.label}额度</strong>
-                <span className="cu-used-text">已使用 {window.usedPercent}%</span>
-                <span className="cu-reset">{formatReset(window.resetsAt)}</span>
+                <span>滚动周期</span>
+              </div>
+
+              <div className="cu-metric">
+                <div className="cu-available">
+                  <strong>{formatPercent(remaining)}</strong>
+                  <span>
+                    <b>%</b>
+                    可用
+                  </span>
+                </div>
+                <div className="cu-used-text">
+                  <span>已使用</span>
+                  <strong>{formatPercent(window.usedPercent)}%</strong>
+                </div>
+              </div>
+
+              <div
+                className="cu-progress"
+                role="progressbar"
+                aria-label={`${window.label}额度剩余`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={remaining}
+              >
+                <span />
+              </div>
+
+              <div className="cu-reset-row">
+                <span className="cu-reset">
+                  <i aria-hidden="true" />
+                  {formatReset(window.resetsAt)}
+                </span>
+                <span className="cu-state-label">
+                  {state === "critical"
+                    ? "额度紧张"
+                    : state === "warning"
+                      ? "注意用量"
+                      : "状态良好"}
+                </span>
               </div>
             </article>
           );
@@ -149,19 +207,26 @@ export function CodexUsageWidget({ className = "" }: CodexUsageWidgetProps) {
 
       <footer className="cu-footer">
         <span className="cu-reset-cards">
-          <span aria-hidden="true">↻</span>
-          重置卡 <strong>{usage.resetCards ?? "—"}</strong>
+          <span className="cu-card-icon" aria-hidden="true">
+            R
+          </span>
+          <span>
+            重置卡 <strong>{usage.resetCards ?? "—"}</strong>
+          </span>
         </span>
-        <button
-          type="button"
-          className="cu-refresh"
-          disabled={refreshing}
-          onClick={() => void refresh()}
-          aria-label="刷新 Codex 用量"
-          title="刷新"
-        >
-          {refreshing ? "…" : "刷新"}
-        </button>
+        <span className="cu-footer-actions">
+          <span className="cu-updated">{formatUpdated(usage.updatedAt)}</span>
+          <button
+            type="button"
+            className="cu-refresh"
+            disabled={refreshing}
+            onClick={() => void refresh()}
+            aria-label="刷新 Codex 用量"
+            title="刷新"
+          >
+            <span aria-hidden="true">↻</span>
+          </button>
+        </span>
       </footer>
     </div>
   );
