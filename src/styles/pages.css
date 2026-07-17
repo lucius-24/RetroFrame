@@ -4810,9 +4810,11 @@ select option:checked {
 }
 
 .cu-title-group span {
-  color: var(--text-dim);
-  font-size: clamp(0.48rem, 1.6cqmin, 0.62rem);
+  color: var(--text-secondary);
+  font-size: clamp(0.62rem, 1.9cqmin, 0.78rem);
+  font-weight: 500;
   letter-spacing: 0.12em;
+  opacity: 0.82;
   white-space: nowrap;
 }
 
@@ -4826,7 +4828,8 @@ select option:checked {
   background: color-mix(in srgb, var(--neon-green) 9%, transparent);
   color: var(--neon-green);
   font-family: "Orbitron", sans-serif;
-  font-size: clamp(0.5rem, 1.8cqmin, 0.68rem);
+  font-size: clamp(0.62rem, 2cqmin, 0.78rem);
+  font-weight: 600;
   letter-spacing: 0.1em;
 }
 
@@ -4893,7 +4896,8 @@ select option:checked {
 .cu-window-header strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: clamp(0.62rem, 2.1cqmin, 0.86rem);
+  font-size: clamp(0.76rem, 2.35cqmin, 1rem);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4901,9 +4905,11 @@ select option:checked {
 
 .cu-window-header > span {
   flex: 0 0 auto;
-  color: var(--text-dim);
-  font-size: clamp(0.42rem, 1.45cqmin, 0.56rem);
+  color: var(--text-secondary);
+  font-size: clamp(0.58rem, 1.75cqmin, 0.72rem);
+  font-weight: 500;
   letter-spacing: 0.08em;
+  opacity: 0.76;
 }
 
 .cu-metric {
@@ -4932,7 +4938,8 @@ select option:checked {
   padding-bottom: 0.12em;
   flex-direction: column;
   color: var(--text-secondary);
-  font-size: clamp(0.48rem, 1.7cqmin, 0.66rem);
+  font-size: clamp(0.62rem, 2cqmin, 0.8rem);
+  font-weight: 600;
   line-height: 1.05;
   letter-spacing: 0.08em;
 }
@@ -4948,16 +4955,17 @@ select option:checked {
   min-width: 0;
   align-items: flex-end;
   flex-direction: column;
-  color: var(--text-dim);
-  font-size: clamp(0.44rem, 1.5cqmin, 0.58rem);
+  color: var(--text-secondary);
+  font-size: clamp(0.58rem, 1.8cqmin, 0.72rem);
+  font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
 }
 
 .cu-used-text strong {
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-family: "Orbitron", sans-serif;
-  font-size: clamp(0.62rem, 2.2cqmin, 0.88rem);
+  font-size: clamp(0.78rem, 2.5cqmin, 1.05rem);
 }
 
 .cu-progress {
@@ -4982,8 +4990,9 @@ select option:checked {
 }
 
 .cu-reset-row {
-  color: var(--text-dim);
-  font-size: clamp(0.42rem, 1.45cqmin, 0.58rem);
+  color: var(--text-secondary);
+  font-size: clamp(0.58rem, 1.75cqmin, 0.72rem);
+  font-weight: 500;
 }
 
 .cu-reset {
@@ -5008,6 +5017,7 @@ select option:checked {
 .cu-state-label {
   flex: 0 0 auto;
   color: var(--cu-accent);
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
@@ -5020,7 +5030,8 @@ select option:checked {
 .cu-reset-cards {
   gap: clamp(5px, 1.3cqmin, 8px);
   color: var(--text-secondary);
-  font-size: clamp(0.5rem, 1.75cqmin, 0.66rem);
+  font-size: clamp(0.62rem, 2cqmin, 0.8rem);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -5049,8 +5060,10 @@ select option:checked {
 
 .cu-updated {
   overflow: hidden;
-  color: var(--text-dim);
-  font-size: clamp(0.42rem, 1.4cqmin, 0.56rem);
+  color: var(--text-secondary);
+  font-size: clamp(0.56rem, 1.7cqmin, 0.7rem);
+  font-weight: 500;
+  opacity: 0.78;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5066,7 +5079,7 @@ select option:checked {
   border-radius: 50%;
   outline: none;
   background: color-mix(in srgb, var(--neon-cyan) 5%, transparent);
-  color: var(--text-dim);
+  color: var(--text-secondary);
   font: inherit;
   font-size: clamp(0.7rem, 2.4cqmin, 0.95rem);
   line-height: 1;
