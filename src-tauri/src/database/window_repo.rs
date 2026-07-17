@@ -204,6 +204,25 @@ pub fn list_by_type(conn: &Connection, window_type: &str) -> AppResult<Vec<Windo
         .map_err(|e| AppError::DatabaseError(format!("Collect windows by type: {}", e)))
 }
 
+/// Return only standalone widgets that the user left open for the next launch.
+/// Legacy/test records without the explicit opt-in flag are intentionally ignored.
+pub fn list_restorable_widgets(conn: &Connection) -> AppResult<Vec<WindowState>> {
+    Ok(list_by_type(conn, "widget")?
+        .into_iter()
+        .filter(|state| {
+            state.visible
+                && serde_json::from_str::<serde_json::Value>(&state.config)
+                    .ok()
+                    .and_then(|config| {
+                        config
+                            .get("restore_on_start")
+                            .and_then(|value| value.as_bool())
+                    })
+                    .unwrap_or(false)
+        })
+        .collect())
+}
+
 /// Clean up all invalid window records (non-main windows with missing/invalid config).
 /// - For "widget" type: requires non-empty widget_type in config
 /// - For other types: requires valid JSON config with at least a "mode" field
@@ -409,5 +428,45 @@ mod tests {
 
         assert_eq!(cleanup_invalid_windows(&conn).unwrap(), 1);
         assert!(get(&conn, "widget-calculator").is_err());
+    }
+
+    #[test]
+    fn lists_only_user_widgets_left_open_for_startup() {
+        let conn = setup_db();
+        for (id, visible, config) in [
+            (
+                "widget-weather",
+                true,
+                r#"{"widget_type":"com.retroframe.weather","restore_on_start":true}"#,
+            ),
+            (
+                "widget-closed",
+                false,
+                r#"{"widget_type":"com.retroframe.clock.digital","restore_on_start":false}"#,
+            ),
+            (
+                "widget-legacy-test-record",
+                true,
+                r#"{"widget_type":"com.retroframe.clock.digital"}"#,
+            ),
+        ] {
+            save(
+                &conn,
+                &SaveWindowState {
+                    window_id: id.into(),
+                    window_type: "widget".into(),
+                    width: 380.0,
+                    height: 240.0,
+                    visible: Some(visible),
+                    config: Some(config.into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        }
+
+        let states = list_restorable_widgets(&conn).unwrap();
+        assert_eq!(states.len(), 1);
+        assert_eq!(states[0].window_id, "widget-weather");
     }
 }

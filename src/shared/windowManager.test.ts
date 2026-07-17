@@ -22,7 +22,9 @@ const mocks = vi.hoisted(() => {
     instances.push(instance);
     return instance;
   });
-  return { invoke, instances, WebviewWindow };
+  const getByLabel = vi.fn().mockResolvedValue(null);
+  Object.assign(WebviewWindow, { getByLabel });
+  return { invoke, instances, WebviewWindow, getByLabel };
 });
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
@@ -33,6 +35,8 @@ describe("windowManager", () => {
     mocks.invoke.mockClear();
     mocks.instances.length = 0;
     mocks.WebviewWindow.mockClear();
+    mocks.getByLabel.mockClear();
+    mocks.getByLabel.mockResolvedValue(null);
     vi.resetModules();
   });
 
@@ -52,7 +56,17 @@ describe("windowManager", () => {
     expect(mocks.instances[1].options).toMatchObject({ x: 140, y: 140, width: 380, height: 240 });
     expect(mocks.invoke).toHaveBeenCalledWith(
       "save_window_state",
-      expect.objectContaining({ input: expect.objectContaining({ window_id: "widget-clock" }) }),
+      expect.objectContaining({
+        input: expect.objectContaining({
+          window_id: "widget-clock",
+          config: JSON.stringify({
+            mode: "widget",
+            widget_type: "com.retroframe.clock.digital",
+            widget_id: "clock",
+            restore_on_start: true,
+          }),
+        }),
+      }),
     );
   });
 
@@ -65,6 +79,22 @@ describe("windowManager", () => {
     expect(second).toBe(first);
     expect(mocks.WebviewWindow).toHaveBeenCalledTimes(1);
     expect(mocks.instances[0].setFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("focuses a window restored by the backend", async () => {
+    const restored = {
+      setFocus: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+    };
+    mocks.getByLabel.mockResolvedValueOnce(restored);
+    const manager = await import("./windowManager");
+
+    const result = await manager.createWidgetWindow("weather", "com.retroframe.weather");
+
+    expect(result).toBe(restored);
+    expect(restored.setFocus).toHaveBeenCalledTimes(1);
+    expect(mocks.WebviewWindow).not.toHaveBeenCalled();
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
 
   it("recreates a cached window when focusing it fails", async () => {

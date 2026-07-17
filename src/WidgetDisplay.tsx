@@ -59,6 +59,7 @@ function closeInvalidWindow(reason: string) {
 // 立即检查 URL 参数，在组件渲染前就判断是否有效
 const initialParams = new URLSearchParams(window.location.search);
 const initialWidgetType = initialParams.get("widget");
+const initialWidgetId = initialParams.get("id");
 const hasValidInitialWidget = initialWidgetType != null && initialWidgetType.trim() !== "";
 
 if (!hasValidInitialWidget) {
@@ -79,9 +80,17 @@ export function WidgetDisplay() {
   const [glassMode, setGlassMode] = useState(true); // true=毛玻璃, false=不透明
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const positionSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const userClosedRef = useRef(false);
   // 用 ref 跟踪最新状态，供卸载时读取（避免闭包捕获旧值）
-  const stateRef = useRef({ locked, ignoreCursor, alwaysOnTop, widgetType: null as string | null });
-  stateRef.current = { locked, ignoreCursor, alwaysOnTop, widgetType };
+  const stateRef = useRef({
+    locked,
+    ignoreCursor,
+    alwaysOnTop,
+    widgetType: null as string | null,
+    widgetId: initialWidgetId,
+  });
+  stateRef.current = { locked, ignoreCursor, alwaysOnTop, widgetType, widgetId: initialWidgetId };
 
   useEffect(() => {
     if (!hasValidInitialWidget) {
@@ -121,24 +130,25 @@ export function WidgetDisplay() {
         /* 新窗口无状态 */
       });
 
-    // 卸载时保存窗口位置 / 状态
     return () => {
       if (hideTimer.current) clearTimeout(hideTimer.current);
-      saveWindowState().catch(() => {});
     };
   }, []);
 
   // 保存当前窗口位置和状态到 window_states 表
-  const saveWindowState = async () => {
+  const saveWindowState = async (restoreOnStart = true) => {
     try {
-      const { locked, ignoreCursor, alwaysOnTop, widgetType } = stateRef.current;
+      const { locked, ignoreCursor, alwaysOnTop, widgetType, widgetId } = stateRef.current;
       const win = getCurrentWindow();
       const windowId = win.label;
       const pos = await win.outerPosition();
       const size = await win.outerSize();
       const factor = await win.scaleFactor();
       const cfg = JSON.stringify({
+        mode: "widget",
         widget_type: widgetType,
+        widget_id: widgetId,
+        restore_on_start: restoreOnStart,
         locked,
         ignoreCursor,
         alwaysOnTop,
@@ -161,7 +171,7 @@ export function WidgetDisplay() {
           maximized: false,
           minimized: false,
           locked,
-          visible: true,
+          visible: restoreOnStart,
           config: cfg,
         },
       });
@@ -169,6 +179,44 @@ export function WidgetDisplay() {
       console.error("Save window state failed:", e);
     }
   };
+
+  // 移动和缩放后即时保存，避免应用退出阶段来不及写入最后位置。
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let disposed = false;
+    let unlistenMoved: (() => void) | undefined;
+    let unlistenResized: (() => void) | undefined;
+
+    const scheduleSave = () => {
+      if (userClosedRef.current) return;
+      if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+      positionSaveTimer.current = setTimeout(() => {
+        saveWindowState(true).catch(() => {});
+      }, 250);
+    };
+
+    Promise.all([win.onMoved(scheduleSave), win.onResized(scheduleSave)])
+      .then(([moved, resized]) => {
+        if (disposed) {
+          moved();
+          resized();
+          return;
+        }
+        unlistenMoved = moved;
+        unlistenResized = resized;
+      })
+      .catch(() => {
+        /* 窗口关闭过程中监听注册失败无需处理 */
+      });
+
+    return () => {
+      disposed = true;
+      if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+      unlistenMoved?.();
+      unlistenResized?.();
+      if (!userClosedRef.current) saveWindowState(true).catch(() => {});
+    };
+  }, []);
 
   const handleMouseEnter = () => {
     if (ignoreCursor) return; // 忽略鼠标模式下不响应 hover
@@ -186,7 +234,9 @@ export function WidgetDisplay() {
 
   const handleClose = async () => {
     try {
-      await saveWindowState();
+      userClosedRef.current = true;
+      if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+      await saveWindowState(false);
       const win = getCurrentWindow();
       await win.close();
     } catch (e) {

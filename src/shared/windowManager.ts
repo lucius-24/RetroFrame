@@ -25,6 +25,7 @@ export interface CreateWindowOpts {
   resizable?: boolean;
   fullscreen?: boolean;
   center?: boolean;
+  stateConfig?: Record<string, unknown>;
 }
 
 const windows = new Map<string, WebviewWindow>();
@@ -87,11 +88,13 @@ const MODE_DEFAULTS: Record<WindowMode, Partial<CreateWindowOpts>> = {
 };
 
 export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindow | null> {
-  // If window already exists, focus it
-  const existing = windows.get(opts.windowId);
+  // Restored windows are created by Rust before the frontend map exists, so
+  // query both the local cache and Tauri's live window registry.
+  const existing = windows.get(opts.windowId) ?? (await WebviewWindow.getByLabel(opts.windowId));
   if (existing) {
     try {
       await existing.setFocus();
+      windows.set(opts.windowId, existing);
       return existing;
     } catch {
       windows.delete(opts.windowId);
@@ -148,7 +151,7 @@ export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindo
         fullscreen: merged.fullscreen || false,
         locked: false,
         visible: true,
-        config: JSON.stringify({ mode: opts.mode }),
+        config: JSON.stringify(merged.stateConfig ?? { mode: opts.mode }),
       },
     });
 
@@ -165,40 +168,18 @@ export async function createWidgetWindow(
   opts?: Partial<CreateWindowOpts>,
 ): Promise<WebviewWindow | null> {
   const windowId = `widget-${widgetId}`;
-  // 仅在新窗口创建后补充 widget_type 信息；已存在窗口直接返回，避免覆盖位置
-  const existed = windows.has(windowId);
   return createWindow({
     windowId,
     mode: "widget",
     title: widgetType,
     url: `index.html?widget=${encodeURIComponent(widgetType)}&id=${encodeURIComponent(widgetId)}`,
+    stateConfig: {
+      mode: "widget",
+      widget_type: widgetType,
+      widget_id: widgetId,
+      restore_on_start: true,
+    },
     ...opts,
-  }).then((win) => {
-    if (win && !existed) {
-      // 补充保存 widget_type 到 config，供启动时恢复使用
-      // 此处只更新 config 字段；位置由 createWindow 内部已保存
-      invoke("save_window_state", {
-        input: {
-          window_id: windowId,
-          window_type: "widget",
-          x: opts?.x ?? 80,
-          y: opts?.y ?? 80,
-          width: opts?.width ?? 380,
-          height: opts?.height ?? 240,
-          always_on_top: opts?.alwaysOnTop ?? true,
-          skip_taskbar: !(opts?.showInTaskbar ?? false),
-          decorations: opts?.decorations ?? false,
-          transparent: opts?.transparent ?? true,
-          fullscreen: opts?.fullscreen ?? false,
-          locked: false,
-          visible: true,
-          config: JSON.stringify({ mode: "widget", widget_type: widgetType, widget_id: widgetId }),
-        },
-      }).catch(() => {
-        /* 上层 createWindow 已保存过基础信息 */
-      });
-    }
-    return win;
   });
 }
 

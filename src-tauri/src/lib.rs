@@ -228,7 +228,7 @@ pub fn run() {
 
 /// 启动时恢复已保存的小组件窗口位置（PRD Section 13.3: 多窗口管理）。
 ///
-/// 仅恢复 `window_type = "widget"` 且 `visible = true` 的窗口；
+/// 仅恢复用户明确添加、关闭应用时仍显示的独立组件窗口；
 /// 主窗口由 Tauri 默认配置创建，无需恢复。
 ///
 /// 显示器拔插保护（PRD 20.1: "显示器拔插后不丢失窗口"）：
@@ -244,7 +244,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
     if cleaned > 0 {
         tracing::info!("清理了 {} 条无效窗口记录", cleaned);
     }
-    let states = db.with_conn(|c| window_repo::list_by_type(c, "widget"))?;
+    let states = db.with_conn(window_repo::list_restorable_widgets)?;
 
     // 收集所有可用显示器的工作区，用于校验保存的位置是否仍可见
     let monitors = crate::system::list_monitors();
@@ -270,18 +270,26 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         if ws.window_id == "main" || !ws.visible {
             continue;
         }
-        // 从 config JSON 解析 widget 类型，决定要加载的 URL
-        let widget_type: Option<String> = serde_json::from_str::<serde_json::Value>(&ws.config)
-            .ok()
-            .and_then(|v| {
-                v.get("widget_type")
-                    .and_then(|t| t.as_str())
-                    .map(|s| s.to_string())
-            })
+        // 从 config JSON 解析组件身份，决定要加载的 URL
+        let config = serde_json::from_str::<serde_json::Value>(&ws.config).ok();
+        let widget_type: Option<String> = config
+            .as_ref()
+            .and_then(|v| v.get("widget_type"))
+            .and_then(|t| t.as_str())
+            .map(|s| s.to_string())
             .and_then(|s| if s.trim().is_empty() { None } else { Some(s) });
 
+        let widget_id = config
+            .as_ref()
+            .and_then(|v| v.get("widget_id"))
+            .and_then(|id| id.as_str())
+            .filter(|id| !id.trim().is_empty());
+
         let url_path = match widget_type.as_deref() {
-            Some(t) => format!("index.html?widget={}", t),
+            Some(t) => match widget_id {
+                Some(id) => format!("index.html?widget={}&id={}", t, id),
+                None => format!("index.html?widget={}", t),
+            },
             None => {
                 tracing::warn!(window_id = %ws.window_id, "跳过无效 widget 窗口（缺少 widget_type）");
                 continue;
