@@ -1,6 +1,6 @@
 /**
  * B站粉丝统计组件
- * 通过 B站公开 API 获取粉丝数、关注数、获赞数、播放数。
+ * 通过 B站公开 API 获取粉丝数、关注数和投稿数。
  * UID 为 B站用户 UID（纯数字），可在用户空间页 URL 中找到。
  */
 
@@ -19,8 +19,7 @@ interface BilibiliData {
   level: number;
   followers: number;
   following: number;
-  likes: number;
-  archive_views: number;
+  archives: number | null;
   uid: string;
 }
 
@@ -130,12 +129,14 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
             <span className="social-stat-label">粉丝</span>
           </div>
           <div className="social-stat">
-            <span className="social-stat-value">{formatNumber(data.likes)}</span>
-            <span className="social-stat-label">获赞</span>
+            <span className="social-stat-value">{formatNumber(data.following)}</span>
+            <span className="social-stat-label">关注</span>
           </div>
           <div className="social-stat">
-            <span className="social-stat-value">{formatNumber(data.archive_views)}</span>
-            <span className="social-stat-label">播放</span>
+            <span className="social-stat-value">
+              {data.archives == null ? "—" : formatNumber(data.archives)}
+            </span>
+            <span className="social-stat-label">投稿</span>
           </div>
         </div>
       ) : (

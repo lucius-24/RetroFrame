@@ -1308,10 +1308,18 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
     }))
 }
 
-/// Fetch Bilibili user stats (followers, following, likes).
-/// Uses public API: https://api.bilibili.com/x/relation/stat?vmid={uid}
+/// Fetch stable public Bilibili stats (followers, following, archive count).
+/// Likes and aggregate views were removed because the legacy public endpoint
+/// now returns an empty payload and must not be represented as a real zero.
 #[tauri::command]
 pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
+    let uid = uid.trim();
+    if uid.is_empty() || uid.len() > 20 || !uid.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(crate::error::AppError::InvalidConfig(
+            "B站 UID 必须是纯数字".into(),
+        ));
+    }
+
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
         .build()
@@ -1327,77 +1335,61 @@ pub async fn fetch_bilibili_stats(uid: String) -> AppResult<serde_json::Value> {
         )
         .send()
         .await
-        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?
+        .error_for_status()
+        .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
     let stat_data: serde_json::Value = stat_resp
         .json()
         .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
 
-    let data = stat_data.get("data").unwrap_or(&serde_json::Value::Null);
+    if stat_data.get("code").and_then(|value| value.as_i64()) != Some(0) {
+        let message = stat_data
+            .get("message")
+            .and_then(|value| value.as_str())
+            .unwrap_or("未知错误");
+        return Err(crate::error::AppError::DataSourceError(format!(
+            "B站粉丝接口返回异常: {}",
+            message
+        )));
+    }
+    let relation = stat_data.get("data").unwrap_or(&serde_json::Value::Null);
 
-    // Fetch user info (name, face, level)
-    let info_url = format!("https://api.bilibili.com/x/space/acc/info?mid={}", uid);
-    let info_resp = client
-        .get(&info_url)
+    // The public card endpoint currently supplies profile data and archive
+    // count without relying on the risk-controlled space/upstat endpoints.
+    let card_url = format!("https://api.bilibili.com/x/web-interface/card?mid={}", uid);
+    let card_resp = client
+        .get(&card_url)
         .header(
             "User-Agent",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
         )
+        .header("Referer", format!("https://space.bilibili.com/{}", uid))
         .send()
         .await;
 
-    let (name, face, level) = if let Ok(resp) = info_resp {
-        let info_data: serde_json::Value = resp.json().await.unwrap_or_default();
-        let d = info_data.get("data").unwrap_or(&serde_json::Value::Null);
-        (
-            d.get("name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string(),
-            d.get("face")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string(),
-            d.get("level").and_then(|v| v.as_i64()).unwrap_or(0),
-        )
-    } else {
-        (String::new(), String::new(), 0)
+    let card_data = match card_resp {
+        Ok(resp) if resp.status().is_success() => resp
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .filter(|payload| payload.get("code").and_then(|value| value.as_i64()) == Some(0)),
+        _ => None,
     };
-
-    // Fetch view stats (likes, views from space)
-    let view_url = format!("https://api.bilibili.com/x/space/upstat?mid={}", uid);
-    let view_resp = client
-        .get(&view_url)
-        .header(
-            "User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        )
-        .send()
-        .await;
-
-    let (likes, archive_views) = if let Ok(resp) = view_resp {
-        let view_data: serde_json::Value = resp.json().await.unwrap_or_default();
-        let d = view_data.get("data").unwrap_or(&serde_json::Value::Null);
-        (
-            d.get("likes").and_then(|v| v.as_i64()).unwrap_or(0),
-            d.get("archive")
-                .and_then(|a| a.get("view"))
-                .and_then(|v| v.as_i64())
-                .unwrap_or(0),
-        )
-    } else {
-        (0, 0)
-    };
+    let card_root = card_data
+        .as_ref()
+        .and_then(|payload| payload.get("data"))
+        .unwrap_or(&serde_json::Value::Null);
+    let card = card_root.get("card").unwrap_or(&serde_json::Value::Null);
 
     Ok(serde_json::json!({
-        "name": name,
-        "face": face,
-        "level": level,
-        "followers": data.get("follower").and_then(|v| v.as_i64()).unwrap_or(0),
-        "following": data.get("following").and_then(|v| v.as_i64()).unwrap_or(0),
-        "likes": likes,
-        "archive_views": archive_views,
+        "name": card.get("name").and_then(|v| v.as_str()).unwrap_or(""),
+        "face": card.get("face").and_then(|v| v.as_str()).unwrap_or(""),
+        "level": card.get("level_info").and_then(|v| v.get("current_level")).and_then(|v| v.as_i64()).unwrap_or(0),
+        "followers": relation.get("follower").and_then(|v| v.as_i64()).unwrap_or(0),
+        "following": relation.get("following").and_then(|v| v.as_i64()).unwrap_or(0),
+        "archives": card_root.get("archive_count").and_then(|v| v.as_i64()),
         "uid": uid,
     }))
 }
