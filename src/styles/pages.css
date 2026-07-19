@@ -2178,7 +2178,8 @@ select option:checked {
   z-index: 10;
 }
 
-.music-spectrum:hover .ms-controls-overlay {
+.music-spectrum:hover .ms-controls-overlay,
+.music-spectrum:focus-within .ms-controls-overlay {
   opacity: 1;
 }
 
@@ -2217,9 +2218,23 @@ select option:checked {
   font:
     500 clamp(0.44rem, 1.7cqmin, 0.58rem) / 1.2 "JetBrains Mono",
     monospace;
-  opacity: 0.72;
+  opacity: 0;
   padding: 2px 6px;
   pointer-events: none;
+  transform: translateY(4px);
+  visibility: hidden;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+
+.music-spectrum:hover .ms-source-status,
+.music-spectrum:focus-within .ms-source-status {
+  opacity: 0.72;
+  transform: translateY(0);
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .ms-source-status span:last-child {
