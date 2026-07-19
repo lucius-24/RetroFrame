@@ -37,6 +37,11 @@ describe("widget appearance", () => {
       "com.retroframe.social.youtube",
       "com.retroframe.productivity.todo",
       "com.retroframe.date.calendar.month",
+      "com.retroframe.clock.lunar",
+      "com.retroframe.time.stopwatch",
+      "com.retroframe.clock.analog",
+      "com.retroframe.clock.flip",
+      "com.retroframe.music.spectrum",
     ];
 
     expect([...LIQUID_GLASS_WIDGETS]).toEqual(supportedWidgets);

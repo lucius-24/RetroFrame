@@ -190,8 +190,13 @@ export function MusicSpectrum({ className = "" }: MusicSpectrumProps) {
         displayDataRef.current[index] += (target - displayDataRef.current[index]) * smoothing;
       }
 
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, width, height);
+      const liquidSurface = canvas.closest(".appearance-liquid") !== null;
+      if (liquidSurface) {
+        ctx.clearRect(0, 0, width, height);
+      } else {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, width, height);
+      }
       const data = displayDataRef.current;
 
       if (mode === "bars") {

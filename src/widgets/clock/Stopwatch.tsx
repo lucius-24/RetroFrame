@@ -54,13 +54,13 @@ export function Stopwatch({ className = "" }: StopwatchProps) {
     <div className={`stopwatch ${className}`}>
       <div className="sw-display">{formatTime(elapsed)}</div>
       <div className="sw-controls">
-        <button className="sw-btn" onClick={toggle}>
+        <button className="sw-btn" onClick={toggle} aria-label={running ? "暂停" : "开始"}>
           {running ? "⏸" : "▶"}
         </button>
-        <button className="sw-btn" onClick={lap} disabled={!running}>
+        <button className="sw-btn" onClick={lap} disabled={!running} aria-label="计次">
           ⊕
         </button>
-        <button className="sw-btn" onClick={reset}>
+        <button className="sw-btn" onClick={reset} aria-label="重置">
           ■
         </button>
       </div>

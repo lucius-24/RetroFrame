@@ -28,6 +28,11 @@ export const LIQUID_GLASS_WIDGETS = new Set([
   "com.retroframe.social.youtube",
   "com.retroframe.productivity.todo",
   "com.retroframe.date.calendar.month",
+  "com.retroframe.clock.lunar",
+  "com.retroframe.time.stopwatch",
+  "com.retroframe.clock.analog",
+  "com.retroframe.clock.flip",
+  "com.retroframe.music.spectrum",
 ]);
 
 export function supportsLiquidGlass(widgetType: string | null): boolean {

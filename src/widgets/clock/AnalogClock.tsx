@@ -41,8 +41,24 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
     <div className={`analog-clock ${className}`}>
       <svg viewBox="0 0 120 120" className="analog-svg">
         {/* Clock face */}
-        <circle cx="60" cy="60" r="56" fill="none" stroke="var(--border-bright)" strokeWidth="1" />
-        <circle cx="60" cy="60" r="54" fill="none" stroke="var(--border)" strokeWidth="0.5" />
+        <circle
+          className="analog-bezel"
+          cx="60"
+          cy="60"
+          r="56"
+          fill="none"
+          stroke="var(--border-bright)"
+          strokeWidth="1"
+        />
+        <circle
+          className="analog-face"
+          cx="60"
+          cy="60"
+          r="54"
+          fill="none"
+          stroke="var(--border)"
+          strokeWidth="0.5"
+        />
 
         {/* Hour markers */}
         {Array.from({ length: 12 }).map((_, i) => {
@@ -52,6 +68,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
           return (
             <line
               key={i}
+              className="analog-marker"
               x1={inner.x}
               y1={inner.y}
               x2={outer.x}
@@ -75,6 +92,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
 
         {/* Hour hand */}
         <line
+          className="analog-hour-hand"
           x1="60"
           y1="60"
           x2={hourEnd.x}
@@ -86,6 +104,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
 
         {/* Minute hand */}
         <line
+          className="analog-minute-hand"
           x1="60"
           y1="60"
           x2={minuteEnd.x}
@@ -98,6 +117,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
         {/* Second hand */}
         {showSeconds && (
           <line
+            className="analog-second-hand"
             x1="60"
             y1="60"
             x2={secondEnd.x}
@@ -110,7 +130,7 @@ export function AnalogClock({ showSeconds = true, className = "" }: AnalogClockP
         )}
 
         {/* Center dot */}
-        <circle cx="60" cy="60" r="3" fill="var(--neon-green)" />
+        <circle className="analog-center" cx="60" cy="60" r="3" fill="var(--neon-green)" />
       </svg>
     </div>
   );
