@@ -75,7 +75,12 @@ body {
   --liquid-light-y: -8%;
   --liquid-accent: 0, 229, 255;
   --liquid-secondary: 184, 119, 255;
-  background: rgba(7, 17, 30, 0.66);
+  --liquid-surface: 7, 17, 30;
+  /* A persistent contrast shield keeps text readable over bright wallpapers
+     without creating another visible card inside the glass surface. */
+  background:
+    linear-gradient(140deg, rgba(1, 6, 14, 0.48), rgba(var(--liquid-surface), 0.66)),
+    rgba(var(--liquid-surface), 0.58);
   backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   box-shadow:
@@ -168,7 +173,7 @@ body {
   ) {
   --liquid-accent: 255, 204, 72;
   --liquid-secondary: 78, 215, 255;
-  background: rgba(9, 19, 31, 0.66);
+  --liquid-surface: 9, 19, 31;
 }
 
 .widget-display-container.appearance-liquid:is(
@@ -180,7 +185,7 @@ body {
   ) {
   --liquid-accent: 0, 255, 170;
   --liquid-secondary: 45, 199, 255;
-  background: rgba(5, 19, 28, 0.67);
+  --liquid-surface: 5, 19, 28;
 }
 
 .widget-display-container.appearance-liquid:is(
@@ -190,7 +195,7 @@ body {
   ) {
   --liquid-accent: 74, 167, 255;
   --liquid-secondary: 0, 255, 205;
-  background: rgba(6, 16, 31, 0.66);
+  --liquid-surface: 6, 16, 31;
 }
 
 .widget-display-container.appearance-liquid:is(
@@ -199,13 +204,71 @@ body {
   ) {
   --liquid-accent: 255, 136, 68;
   --liquid-secondary: 255, 65, 112;
-  background: rgba(24, 12, 24, 0.66);
+  --liquid-surface: 24, 12, 24;
 }
 
 .widget-display-container.appearance-liquid[data-widget-type="com.retroframe.time.anniversary"] {
   --liquid-accent: 255, 77, 128;
   --liquid-secondary: 186, 112, 255;
-  background: rgba(25, 10, 27, 0.66);
+  --liquid-surface: 25, 10, 27;
+}
+
+/* Second information-widget batch. Family palettes only tint the continuous
+   surface; they do not introduce nested cards. */
+.widget-display-container.appearance-liquid:is(
+    [data-widget-type="com.retroframe.stock"],
+    [data-widget-type="com.retroframe.finance.exchange"],
+    [data-widget-type="com.retroframe.finance.crypto"],
+    [data-widget-type="com.retroframe.finance.fund"]
+  ) {
+  --liquid-accent: 0, 235, 174;
+  --liquid-secondary: 47, 179, 255;
+  --liquid-surface: 5, 19, 27;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.finance.gold"] {
+  --liquid-accent: 255, 193, 57;
+  --liquid-secondary: 255, 126, 54;
+  --liquid-surface: 23, 17, 10;
+}
+
+.widget-display-container.appearance-liquid:is(
+    [data-widget-type="com.retroframe.subscription"],
+    [data-widget-type="com.retroframe.productivity.todo"]
+  ) {
+  --liquid-accent: 255, 139, 61;
+  --liquid-secondary: 0, 225, 205;
+  --liquid-surface: 21, 13, 22;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.http_monitor"] {
+  --liquid-accent: 0, 229, 255;
+  --liquid-secondary: 0, 255, 170;
+  --liquid-surface: 4, 18, 27;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.github"] {
+  --liquid-accent: 177, 121, 255;
+  --liquid-secondary: 67, 210, 255;
+  --liquid-surface: 14, 11, 28;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.social.bilibili"] {
+  --liquid-accent: 0, 174, 236;
+  --liquid-secondary: 251, 114, 153;
+  --liquid-surface: 7, 17, 29;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.social.youtube"] {
+  --liquid-accent: 255, 55, 72;
+  --liquid-secondary: 255, 145, 52;
+  --liquid-surface: 24, 10, 17;
+}
+
+.widget-display-container.appearance-liquid[data-widget-type="com.retroframe.date.calendar.month"] {
+  --liquid-accent: 75, 172, 255;
+  --liquid-secondary: 0, 238, 181;
+  --liquid-surface: 6, 15, 29;
 }
 
 .widget-display-container.appearance-liquid .hw-hour:first-child {
@@ -293,6 +356,143 @@ body {
 .widget-display-container.appearance-liquid .pomodoro-settings input {
   border-color: rgba(var(--liquid-accent), 0.15);
   background: rgba(3, 10, 20, 0.24);
+}
+
+/* Lists read as one composition on liquid glass. Spacing and faint separators
+   replace the repeated rounded rectangles used by the solid themes. */
+.widget-display-container.appearance-liquid
+  :is(.stock-item, .sub-item, .http-item, .gh-stat, .social-stat, .tl-item) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid
+  :is(
+    .stock-item + .stock-item,
+    .sub-item + .sub-item,
+    .http-item + .http-item,
+    .tl-item + .tl-item
+  ) {
+  border-top: 1px solid rgba(var(--liquid-accent), 0.09);
+}
+
+.widget-display-container.appearance-liquid :is(.er-item, .cp-item, .fp-item, .gp-item) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid
+  :is(.er-item + .er-item, .cp-item + .cp-item, .fp-item + .fp-item, .gp-item + .gp-item) {
+  border-top: 1px solid rgba(var(--liquid-accent), 0.09);
+}
+
+.widget-display-container.appearance-liquid :is(.stock-list, .sub-list, .http-list, .tl-items) {
+  scrollbar-color: rgba(var(--liquid-accent), 0.25) transparent;
+}
+
+.widget-display-container.appearance-liquid :is(.stock-add-form, .sub-add-form, .http-add-form) {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Editable controls keep exactly one semantic outline. Focus changes the same
+   outline instead of adding a second ring. */
+.widget-display-container.appearance-liquid
+  :is(.stock-input, .sub-input, .http-input, .gh-input, .social-input, .tl-input) {
+  border: 1px solid rgba(var(--liquid-accent), 0.18);
+  outline: 0;
+  background: rgba(2, 8, 17, 0.3);
+  box-shadow: none;
+}
+
+.widget-display-container.appearance-liquid
+  :is(.stock-input, .sub-input, .http-input, .gh-input, .social-input, .tl-input):focus {
+  border-color: rgba(var(--liquid-accent), 0.62);
+  outline: 0;
+  box-shadow: none;
+}
+
+.widget-display-container.appearance-liquid :is(.gh-stats, .social-stats) {
+  gap: clamp(6px, 2cqmin, 12px);
+}
+
+.widget-display-container.appearance-liquid .social-icon {
+  border: 0;
+  background: rgba(var(--liquid-accent), 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.widget-display-container.appearance-liquid .month-calendar .mc-cell {
+  border-radius: 0;
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid .month-calendar .mc-today {
+  color: var(--text-primary);
+  background: radial-gradient(
+    circle,
+    rgba(var(--liquid-accent), 0.24) 0 43%,
+    rgba(var(--liquid-accent), 0.07) 44% 58%,
+    transparent 60%
+  );
+  text-shadow: 0 0 10px rgba(var(--liquid-accent), 0.34);
+}
+
+.widget-display-container.appearance-liquid
+  .month-calendar
+  .mc-today
+  :is(.mc-solar-day, .mc-lunar-day) {
+  color: var(--text-primary);
+}
+
+/* Compact liquid widgets retain primary values and remove supporting labels
+   before any typography would need to become unreadably small. */
+@container widget (max-width: 300px) {
+  .widget-display-container.appearance-liquid
+    :is(
+      .stock-name,
+      .stock-time,
+      .sub-category,
+      .http-count,
+      .gh-stat-label,
+      .gh-extra,
+      .social-stat-label,
+      .mc-header-lunar,
+      .mc-lunar-day,
+      .tl-count
+    ) {
+    display: none;
+  }
+
+  .widget-display-container.appearance-liquid :is(.stock-item-left, .cp-left, .fp-left) {
+    min-width: 0;
+  }
+}
+
+@container widget (max-height: 235px) {
+  .widget-display-container.appearance-liquid
+    :is(
+      .stock-disclaimer,
+      .er-footer,
+      .cp-footer,
+      .fp-footer,
+      .gp-footer,
+      .sub-category,
+      .sub-days,
+      .http-count,
+      .gh-stat-label,
+      .gh-extra,
+      .social-stat-label,
+      .mc-header-lunar,
+      .mc-lunar-day,
+      .tl-count
+    ) {
+    display: none;
+  }
 }
 
 .widget-appearance-btn span {

@@ -9,8 +9,8 @@ import {
 } from "./widgetAppearance";
 
 describe("widget appearance", () => {
-  it("enables liquid glass for the complete first information-widget batch", () => {
-    const firstBatch = [
+  it("enables liquid glass for the complete information-widget batches", () => {
+    const supportedWidgets = [
       CODEX_USAGE_WIDGET,
       "com.retroframe.weather",
       "com.retroframe.weather.hourly",
@@ -25,15 +25,27 @@ describe("widget appearance", () => {
       "com.retroframe.time.countdown",
       "com.retroframe.time.anniversary",
       "com.retroframe.time.pomodoro",
+      "com.retroframe.stock",
+      "com.retroframe.finance.exchange",
+      "com.retroframe.finance.crypto",
+      "com.retroframe.finance.fund",
+      "com.retroframe.finance.gold",
+      "com.retroframe.subscription",
+      "com.retroframe.http_monitor",
+      "com.retroframe.github",
+      "com.retroframe.social.bilibili",
+      "com.retroframe.social.youtube",
+      "com.retroframe.productivity.todo",
+      "com.retroframe.date.calendar.month",
     ];
 
-    expect([...LIQUID_GLASS_WIDGETS]).toEqual(firstBatch);
-    firstBatch.forEach((widgetType) => {
+    expect([...LIQUID_GLASS_WIDGETS]).toEqual(supportedWidgets);
+    supportedWidgets.forEach((widgetType) => {
       expect(supportsLiquidGlass(widgetType)).toBe(true);
       expect(defaultWidgetAppearance(widgetType)).toBe("liquid");
     });
-    expect(supportsLiquidGlass("com.retroframe.stock")).toBe(false);
-    expect(defaultWidgetAppearance("com.retroframe.stock")).toBe("frosted");
+    expect(supportsLiquidGlass("com.retroframe.rss")).toBe(false);
+    expect(defaultWidgetAppearance("com.retroframe.rss")).toBe("frosted");
   });
 
   it("cycles through three appearances for supported widgets", () => {
@@ -45,9 +57,9 @@ describe("widget appearance", () => {
   });
 
   it("keeps other widgets on the existing two-mode behavior", () => {
-    expect(nextWidgetAppearance("frosted", "com.retroframe.stock")).toBe("solid");
-    expect(nextWidgetAppearance("solid", "com.retroframe.stock")).toBe("frosted");
-    expect(normalizeWidgetAppearance("liquid", "com.retroframe.stock")).toBe("frosted");
+    expect(nextWidgetAppearance("frosted", "com.retroframe.rss")).toBe("solid");
+    expect(nextWidgetAppearance("solid", "com.retroframe.rss")).toBe("frosted");
+    expect(normalizeWidgetAppearance("liquid", "com.retroframe.rss")).toBe("frosted");
   });
 
   it("restores valid persisted appearances and rejects unknown values", () => {

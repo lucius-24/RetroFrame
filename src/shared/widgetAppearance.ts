@@ -16,6 +16,18 @@ export const LIQUID_GLASS_WIDGETS = new Set([
   "com.retroframe.time.countdown",
   "com.retroframe.time.anniversary",
   "com.retroframe.time.pomodoro",
+  "com.retroframe.stock",
+  "com.retroframe.finance.exchange",
+  "com.retroframe.finance.crypto",
+  "com.retroframe.finance.fund",
+  "com.retroframe.finance.gold",
+  "com.retroframe.subscription",
+  "com.retroframe.http_monitor",
+  "com.retroframe.github",
+  "com.retroframe.social.bilibili",
+  "com.retroframe.social.youtube",
+  "com.retroframe.productivity.todo",
+  "com.retroframe.date.calendar.month",
 ]);
 
 export function supportsLiquidGlass(widgetType: string | null): boolean {
