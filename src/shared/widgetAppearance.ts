@@ -10,6 +10,12 @@ export const LIQUID_GLASS_WIDGETS = new Set([
   "com.retroframe.system.disk",
   "com.retroframe.system.network",
   "com.retroframe.system.uptime",
+  "com.retroframe.clock.digital",
+  "com.retroframe.date",
+  "com.retroframe.clock.world",
+  "com.retroframe.time.countdown",
+  "com.retroframe.time.anniversary",
+  "com.retroframe.time.pomodoro",
 ]);
 
 export function supportsLiquidGlass(widgetType: string | null): boolean {

@@ -9,7 +9,7 @@ import {
 } from "./widgetAppearance";
 
 describe("widget appearance", () => {
-  it("enables liquid glass for Codex, weather, and system status widgets", () => {
+  it("enables liquid glass for the complete first information-widget batch", () => {
     const firstBatch = [
       CODEX_USAGE_WIDGET,
       "com.retroframe.weather",
@@ -19,6 +19,12 @@ describe("widget appearance", () => {
       "com.retroframe.system.disk",
       "com.retroframe.system.network",
       "com.retroframe.system.uptime",
+      "com.retroframe.clock.digital",
+      "com.retroframe.date",
+      "com.retroframe.clock.world",
+      "com.retroframe.time.countdown",
+      "com.retroframe.time.anniversary",
+      "com.retroframe.time.pomodoro",
     ];
 
     expect([...LIQUID_GLASS_WIDGETS]).toEqual(firstBatch);
