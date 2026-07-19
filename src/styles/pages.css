@@ -4563,9 +4563,11 @@ select option:checked {
   font-size: clamp(0.82rem, 6cqmin, 1.5rem);
 }
 
-.disk-space.widget-render {
+.disk-space.widget-render.disk-space--ready {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   justify-content: stretch;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .disk-space .disk-row {
@@ -4723,6 +4725,34 @@ select option:checked {
 
   .system-monitor.widget-render {
     grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}
+
+@container widget (max-height: 210px) {
+  .disk-space--grid .disk-title {
+    margin-bottom: 2px;
+  }
+
+  .disk-space--grid .disk-list {
+    gap: clamp(4px, 1.8cqmin, 8px) clamp(8px, 3cqmin, 14px);
+  }
+
+  .disk-space--grid .disk-row-header {
+    margin-bottom: 3px;
+  }
+
+  .disk-space--grid .disk-free {
+    display: none;
+  }
+}
+
+@container widget (max-width: 280px) {
+  .disk-space--grid .disk-info {
+    font-size: clamp(0.5rem, 3.5cqw, 0.65rem);
+  }
+
+  .disk-space--grid .disk-drive {
+    font-size: clamp(0.62rem, 4cqw, 0.78rem);
   }
 }
 

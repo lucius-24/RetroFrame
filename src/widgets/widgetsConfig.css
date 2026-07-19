@@ -8,6 +8,12 @@
   width: 100%;
   font-family: "JetBrains Mono", monospace;
 }
+.disk-list {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
 .disk-title {
   font-family: "Orbitron", sans-serif;
   font-size: 0.6rem;
@@ -17,6 +23,20 @@
 }
 .disk-row {
   margin-bottom: 10px;
+}
+.disk-space--grid .disk-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(8px, 3cqmin, 18px) clamp(12px, 4cqmin, 24px);
+}
+.disk-space--grid .disk-row {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  justify-content: center;
+  flex-direction: column;
+  margin: 0;
 }
 .disk-row-header {
   display: flex;
@@ -28,8 +48,12 @@
   color: var(--neon-cyan);
 }
 .disk-info {
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.75rem;
   color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .disk-bar {
   height: 6px;

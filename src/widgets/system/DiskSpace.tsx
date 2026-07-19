@@ -24,6 +24,10 @@ interface DiskSpaceProps {
   compact?: boolean;
 }
 
+export function getDiskLayoutClass(diskCount: number) {
+  return diskCount >= 3 ? "disk-space--grid" : "";
+}
+
 export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
   const [disks, setDisks] = useState<DiskInfo[]>([]);
 
@@ -83,34 +87,38 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
     );
   }
 
+  const layoutClass = getDiskLayoutClass(disks.length);
+
   return (
-    <div className={`disk-space ${className}`}>
+    <div className={`disk-space disk-space--ready ${layoutClass} ${className}`}>
       <div className="disk-title">磁盘空间</div>
-      {disks.map((disk) => (
-        <div key={disk.drive} className="disk-row">
-          <div className="disk-row-header">
-            <span className="disk-drive">{disk.drive}</span>
-            <span className="disk-info">
-              {disk.used_display} / {disk.total_display}
-            </span>
+      <div className="disk-list">
+        {disks.map((disk) => (
+          <div key={disk.drive} className="disk-row">
+            <div className="disk-row-header">
+              <span className="disk-drive">{disk.drive}</span>
+              <span className="disk-info">
+                {disk.used_display} / {disk.total_display}
+              </span>
+            </div>
+            <div className="disk-bar">
+              <div
+                className="disk-bar-fill"
+                style={{
+                  width: `${disk.usage_percent}%`,
+                  backgroundColor:
+                    disk.usage_percent > 90
+                      ? "var(--neon-red)"
+                      : disk.usage_percent > 75
+                        ? "var(--neon-yellow)"
+                        : "var(--neon-cyan)",
+                }}
+              />
+            </div>
+            <div className="disk-free">剩余 {disk.free_display}</div>
           </div>
-          <div className="disk-bar">
-            <div
-              className="disk-bar-fill"
-              style={{
-                width: `${disk.usage_percent}%`,
-                backgroundColor:
-                  disk.usage_percent > 90
-                    ? "var(--neon-red)"
-                    : disk.usage_percent > 75
-                      ? "var(--neon-yellow)"
-                      : "var(--neon-cyan)",
-              }}
-            />
-          </div>
-          <div className="disk-free">剩余 {disk.free_display}</div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
