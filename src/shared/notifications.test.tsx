@@ -59,6 +59,23 @@ describe("notifications", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("keeps the DND control visible when ordinary notifications are cleared", () => {
+    render(<NotificationToast />);
+    act(() => notify("info", "同步完成", "普通提示"));
+
+    fireEvent.click(screen.getByTitle("开启免打扰模式（仅错误弹窗）"));
+
+    expect(screen.queryByText("同步完成")).not.toBeInTheDocument();
+    const dndButton = screen.getByTitle("免打扰已开启（错误仍弹出），点击关闭");
+    expect(dndButton).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(dndButton);
+    expect(screen.queryByRole("button", { name: /免打扰|通知/ })).not.toBeInTheDocument();
+
+    act(() => notify("success", "恢复成功", "普通通知可以再次显示"));
+    expect(screen.getByText("恢复成功")).toBeInTheDocument();
+  });
+
   it("caps the queue and releases timers for evicted notifications", () => {
     render(<NotificationCount />);
 

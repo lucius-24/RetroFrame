@@ -180,8 +180,8 @@ export function NotificationToast() {
 
   return (
     <div className="notification-container" aria-live="polite" aria-relevant="additions text">
-      {/* DND 切换 + 全部清除工具栏（仅当有通知时显示） */}
-      {items.length > 0 && (
+      {/* 免打扰开启后始终保留恢复入口，避免清空通知时一并隐藏控制项。 */}
+      {(items.length > 0 || dnd) && (
         <div className="notification-toolbar">
           <button
             className={`notification-dnd-btn ${dnd ? "active" : ""}`}
@@ -191,13 +191,15 @@ export function NotificationToast() {
           >
             {dnd ? "🔕 免打扰" : "🔔 通知"}
           </button>
-          <button
-            className="notification-clear-all"
-            onClick={() => dismissAllNotifications()}
-            title="清除所有通知"
-          >
-            清除全部
-          </button>
+          {items.length > 0 && (
+            <button
+              className="notification-clear-all"
+              onClick={() => dismissAllNotifications()}
+              title="清除所有通知"
+            >
+              清除全部
+            </button>
+          )}
         </div>
       )}
       {items.slice(0, 5).map((n) => (

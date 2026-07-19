@@ -307,7 +307,9 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: min(320px, calc(100vw - 32px));
   max-width: 320px;
+  min-width: 0;
 }
 
 .notification-toolbar {
@@ -320,6 +322,7 @@ button:focus-visible {
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.65rem;
+  min-width: 0;
 }
 
 .notification-dnd-btn,
@@ -354,6 +357,7 @@ button:focus-visible {
   padding: 10px 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   animation: slideIn 0.3s ease-out;
+  min-width: 0;
 }
 
 @keyframes slideIn {
@@ -385,6 +389,7 @@ button:focus-visible {
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
+  min-width: 0;
 }
 
 .notification-icon {
@@ -395,6 +400,9 @@ button:focus-visible {
   font-weight: 600;
   color: var(--text-primary);
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .notification-close {
@@ -404,6 +412,7 @@ button:focus-visible {
   cursor: pointer;
   font-size: 0.7rem;
   padding: 2px;
+  flex: 0 0 auto;
 }
 
 .notification-close:hover {
@@ -414,6 +423,9 @@ button:focus-visible {
   font-size: 0.65rem;
   color: var(--text-secondary);
   line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .notification-count {
