@@ -30,6 +30,11 @@ export interface CreateWindowOpts {
 
 const windows = new Map<string, WebviewWindow>();
 
+export interface OpenWindowResult {
+  window: WebviewWindow | null;
+  alreadyOpen: boolean;
+}
+
 /** Counter for cascading widget positions. */
 let widgetOffset = 0;
 
@@ -87,7 +92,7 @@ const MODE_DEFAULTS: Record<WindowMode, Partial<CreateWindowOpts>> = {
   },
 };
 
-export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindow | null> {
+async function openWindow(opts: CreateWindowOpts): Promise<OpenWindowResult> {
   // Restored windows are created by Rust before the frontend map exists, so
   // query both the local cache and Tauri's live window registry.
   const existing = windows.get(opts.windowId) ?? (await WebviewWindow.getByLabel(opts.windowId));
@@ -95,7 +100,7 @@ export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindo
     try {
       await existing.setFocus();
       windows.set(opts.windowId, existing);
-      return existing;
+      return { window: existing, alreadyOpen: true };
     } catch {
       windows.delete(opts.windowId);
     }
@@ -155,20 +160,24 @@ export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindo
       },
     });
 
-    return win;
+    return { window: win, alreadyOpen: false };
   } catch (err) {
     console.error(`[WindowManager] Failed to create ${opts.windowId}:`, err);
-    return null;
+    return { window: null, alreadyOpen: false };
   }
 }
 
-export async function createWidgetWindow(
+export async function createWindow(opts: CreateWindowOpts): Promise<WebviewWindow | null> {
+  return (await openWindow(opts)).window;
+}
+
+function widgetWindowOptions(
   widgetId: string,
   widgetType: string,
   opts?: Partial<CreateWindowOpts>,
-): Promise<WebviewWindow | null> {
+): CreateWindowOpts {
   const windowId = `widget-${widgetId}`;
-  return createWindow({
+  return {
     windowId,
     mode: "widget",
     title: widgetType,
@@ -180,7 +189,23 @@ export async function createWidgetWindow(
       restore_on_start: true,
     },
     ...opts,
-  });
+  };
+}
+
+export async function openWidgetWindow(
+  widgetId: string,
+  widgetType: string,
+  opts?: Partial<CreateWindowOpts>,
+): Promise<OpenWindowResult> {
+  return openWindow(widgetWindowOptions(widgetId, widgetType, opts));
+}
+
+export async function createWidgetWindow(
+  widgetId: string,
+  widgetType: string,
+  opts?: Partial<CreateWindowOpts>,
+): Promise<WebviewWindow | null> {
+  return (await openWidgetWindow(widgetId, widgetType, opts)).window;
 }
 
 export async function closeWindow(windowId: string): Promise<void> {

@@ -73,10 +73,12 @@ describe("windowManager", () => {
   it("focuses an existing window instead of creating a duplicate", async () => {
     const manager = await import("./windowManager");
 
-    const first = await manager.createWidgetWindow("clock", "com.retroframe.clock.digital");
-    const second = await manager.createWidgetWindow("clock", "com.retroframe.clock.digital");
+    const first = await manager.openWidgetWindow("clock", "com.retroframe.clock.digital");
+    const second = await manager.openWidgetWindow("clock", "com.retroframe.clock.digital");
 
-    expect(second).toBe(first);
+    expect(first.alreadyOpen).toBe(false);
+    expect(second.alreadyOpen).toBe(true);
+    expect(second.window).toBe(first.window);
     expect(mocks.WebviewWindow).toHaveBeenCalledTimes(1);
     expect(mocks.instances[0].setFocus).toHaveBeenCalledTimes(1);
   });
@@ -89,9 +91,9 @@ describe("windowManager", () => {
     mocks.getByLabel.mockResolvedValueOnce(restored);
     const manager = await import("./windowManager");
 
-    const result = await manager.createWidgetWindow("weather", "com.retroframe.weather");
+    const result = await manager.openWidgetWindow("weather", "com.retroframe.weather");
 
-    expect(result).toBe(restored);
+    expect(result).toEqual({ window: restored, alreadyOpen: true });
     expect(restored.setFocus).toHaveBeenCalledTimes(1);
     expect(mocks.WebviewWindow).not.toHaveBeenCalled();
     expect(mocks.invoke).not.toHaveBeenCalled();

@@ -6,7 +6,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { WidgetRenderer } from "../widgets";
-import { createWidgetWindow } from "../shared/windowManager";
+import { openWidgetWindow } from "../shared/windowManager";
 import { WidgetCenter } from "./WidgetCenter";
 import { SceneTemplate } from "./SceneTemplate";
 import { SettingsPage } from "./SettingsPage";
@@ -176,9 +176,13 @@ export function HomePage() {
 
   const closeOverlay = useCallback(() => setOverlay("none"), []);
 
-  const launchWidget = async (id: string, type: string) => {
+  const launchWidget = async (id: string, type: string, name: string) => {
     try {
-      await createWidgetWindow(id, type);
+      const result = await openWidgetWindow(id, type);
+      if (!result.window) throw new Error("组件窗口创建失败");
+      if (result.alreadyOpen) {
+        notify("info", "已添加到桌面", `${name} 已经在桌面上`, true);
+      }
     } catch (e) {
       console.error(e);
       notify("error", "组件窗口打开失败", getErrorMessage(e), false);
@@ -358,7 +362,7 @@ export function HomePage() {
         <div className="overlay-page">
           <WidgetCenter
             onSelect={(w) => {
-              launchWidget(w.id, w.type);
+              launchWidget(w.id, w.type, w.name);
             }}
             onClose={closeOverlay}
           />
