@@ -37,6 +37,16 @@ body {
   background: transparent;
 }
 
+/* Liquid glass has exactly one outer contour: the native HWND region. Remove
+   WebView-level corner clipping so no second rounded rectangle can reveal the
+   system backdrop between two mismatched radii. */
+html:has(.widget-display-container.appearance-liquid),
+body:has(.widget-display-container.appearance-liquid),
+#root:has(.widget-display-container.appearance-liquid) {
+  border-radius: 0;
+  clip-path: none;
+}
+
 /* 默认毛玻璃容器 */
 .widget-display-container {
   width: 100%;
@@ -74,6 +84,8 @@ body {
   --liquid-light-x: 18%;
   --liquid-light-y: -8%;
   background: rgba(7, 17, 30, 0.5);
+  border-radius: 0;
+  clip-path: none;
   backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   box-shadow:

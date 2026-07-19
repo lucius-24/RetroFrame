@@ -383,20 +383,30 @@ pub fn delete_window_state(db: State<'_, Database>, window_id: String) -> AppRes
     db.with_conn(|c| crate::database::window_repo::delete(c, &window_id))
 }
 
-/// Clip the native widget HWND to the same radius as the web content.
-/// Windows backdrop effects are composed behind WebView CSS, so CSS clipping
-/// alone leaves the Acrylic layer visible in the square window corners.
+/// Restore the native widget surface after creation, resize, or session resume.
+/// Windows backdrop effects are composed behind WebView CSS, so the HWND must
+/// own the outer contour and non-client chrome must remain disabled.
 #[tauri::command]
-pub fn set_widget_corner_radius(window: tauri::WebviewWindow, radius: f64) -> AppResult<()> {
+pub fn repair_widget_window_surface(window: tauri::WebviewWindow, radius: f64) -> AppResult<()> {
     if !radius.is_finite() || !(1.0..=128.0).contains(&radius) {
         return Err(crate::error::AppError::InvalidConfig(
             "组件窗口圆角必须在 1 到 128 之间".into(),
         ));
     }
 
+    window.set_decorations(false).map_err(|error| {
+        crate::error::AppError::WidgetError(format!("恢复组件无边框窗口失败: {error}"))
+    })?;
+    window.set_shadow(false).map_err(|error| {
+        crate::error::AppError::WidgetError(format!("关闭组件窗口阴影失败: {error}"))
+    })?;
+
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::Foundation::{BOOL, HWND};
+        use windows::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+        };
         use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn};
 
         let size = window.outer_size().map_err(|error| {
@@ -432,6 +442,18 @@ pub fn set_widget_corner_radius(window: tauri::WebviewWindow, radius: f64) -> Ap
                     "应用组件窗口圆角区域失败".into(),
                 ));
             }
+
+            // On Windows 11 the system backdrop is rendered by DWM outside
+            // WebView CSS. Opting into DWM rounding makes Acrylic obey the
+            // same native outer contour. Older Windows versions simply ignore
+            // this attribute and continue using the GDI region above.
+            let corner_preference = DWMWCP_ROUND;
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &corner_preference as *const _ as *const std::ffi::c_void,
+                std::mem::size_of_val(&corner_preference) as u32,
+            );
         }
     }
 

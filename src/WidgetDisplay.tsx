@@ -45,8 +45,8 @@ interface WindowState {
 
 const WIDGET_CORNER_RADIUS = 16;
 
-function syncNativeWidgetCorners() {
-  return invoke("set_widget_corner_radius", { radius: WIDGET_CORNER_RADIUS });
+function repairNativeWidgetSurface() {
+  return invoke("repair_widget_window_surface", { radius: WIDGET_CORNER_RADIUS });
 }
 
 function parseWidgetConfig(config?: string): Record<string, unknown> {
@@ -169,21 +169,24 @@ export function WidgetDisplay() {
     };
   }, []);
 
-  // Native Acrylic supplies real desktop sampling on Windows. The CSS liquid
-  // layers remain active as a graceful fallback when the OS effect is absent.
+  // Native Acrylic supplies real desktop sampling on Windows. Reapply the
+  // complete frameless surface after focus/visibility recovery because Windows
+  // can rebuild non-client composition when a locked session resumes.
   useEffect(() => {
     const win = getCurrentWindow();
     let disposed = false;
+    let unlistenFocus: (() => void) | undefined;
 
-    const applyEffect = async () => {
+    const applySurface = async () => {
       if (appearance !== "liquid" || !supportsLiquidGlass(widgetType)) {
+        await repairNativeWidgetSurface().catch(() => {});
         await win.clearEffects().catch(() => {});
         if (!disposed) setNativeLiquidEffect(false);
         return;
       }
 
       try {
-        await syncNativeWidgetCorners();
+        await repairNativeWidgetSurface();
         await win.setEffects({ effects: [Effect.Acrylic] });
         if (!disposed) setNativeLiquidEffect(true);
       } catch (error) {
@@ -193,9 +196,37 @@ export function WidgetDisplay() {
       }
     };
 
-    void applyEffect();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void applySurface();
+    };
+
+    const decorationWatchdog = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void win
+        .isDecorated()
+        .then((decorated) => {
+          if (decorated) void applySurface();
+        })
+        .catch(() => {});
+    }, 1_500);
+
+    void applySurface();
+    void win
+      .onFocusChanged(({ payload: focused }) => {
+        if (focused) void applySurface();
+      })
+      .then((unlisten) => {
+        if (disposed) unlisten();
+        else unlistenFocus = unlisten;
+      })
+      .catch(() => {});
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       disposed = true;
+      window.clearInterval(decorationWatchdog);
+      unlistenFocus?.();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [appearance, widgetType]);
 
@@ -262,11 +293,11 @@ export function WidgetDisplay() {
     };
 
     const handleResize = () => {
-      void syncNativeWidgetCorners().catch(() => {});
+      void repairNativeWidgetSurface().catch(() => {});
       scheduleSave();
     };
 
-    void syncNativeWidgetCorners().catch(() => {});
+    void repairNativeWidgetSurface().catch(() => {});
     Promise.all([win.onMoved(scheduleSave), win.onResized(handleResize)])
       .then(([moved, resized]) => {
         if (disposed) {
