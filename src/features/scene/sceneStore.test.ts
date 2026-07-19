@@ -202,6 +202,42 @@ describe("sceneStore", () => {
     );
   });
 
+  it("persists a selected theme with the scene and restores it after reload", async () => {
+    const store = await import("./sceneStore");
+    await store.updateSceneTheme("default", "minimal-glass");
+
+    expect(store.getCurrentScene().theme).toBe("minimal-glass");
+    const write = invoke.mock.calls.find(
+      ([command, args]) => command === "set_setting" && args?.key === "scene_overrides",
+    );
+    expect(write).toBeDefined();
+    const persistedOverrides = write?.[1].value as string;
+    expect(JSON.parse(persistedOverrides)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "default", theme: "minimal-glass" })]),
+    );
+
+    vi.resetModules();
+    invoke.mockImplementation((_command: string, args?: { key?: string }) => {
+      if (args?.key === "scene_overrides") return Promise.resolve(persistedOverrides);
+      if (args?.key === "current_scene") return Promise.resolve(JSON.stringify("default"));
+      return Promise.resolve(null);
+    });
+    const reloadedStore = await import("./sceneStore");
+    await reloadedStore.initScene();
+
+    expect(reloadedStore.getCurrentScene().theme).toBe("minimal-glass");
+  });
+
+  it("rolls back a theme change when persistence fails", async () => {
+    const store = await import("./sceneStore");
+    invoke.mockRejectedValueOnce(new Error("disk unavailable"));
+
+    await expect(store.updateSceneTheme("default", "minimal-glass")).rejects.toThrow(
+      "disk unavailable",
+    );
+    expect(store.getCurrentScene().theme).toBe("crt-terminal");
+  });
+
   it("rolls back a complete scene save when persistence fails", async () => {
     const store = await import("./sceneStore");
     invoke.mockRejectedValueOnce(new Error("disk unavailable"));

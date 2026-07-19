@@ -261,6 +261,35 @@ export async function replaceSceneWidgets(sceneId: string, widgets: WidgetSlot[]
   if (sceneId === currentSceneId) listeners.forEach((listener) => listener(scene));
 }
 
+/** Persist the active visual theme as part of the scene itself. */
+export async function updateSceneTheme(sceneId: string, themeId: string): Promise<SceneConfig> {
+  const scene = allScenes.find((item) => item.id === sceneId);
+  if (!scene) throw new Error(`Scene not found: ${sceneId}`);
+  if (!BUILTIN_THEMES.some((theme) => theme.id === themeId)) {
+    throw new Error(`Theme not found: ${themeId}`);
+  }
+  if (scene.theme === themeId) return cloneScenes([scene])[0];
+
+  const previousTheme = scene.theme;
+  const wasOverridden = overriddenBuiltInIds.has(sceneId);
+  scene.theme = themeId;
+  try {
+    if (BUILTIN_SCENES.some((builtin) => builtin.id === sceneId)) {
+      overriddenBuiltInIds.add(sceneId);
+      const overrides = allScenes.filter((item) => overriddenBuiltInIds.has(item.id));
+      await invoke("set_setting", { key: "scene_overrides", value: JSON.stringify(overrides) });
+    } else {
+      await saveCustomScenes();
+    }
+  } catch (error) {
+    scene.theme = previousTheme;
+    if (!wasOverridden) overriddenBuiltInIds.delete(sceneId);
+    throw error;
+  }
+
+  return sceneId === currentSceneId ? publishScene(scene) : cloneScenes([scene])[0];
+}
+
 export async function deleteCustomScene(sceneId: string) {
   const scene = allScenes.find((item) => item.id === sceneId);
   if (!scene?.isCustom) throw new Error("Custom scene not found");

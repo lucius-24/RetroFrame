@@ -19,6 +19,7 @@ import { getErrorMessage } from "../shared/errors";
 import {
   getCurrentScene,
   setCurrentScene,
+  updateSceneTheme,
   onSceneChange,
   initScene,
   type SceneConfig,
@@ -184,10 +185,26 @@ export function HomePage() {
     };
   }, []);
 
-  const handleTheme = useCallback((idx: number) => {
-    setThemeIdx(idx);
-    applyTheme(BUILTIN_THEMES[idx]);
-  }, []);
+  const handleTheme = useCallback(
+    async (idx: number) => {
+      const nextTheme = BUILTIN_THEMES[idx];
+      if (!nextTheme || nextTheme.id === scene.theme) return;
+
+      const previousIdx = BUILTIN_THEMES.findIndex((theme) => theme.id === scene.theme);
+      setThemeIdx(idx);
+      applyTheme(nextTheme);
+      try {
+        await updateSceneTheme(scene.id, nextTheme.id);
+      } catch (error) {
+        if (previousIdx >= 0) {
+          setThemeIdx(previousIdx);
+          applyTheme(BUILTIN_THEMES[previousIdx]);
+        }
+        notify("error", "主题保存失败", getErrorMessage(error), false);
+      }
+    },
+    [scene.id, scene.theme],
+  );
 
   const closeOverlay = useCallback(() => setOverlay("none"), []);
 

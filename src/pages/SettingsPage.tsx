@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
+import { BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
 import { notify } from "../shared/notifications";
 import {
@@ -26,7 +26,7 @@ interface SettingsPageProps {
   onOpenDataSources: () => void;
   onOpenDiagnostics: () => void;
   themeIdx: number;
-  onThemeChange: (idx: number) => void;
+  onThemeChange: (idx: number) => void | Promise<void>;
   initialSection?: "top" | "about";
 }
 
@@ -242,16 +242,8 @@ export function SettingsPage({
             value={BUILTIN_THEMES[themeIdx].id}
             options={BUILTIN_THEMES.map((t) => ({ value: t.id, label: t.name }))}
             onChange={async (v) => {
-              const previousIdx = themeIdx;
               const idx = BUILTIN_THEMES.findIndex((t) => t.id === v);
-              if (idx >= 0) {
-                onThemeChange(idx);
-                applyTheme(BUILTIN_THEMES[idx]);
-              }
-              if ((await save("theme", v)) === "failed" && previousIdx >= 0) {
-                onThemeChange(previousIdx);
-                applyTheme(BUILTIN_THEMES[previousIdx]);
-              }
+              if (idx >= 0) await onThemeChange(idx);
             }}
           />
           <SettingsSelect
