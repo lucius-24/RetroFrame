@@ -325,6 +325,28 @@ html[data-scanlines="true"] body::after {
   opacity: 0.42;
 }
 
+.status-brand-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 3px;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    opacity 0.18s ease,
+    text-shadow 0.18s ease;
+}
+
+.home-status-bar .status-brand-button:hover,
+.home-status-bar .status-brand-button:focus-visible {
+  color: var(--neon-green);
+  opacity: 0.9;
+  text-shadow: var(--glow-text);
+  outline: none;
+}
+
 @media (max-width: 1100px) {
   .app-header:not(.page-header) {
     align-items: flex-start;

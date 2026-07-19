@@ -193,6 +193,76 @@ button:focus-visible {
   color: var(--text-secondary);
 }
 
+.settings-about {
+  scroll-margin-top: 12px;
+}
+
+.settings-about-brand {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-about-logo {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--neon-cyan) 38%, transparent));
+}
+
+.settings-about-identity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-about-identity strong {
+  font-family: "Orbitron", sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 2.5px;
+  color: var(--neon-green);
+  text-shadow: var(--glow-text);
+}
+
+.settings-about-identity span {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.settings-about-version {
+  align-self: start;
+  padding: 5px 9px;
+  border: 1px solid var(--border-bright);
+  border-radius: 999px;
+  color: var(--neon-cyan);
+  background: color-mix(in srgb, var(--neon-cyan) 7%, transparent);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 520px) {
+  .settings-about-brand {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .settings-about-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .settings-about-version {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
 /* ── Toggle Switch ── */
 .toggle-btn {
   width: 40px;
@@ -2408,7 +2478,9 @@ select option:checked {
   opacity: 0;
   pointer-events: none;
   transform: translateY(3px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .pixel-art-widget:hover .pa-caption,
@@ -2454,7 +2526,9 @@ select option:checked {
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 5px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
   backdrop-filter: blur(5px);
   z-index: 10;
 }

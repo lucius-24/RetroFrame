@@ -213,4 +213,24 @@ describe("SettingsPage", () => {
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("list_settings"));
     expect(onThemeChange).not.toHaveBeenCalled();
   });
+
+  it("shows product identity and jumps to about when opened from the version shortcut", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    render(
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenDataSources={vi.fn()}
+        onOpenDiagnostics={vi.fn()}
+        themeIdx={0}
+        onThemeChange={vi.fn()}
+        initialSection="about"
+      />,
+    );
+
+    expect(screen.getByText("桌面信息场景系统")).toBeInTheDocument();
+    expect(screen.getByText("lucius-24")).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
 });

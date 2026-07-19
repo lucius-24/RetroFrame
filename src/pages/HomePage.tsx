@@ -48,11 +48,13 @@ function StatusBar({
   themeName,
   widgetCount,
   version,
+  onOpenAbout,
 }: {
   sceneName: string;
   themeName: string;
   widgetCount: number;
   version: string;
+  onOpenAbout: () => void;
 }) {
   const [memory, setMemory] = useState<MemoryInfo | null>(null);
   useScheduler(
@@ -71,7 +73,14 @@ function StatusBar({
       {memory?.total_display || "—"}
       <span className="status-sep">│</span> WIDGETS {widgetCount}
       <span className="status-sep">│</span>
-      <span className="status-brand">RETROFRAME v{version}</span>
+      <button
+        type="button"
+        className="status-brand status-brand-button"
+        onClick={onOpenAbout}
+        title="关于 RetroFrame"
+      >
+        RETROFRAME v{version}
+      </button>
     </div>
   );
 }
@@ -84,6 +93,7 @@ export function HomePage() {
   const [overlay, setOverlay] = useState<
     "none" | "settings" | "automation" | "widgets" | "diagnostics" | "datasources"
   >("none");
+  const [settingsSection, setSettingsSection] = useState<"top" | "about">("top");
   const [showScene, setShowScene] = useState(false);
   const [showWin, setShowWin] = useState(false);
   const [winState, setWinState] = useState({ top: false, frame: false, fs: false, cursor: false });
@@ -95,6 +105,11 @@ export function HomePage() {
       setThemeIdx(idx);
       applyTheme(BUILTIN_THEMES[idx]);
     }
+  }, []);
+
+  const openSettings = useCallback((section: "top" | "about" = "top") => {
+    setSettingsSection(section);
+    setOverlay("settings");
   }, []);
 
   // Init scene store (loads saved/custom scenes), then sync theme from current scene
@@ -266,11 +281,11 @@ export function HomePage() {
           <button className="header-btn" onClick={() => setOverlay("widgets")}>
             🧩 组件
           </button>
-          <button className="header-btn" onClick={() => setOverlay("settings")}>
-            ⚙ 设置
-          </button>
           <button className="header-btn" onClick={() => setOverlay("automation")}>
             ⚡ 规则
+          </button>
+          <button className="header-btn" onClick={() => openSettings()}>
+            ⚙ 设置
           </button>
         </nav>
       </header>
@@ -358,6 +373,7 @@ export function HomePage() {
           themeName={BUILTIN_THEMES[themeIdx].name}
           widgetCount={scene.widgets.length}
           version={versionLabel}
+          onOpenAbout={() => openSettings("about")}
         />
       </main>
 
@@ -379,6 +395,7 @@ export function HomePage() {
             onOpenDiagnostics={() => setOverlay("diagnostics")}
             themeIdx={themeIdx}
             onThemeChange={handleTheme}
+            initialSection={settingsSection}
           />
         </div>
       )}

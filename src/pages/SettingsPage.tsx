@@ -19,6 +19,7 @@ import {
 } from "../shared/appSettings";
 import { type MarketColorMode } from "../shared/marketColors";
 import { PageHeader } from "../shared/PageHeader";
+import retroFrameLogo from "../assets/retroframe-logo.png";
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -26,6 +27,7 @@ interface SettingsPageProps {
   onOpenDiagnostics: () => void;
   themeIdx: number;
   onThemeChange: (idx: number) => void;
+  initialSection?: "top" | "about";
 }
 
 export function SettingsPage({
@@ -34,6 +36,7 @@ export function SettingsPage({
   onOpenDiagnostics,
   themeIdx,
   onThemeChange,
+  initialSection = "top",
 }: SettingsPageProps) {
   const [autoStart, setAutoStart] = useState(false);
   const [startMinimized, setStartMinimized] = useState(false);
@@ -47,6 +50,7 @@ export function SettingsPage({
   const [hourFormat, setHourFormat] = useState("24h");
   const saveQueues = useRef<Record<string, Promise<void>>>({});
   const saveRevisions = useRef<Record<string, number>>({});
+  const aboutSectionRef = useRef<HTMLDivElement>(null);
   const [updateState, setUpdateState] = useState<{
     checking: boolean;
     available: boolean;
@@ -113,6 +117,11 @@ export function SettingsPage({
       }));
     }
   }, []);
+
+  useEffect(() => {
+    if (initialSection !== "about") return;
+    aboutSectionRef.current?.scrollIntoView({ block: "start" });
+  }, [initialSection]);
 
   const save = async (
     key: string,
@@ -454,10 +463,19 @@ export function SettingsPage({
         </div>
 
         {/* 关于 */}
-        <div className="settings-section">
-          <div className="settings-title">关于</div>
-          <SettingsInfo label="应用" value="RetroFrame" />
-          <SettingsInfo label="版本" value={appVersion} />
+        <div className="settings-section settings-about" id="settings-about" ref={aboutSectionRef}>
+          <div className="settings-title">关于 RetroFrame</div>
+          <div className="settings-about-brand">
+            <img src={retroFrameLogo} alt="RetroFrame" className="settings-about-logo" />
+            <div className="settings-about-identity">
+              <strong>RetroFrame</strong>
+              <span>桌面信息场景系统</span>
+            </div>
+            <span className="settings-about-version">
+              {appVersion === "—" ? "读取版本…" : `v${appVersion}`}
+            </span>
+          </div>
+          <SettingsInfo label="作者" value="lucius-24" />
           <SettingsInfo label="平台" value="Windows 10/11 x64" />
           <SettingsInfo label="框架" value="Tauri 2 + React 19 + Rust" />
           <SettingsInfo label="数据库" value="SQLite (rusqlite)" />
