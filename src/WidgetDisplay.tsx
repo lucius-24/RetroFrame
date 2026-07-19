@@ -43,6 +43,12 @@ interface WindowState {
   config: string;
 }
 
+const WIDGET_CORNER_RADIUS = 16;
+
+function syncNativeWidgetCorners() {
+  return invoke("set_widget_corner_radius", { radius: WIDGET_CORNER_RADIUS });
+}
+
 function parseWidgetConfig(config?: string): Record<string, unknown> {
   if (!config) return {};
   try {
@@ -177,6 +183,7 @@ export function WidgetDisplay() {
       }
 
       try {
+        await syncNativeWidgetCorners();
         await win.setEffects({ effects: [Effect.Acrylic] });
         if (!disposed) setNativeLiquidEffect(true);
       } catch (error) {
@@ -254,7 +261,13 @@ export function WidgetDisplay() {
       }, 250);
     };
 
-    Promise.all([win.onMoved(scheduleSave), win.onResized(scheduleSave)])
+    const handleResize = () => {
+      void syncNativeWidgetCorners().catch(() => {});
+      scheduleSave();
+    };
+
+    void syncNativeWidgetCorners().catch(() => {});
+    Promise.all([win.onMoved(scheduleSave), win.onResized(handleResize)])
       .then(([moved, resized]) => {
         if (disposed) {
           moved();

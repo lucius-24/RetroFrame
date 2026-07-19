@@ -150,6 +150,7 @@ pub fn run() {
             commands::get_window_state,
             commands::save_window_state,
             commands::delete_window_state,
+            commands::set_widget_corner_radius,
             // Widget definitions
             commands::list_widget_definitions,
             commands::get_widget_definition,

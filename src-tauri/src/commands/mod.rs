@@ -383,6 +383,64 @@ pub fn delete_window_state(db: State<'_, Database>, window_id: String) -> AppRes
     db.with_conn(|c| crate::database::window_repo::delete(c, &window_id))
 }
 
+/// Clip the native widget HWND to the same radius as the web content.
+/// Windows backdrop effects are composed behind WebView CSS, so CSS clipping
+/// alone leaves the Acrylic layer visible in the square window corners.
+#[tauri::command]
+pub fn set_widget_corner_radius(window: tauri::WebviewWindow, radius: f64) -> AppResult<()> {
+    if !radius.is_finite() || !(1.0..=128.0).contains(&radius) {
+        return Err(crate::error::AppError::InvalidConfig(
+            "组件窗口圆角必须在 1 到 128 之间".into(),
+        ));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::{BOOL, HWND};
+        use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn};
+
+        let size = window.outer_size().map_err(|error| {
+            crate::error::AppError::WidgetError(format!("读取组件窗口尺寸失败: {error}"))
+        })?;
+        let scale = window.scale_factor().map_err(|error| {
+            crate::error::AppError::WidgetError(format!("读取组件窗口缩放比例失败: {error}"))
+        })?;
+        let diameter = ((radius * scale * 2.0).round() as i32).max(2);
+        let width = i32::try_from(size.width).unwrap_or(i32::MAX - 1);
+        let height = i32::try_from(size.height).unwrap_or(i32::MAX - 1);
+        let tauri_hwnd = window.hwnd().map_err(|error| {
+            crate::error::AppError::WidgetError(format!("读取组件窗口句柄失败: {error}"))
+        })?;
+        // Tauri and the direct Windows bindings can resolve to different
+        // windows-core versions; the native pointer is the stable ABI boundary.
+        let hwnd = HWND(tauri_hwnd.0);
+
+        // GDI regions exclude their right and bottom bounds, hence the extra
+        // physical pixel keeps the last edge from being clipped.
+        unsafe {
+            let region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+            if region.is_invalid() {
+                return Err(crate::error::AppError::WidgetError(
+                    "创建组件窗口圆角区域失败".into(),
+                ));
+            }
+
+            if SetWindowRgn(hwnd, region, BOOL(1)) == 0 {
+                // SetWindowRgn owns the region only after a successful call.
+                let _ = DeleteObject(region);
+                return Err(crate::error::AppError::WidgetError(
+                    "应用组件窗口圆角区域失败".into(),
+                ));
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    let _ = (window, radius);
+
+    Ok(())
+}
+
 // ── System Commands ───────────────────────────────────────────────
 
 #[tauri::command]
