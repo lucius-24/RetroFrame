@@ -24,6 +24,11 @@
   --neon-red: #ff4466;
   --neon-yellow: #ffcc00;
 
+  /* Market colors are semantic and can be switched independently of themes. */
+  --market-up: var(--neon-red);
+  --market-down: var(--neon-green);
+  --market-flat: var(--text-dim);
+
   /* Text */
   --text-primary: #e0f0e8;
   --text-secondary: rgba(160, 220, 200, 0.6);
@@ -46,6 +51,23 @@
   font-synthesis: style;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-market-color-mode="international"] {
+  --market-up: var(--neon-green);
+  --market-down: var(--neon-red);
+}
+
+.market-movement[data-market-movement="up"] {
+  color: var(--market-up) !important;
+}
+
+.market-movement[data-market-movement="down"] {
+  color: var(--market-down) !important;
+}
+
+.market-movement[data-market-movement="flat"] {
+  color: var(--market-flat) !important;
 }
 
 * {
@@ -129,6 +151,44 @@ html[data-scanlines="true"] body::after {
   margin: 0;
 }
 
+/* Every secondary page shares the same three-column shell. Equal side columns
+   keep the title centered even when the right side has several actions. */
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.page-header-side {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.page-header-leading {
+  justify-content: flex-start;
+}
+
+.page-header-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.page-header-title {
+  min-width: 0;
+  text-align: center;
+}
+
+.page-header-title > span {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-dim);
+  font-size: 0.56rem;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
 .app-brand {
   display: inline-flex;
   align-items: center;
@@ -162,12 +222,6 @@ html[data-scanlines="true"] body::after {
   justify-content: flex-end;
   gap: 7px;
   min-width: 0;
-}
-
-.app-version {
-  font-size: 0.65rem;
-  color: var(--text-dim);
-  letter-spacing: 1px;
 }
 
 /* ── Main Grid ── */
@@ -232,11 +286,30 @@ html[data-scanlines="true"] body::after {
   letter-spacing: 1px;
 }
 
+/* Home metadata should read as quiet instrumentation, not primary content. */
+.home-status-bar {
+  padding-block: 8px;
+  font-size: 0.66rem;
+  color: color-mix(in srgb, var(--text-dim) 72%, transparent);
+  letter-spacing: 0.65px;
+}
+
+.home-status-bar .status-dot,
+.home-status-bar .status-sep,
+.home-status-bar .status-brand {
+  opacity: 0.42;
+}
+
 @media (max-width: 1100px) {
-  .app-header {
+  .app-header:not(.page-header) {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .page-header {
+    grid-template-columns: minmax(92px, 1fr) auto minmax(92px, 1fr);
+    gap: 10px;
   }
 
   .header-actions {

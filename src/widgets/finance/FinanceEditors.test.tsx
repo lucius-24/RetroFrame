@@ -72,4 +72,13 @@ describe("finance widget editors", () => {
       invoke.mockClear();
     });
   }
+
+  it("renders unchanged quotes as neutral and identifies exchange-rate pairs", async () => {
+    const { container } = render(<ExchangeRate />);
+
+    await waitFor(() => expect(container.querySelectorAll(".er-item")).toHaveLength(4));
+    expect(container).toHaveTextContent("USD/CNY");
+    expect(container.querySelector(".er-change")).toHaveAttribute("data-market-movement", "flat");
+    expect(container.querySelector(".er-change")).toHaveTextContent("— 0.000%");
+  });
 });

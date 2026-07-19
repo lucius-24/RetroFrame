@@ -329,7 +329,7 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
   {
     id: "pixel-art",
     type: "com.retroframe.pixel",
-    name: "像素动画",
+    name: "像素画廊",
     icon: "🎨",
     category: "娱乐与像素",
     canPreview: true,

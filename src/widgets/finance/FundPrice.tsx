@@ -3,6 +3,7 @@
  * 展示 3 只预设基金的名称、净值、涨跌幅，基于日期种子生成确定性数据
  */
 import { useState, useEffect, useRef } from "react";
+import { getMarketArrow, getMarketMovement } from "../../shared/marketColors";
 import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
 import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
@@ -84,7 +85,7 @@ export function FundPrice({ className = "" }: { className?: string }) {
       </div>
       <div className="fp-list">
         {funds.map((f) => {
-          const up = f.change >= 0;
+          const movement = getMarketMovement(f.change);
           return (
             <div key={f.code} className="fp-item">
               <div className="fp-left">
@@ -93,11 +94,8 @@ export function FundPrice({ className = "" }: { className?: string }) {
               </div>
               <div className="fp-right">
                 <span className="fp-nav">{f.nav.toFixed(4)}</span>
-                <span
-                  className="fp-change"
-                  style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
-                >
-                  {up ? "▲" : "▼"} {Math.abs(f.change).toFixed(2)}%
+                <span className="fp-change market-movement" data-market-movement={movement}>
+                  {getMarketArrow(movement)} {Math.abs(f.change).toFixed(2)}%
                 </span>
               </div>
             </div>

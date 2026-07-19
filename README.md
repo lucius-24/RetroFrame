@@ -9,7 +9,7 @@ RetroFrame 是一款基于 Tauri 2 + React + TypeScript 构建的复古风桌面
 ## ✨ 特性
 
 ### 🖼️ 场景系统
-- 可视化画布编辑器，拖拽式布局组件
+- 4×3 网格场景编排器，支持添加、缩放与自动排列组件
 - 多场景管理，一键切换
 - 支持导入/导出场景配置
 - 多种预设尺寸（小/中/大/超大/全屏）
@@ -107,8 +107,7 @@ RetroFrame/
 │   │   ├── AutomationPage.tsx    # 自动化规则
 │   │   └── DiagnosticsPage.tsx   # 诊断页面
 │   ├── features/                 # 功能模块
-│   │   ├── editor/               # 场景编辑器（Canvas）
-│   │   ├── scene/                # 场景运行时
+│   │   ├── scene/                # 场景编排与运行时
 │   │   └── themes/               # 主题引擎
 │   ├── widgets/                  # 所有桌面组件
 │   │   ├── clock/                # 时钟类
@@ -135,7 +134,7 @@ RetroFrame/
 │   │   │   └── migrations/       # 数据库迁移
 │   │   ├── system/               # 系统信息（CPU/内存/网络）
 │   │   ├── datasource/           # 数据源适配器
-│   │   ├── automation_runner.rs  # 自动化运行器
+│   │   ├── automation/           # 自动化规则引擎
 │   │   ├── crash_recovery.rs     # 崩溃恢复
 │   │   ├── logging/              # 日志与脱敏
 │   │   └── diagnostics.rs        # 诊断收集
@@ -149,8 +148,6 @@ RetroFrame/
 - **React 19** - UI 框架
 - **TypeScript 5.8** - 类型安全
 - **Vite 7** - 构建工具
-- **Zustand 5** - 状态管理
-- **Konva + react-konva** - 画布编辑器
 - **Vitest** - 单元测试
 - **ESLint + Prettier** - 代码规范
 
@@ -219,7 +216,7 @@ pnpm format
 ## 📝 更新日志
 
 ### v0.1.0
-- ✅ 完成场景编辑器基础功能
+- ✅ 完成网格场景编排基础功能
 - ✅ 40+ 桌面组件
 - ✅ 多窗口管理与位置记忆
 - ✅ 液态玻璃效果

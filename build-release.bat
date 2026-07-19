@@ -46,7 +46,7 @@ echo Installers are in:
 echo   src-tauri\target\release\bundle\
 echo.
 echo Files:
-echo   - RetroFrame_0.1.0_x64-setup.exe (NSIS installer)
-echo   - RetroFrame_0.1.0_x64_en-US.msi (MSI installer)
+echo   - RetroFrame_1.0.0_x64-setup.exe (NSIS installer)
+echo   - RetroFrame_1.0.0_x64_en-US.msi (MSI installer)
 echo ========================================
 pause

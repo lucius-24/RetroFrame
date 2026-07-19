@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { getMarketArrow, getMarketMovement, getPercentageChange } from "../../shared/marketColors";
 import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
 import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
@@ -79,17 +80,14 @@ export function GoldPrice({ className = "" }: { className?: string }) {
       </div>
       <div className="gp-list">
         {metals.map((m) => {
-          const up = m.price >= m.prev;
-          const change = (((m.price - m.prev) / m.prev) * 100).toFixed(3);
+          const change = getPercentageChange(m.price, m.prev);
+          const movement = getMarketMovement(change);
           return (
             <div key={m.code} className="gp-item">
               <span className="gp-name">{m.name}</span>
               <span className="gp-price">¥{m.price.toFixed(2)}</span>
-              <span
-                className="gp-change"
-                style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
-              >
-                {up ? "▲" : "▼"} {Math.abs(parseFloat(change))}%
+              <span className="gp-change market-movement" data-market-movement={movement}>
+                {getMarketArrow(movement)} {Math.abs(change).toFixed(3)}%
               </span>
             </div>
           );

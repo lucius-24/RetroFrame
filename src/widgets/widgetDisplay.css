@@ -8,6 +8,7 @@
   --widget-radius: 16px;
   --widget-glass-opacity: 0.55;
   --widget-glass-bg: 20, 22, 30;
+  --widget-toolbar-safe-height: 38px;
 }
 
 * {
@@ -224,6 +225,13 @@ body {
   overflow: hidden;
   position: relative;
   border-radius: var(--widget-radius);
+}
+
+/* Window chrome owns a real exclusion zone instead of floating over widget
+   content. Because every standalone widget is rendered through FitScaler,
+   this one rule protects all current and future in-widget controls. */
+.widget-display-container.has-window-chrome .fit-scaler {
+  padding-top: var(--widget-toolbar-safe-height);
 }
 
 .fit-scaler-content {

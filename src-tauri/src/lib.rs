@@ -3,8 +3,8 @@
 //! Main library entry point for the Tauri application.
 //! Modules follow the PRD Section 21.7 layered architecture.
 
+pub mod audio_spectrum;
 pub mod automation;
-pub mod automation_runner;
 pub mod autostart;
 pub mod commands;
 pub mod crash_recovery;
@@ -42,6 +42,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(db)
+        .manage(audio_spectrum::AudioSpectrumState::default())
+        .manage(automation::AutomationRuntimeState::default())
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
@@ -81,7 +83,7 @@ pub fn run() {
             // 标记当前为运行中（下次启动若此标志仍为 false 说明上次崩溃）
             crash_recovery::mark_running();
             // 启动自动化规则运行器（后台每 30s 检查一次规则）
-            automation_runner::start_runner(app.handle().clone());
+            automation::start_runner(app.handle().clone());
             // 启动后台 metrics 采样器（避免每次 IPC 都 sleep 200ms 测 CPU）
             system::start_metrics_sampler();
             // 恢复已保存的小组件窗口位置
@@ -169,6 +171,9 @@ pub fn run() {
             commands::get_memory_info,
             commands::get_cpu_cores,
             commands::get_codex_usage,
+            commands::start_audio_spectrum,
+            commands::get_audio_spectrum,
+            commands::stop_audio_spectrum,
             // Data sources
             commands::fetch_weather,
             commands::fetch_rss,
@@ -214,6 +219,13 @@ pub fn run() {
             commands::get_update_configuration,
             commands::check_for_updates,
             commands::install_update,
+            // Automation
+            automation::list_automation_rules,
+            automation::save_automation_rule,
+            automation::delete_automation_rule,
+            automation::set_automation_rule_enabled,
+            automation::run_automation_rule,
+            automation::get_automation_runtime_status,
         ])
         .build(tauri::generate_context!())
         .expect("Failed to build RetroFrame")

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { getMarketArrow, getMarketMovement, getPercentageChange } from "../../shared/marketColors";
 import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
 import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
@@ -80,17 +81,17 @@ export function ExchangeRate({ className = "" }: { className?: string }) {
       </div>
       <div className="er-list">
         {rates.map((r) => {
-          const up = r.rate >= r.prev;
-          const change = (((r.rate - r.prev) / r.prev) * 100).toFixed(3);
+          const change = getPercentageChange(r.rate, r.prev);
+          const movement = getMarketMovement(change);
           return (
             <div key={r.code} className="er-item">
-              <span className="er-name">{r.name}</span>
+              <span className="er-name">
+                <span>{r.name}</span>
+                <small>USD/{r.code}</small>
+              </span>
               <span className="er-rate">{r.rate.toFixed(4)}</span>
-              <span
-                className="er-change"
-                style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
-              >
-                {up ? "▲" : "▼"} {Math.abs(parseFloat(change))}%
+              <span className="er-change market-movement" data-market-movement={movement}>
+                {getMarketArrow(movement)} {Math.abs(change).toFixed(3)}%
               </span>
             </div>
           );

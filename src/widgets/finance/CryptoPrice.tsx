@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { getMarketArrow, getMarketMovement } from "../../shared/marketColors";
 import { MarketListEditor, type MarketEditorRow } from "./MarketListEditor";
 import { isMarketBase, loadMarketList, saveMarketList } from "./marketPersistence";
 
@@ -89,7 +90,7 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
       </div>
       <div className="cp-list">
         {cryptos.map((c) => {
-          const up = c.change24h >= 0;
+          const movement = getMarketMovement(c.change24h);
           return (
             <div key={c.code} className="cp-item">
               <div className="cp-left">
@@ -98,11 +99,8 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
               </div>
               <div className="cp-right">
                 <span className="cp-price">${c.price.toLocaleString()}</span>
-                <span
-                  className="cp-change"
-                  style={{ color: up ? "var(--neon-green)" : "var(--neon-red)" }}
-                >
-                  {up ? "▲" : "▼"} {Math.abs(c.change24h).toFixed(2)}%
+                <span className="cp-change market-movement" data-market-movement={movement}>
+                  {getMarketArrow(movement)} {Math.abs(c.change24h).toFixed(2)}%
                 </span>
               </div>
             </div>

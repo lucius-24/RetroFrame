@@ -94,20 +94,6 @@ CREATE TABLE media_items (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Schedules: automation rules
-CREATE TABLE schedules (
-    id TEXT PRIMARY KEY NOT NULL,            -- UUID
-    name TEXT NOT NULL,
-    trigger_type TEXT NOT NULL,              -- time, weekday, event, threshold, webhook
-    trigger_config TEXT NOT NULL DEFAULT '{}', -- JSON
-    action_type TEXT NOT NULL,               -- switch_scene, show_widget, etc.
-    action_config TEXT NOT NULL DEFAULT '{}', -- JSON
-    enabled INTEGER NOT NULL DEFAULT 1,
-    last_run_at TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
 -- Themes: visual style definitions
 CREATE TABLE themes (
     id TEXT PRIMARY KEY NOT NULL,            -- UUID or builtin name
@@ -143,7 +129,6 @@ CREATE INDEX idx_widget_instances_scene ON widget_instances(scene_id);
 CREATE INDEX idx_widget_instances_type ON widget_instances(widget_type);
 CREATE INDEX idx_media_items_album ON media_items(album_id);
 CREATE INDEX idx_media_items_favorite ON media_items(favorite) WHERE favorite = 1;
-CREATE INDEX idx_schedules_enabled ON schedules(enabled) WHERE enabled = 1;
 CREATE INDEX idx_data_sources_type ON data_sources(type);
 
 -- Insert default app settings

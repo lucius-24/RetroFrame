@@ -347,7 +347,7 @@ export function WidgetDisplay() {
 
   return (
     <div
-      className={`widget-display-container ${glassMode ? "" : "solid"}`}
+      className={`widget-display-container ${glassMode ? "" : "solid"} ${hovered ? "has-window-chrome" : ""}`}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

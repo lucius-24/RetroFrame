@@ -83,4 +83,21 @@ describe("FitScaler", () => {
     expect(resizeDisconnect).toHaveBeenCalledOnce();
     expect(mutationDisconnect).toHaveBeenCalled();
   });
+
+  it("subtracts window chrome padding from the available scaling area", () => {
+    const { container } = render(<FitScaler>content</FitScaler>);
+    const frame = container.querySelector(".fit-scaler") as HTMLDivElement;
+    const content = container.querySelector(".fit-scaler-content") as HTMLDivElement;
+    frame.style.paddingTop = "20px";
+    Object.defineProperties(frame, {
+      clientWidth: { configurable: true, value: 100 },
+      clientHeight: { configurable: true, value: 100 },
+    });
+    content.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }) as DOMRect;
+
+    act(() => resizeCallback([], {} as ResizeObserver));
+
+    expect(content).toHaveStyle({ transform: "scale(0.8)" });
+  });
 });

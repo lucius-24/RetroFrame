@@ -9,12 +9,16 @@ import retroFrameLogo from "./assets/retroframe-logo.png";
 import {
   applyAppearanceSettings,
   DEFAULT_APPEARANCE_SETTINGS,
+  listenForMarketColorMode,
   loadAndApplyAppearanceSettings,
 } from "./shared/appSettings";
 
 applyAppearanceSettings(DEFAULT_APPEARANCE_SETTINGS);
 void loadAndApplyAppearanceSettings().catch(() => {
   // Defaults are already applied. A database failure must not block startup.
+});
+void listenForMarketColorMode().catch(() => {
+  // Cross-window live updates are best-effort; persisted settings still load on restart.
 });
 
 const params = new URLSearchParams(window.location.search);

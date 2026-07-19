@@ -13,13 +13,15 @@ describe("sceneStore", () => {
 
   it("creates, updates, and deletes a custom scene", async () => {
     const store = await import("./sceneStore");
-    const scene = await store.createCustomScene("Focus", "minimal-glass");
+    const scene = await store.saveCustomScene({
+      name: "Focus",
+      theme: "minimal-glass",
+      widgets: [{ id: "clock", widgetId: "clock", x: 0, y: 0, w: 1, h: 1 }],
+    });
 
-    await store.addWidgetToScene(scene.id, "com.retroframe.clock.digital");
-    expect(store.getAllScenes().find((item) => item.id === scene.id)?.widgets).toHaveLength(1);
-
-    await store.removeWidgetFromScene(scene.id, scene.widgets[0].id);
-    expect(store.getAllScenes().find((item) => item.id === scene.id)?.widgets).toHaveLength(0);
+    const renamed = await store.renameCustomScene(scene.id, "  Deep Focus  ");
+    expect(renamed.name).toBe("Deep Focus");
+    expect(store.getAllScenes().find((item) => item.id === scene.id)?.name).toBe("Deep Focus");
 
     await store.deleteCustomScene(scene.id);
     expect(store.getAllScenes().some((item) => item.id === scene.id)).toBe(false);
@@ -31,15 +33,37 @@ describe("sceneStore", () => {
 
   it("returns fresh scene snapshots so consecutive UI updates are observable", async () => {
     const store = await import("./sceneStore");
-    const scene = await store.createCustomScene("Reactive", "crt-terminal");
+    const scene = await store.saveCustomScene({
+      name: "Reactive",
+      theme: "crt-terminal",
+      widgets: [],
+    });
     const before = store.getAllScenes();
 
-    await store.addWidgetToScene(scene.id, "clock", "medium");
+    await store.saveCustomScene({
+      id: scene.id,
+      name: scene.name,
+      theme: scene.theme,
+      widgets: [{ id: "clock", widgetId: "clock", x: 0, y: 0, w: 2, h: 1 }],
+    });
     const after = store.getAllScenes();
 
     expect(after).not.toBe(before);
     expect(after.find((item) => item.id === scene.id)?.widgets).toHaveLength(1);
     expect(before.find((item) => item.id === scene.id)?.widgets).toHaveLength(0);
+  });
+
+  it("rolls back a scene rename when persistence fails", async () => {
+    const store = await import("./sceneStore");
+    const scene = await store.saveCustomScene({
+      name: "Original",
+      theme: "crt-terminal",
+      widgets: [],
+    });
+    invoke.mockRejectedValueOnce(new Error("disk unavailable"));
+
+    await expect(store.renameCustomScene(scene.id, "Unsaved")).rejects.toThrow("disk unavailable");
+    expect(store.getAllScenes().find((item) => item.id === scene.id)?.name).toBe("Original");
   });
 
   it("saves a complete custom scene draft atomically", async () => {
@@ -58,38 +82,6 @@ describe("sceneStore", () => {
     );
   });
 
-  it("packs mixed widget sizes into the 4 by 3 scene grid", async () => {
-    const store = await import("./sceneStore");
-    const scene = await store.createCustomScene("Mixed", "crt-terminal");
-
-    expect(await store.addWidgetToScene(scene.id, "large", "large")).toBe(true);
-    expect(await store.addWidgetToScene(scene.id, "medium", "medium")).toBe(true);
-    expect(await store.addWidgetToScene(scene.id, "wide", "wide")).toBe(true);
-    expect(await store.addWidgetToScene(scene.id, "small-1", "small")).toBe(true);
-    expect(await store.addWidgetToScene(scene.id, "small-2", "small")).toBe(true);
-    expect(await store.addWidgetToScene(scene.id, "overflow", "small")).toBe(false);
-
-    expect(scene.widgets.map(({ x, y, w, h }) => ({ x, y, w, h }))).toEqual([
-      { x: 0, y: 0, w: 2, h: 2 },
-      { x: 2, y: 0, w: 2, h: 1 },
-      { x: 0, y: 2, w: 4, h: 1 },
-      { x: 2, y: 1, w: 1, h: 1 },
-      { x: 3, y: 1, w: 1, h: 1 },
-    ]);
-    expect(store.canPlaceWidgetInScene(scene, "small")).toBe(false);
-  });
-
-  it("resizes and relocates an existing scene widget when space permits", async () => {
-    const store = await import("./sceneStore");
-    const scene = await store.createCustomScene("Resize", "crt-terminal");
-    await store.addWidgetToScene(scene.id, "clock", "small");
-    await store.addWidgetToScene(scene.id, "weather", "large");
-
-    const clock = scene.widgets.find((widget) => widget.widgetId === "clock")!;
-    expect(await store.resizeWidgetInScene(scene.id, clock.id, "wide")).toBe(true);
-    expect(clock).toMatchObject({ x: 0, y: 2, w: 4, h: 1 });
-  });
-
   it("falls back to the default scene when persisted state is invalid", async () => {
     invoke.mockImplementation((_command: string, args?: { key?: string }) => {
       if (args?.key === "custom_scenes") return Promise.resolve("not-json");
@@ -101,6 +93,41 @@ describe("sceneStore", () => {
     await store.initScene();
 
     expect(store.getCurrentScene().id).toBe("default");
+  });
+
+  it("keeps a scene selected while initialization is still reading older persisted state", async () => {
+    const customScene = {
+      id: "custom-weather",
+      name: "天气站",
+      description: "",
+      theme: "crt-terminal",
+      isCustom: true,
+      widgets: [{ id: "weather", widgetId: "com.retroframe.weather", x: 0, y: 0, w: 2, h: 2 }],
+    };
+    let resolvePersistedScene!: (value: string) => void;
+    const persistedScene = new Promise<string>((resolve) => {
+      resolvePersistedScene = resolve;
+    });
+    invoke.mockImplementation((_command: string, args?: { key?: string }) => {
+      if (args?.key === "custom_scenes") return Promise.resolve(JSON.stringify([customScene]));
+      if (args?.key === "scene_overrides") return Promise.resolve(null);
+      if (args?.key === "current_scene" && _command === "get_setting") return persistedScene;
+      return Promise.resolve(null);
+    });
+    const store = await import("./sceneStore");
+
+    const firstInitialization = store.initScene();
+    const secondInitialization = store.initScene();
+    expect(secondInitialization).toBe(firstInitialization);
+    await vi.waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("get_setting", { key: "current_scene" });
+    });
+
+    await store.setCurrentScene(customScene.id);
+    resolvePersistedScene(JSON.stringify("default"));
+    await firstInitialization;
+
+    expect(store.getCurrentScene().id).toBe(customScene.id);
   });
 
   it("removes retired widgets from saved custom scenes", async () => {
@@ -144,10 +171,10 @@ describe("sceneStore", () => {
     const listener = vi.fn();
     const unsubscribe = store.onSceneChange(listener);
 
-    store.setCurrentScene("stock-ticker");
+    await store.setCurrentScene("stock-ticker");
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
-    store.setCurrentScene("default");
+    await store.setCurrentScene("default");
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -173,5 +200,32 @@ describe("sceneStore", () => {
       "set_setting",
       expect.objectContaining({ key: "scene_overrides" }),
     );
+  });
+
+  it("rolls back a complete scene save when persistence fails", async () => {
+    const store = await import("./sceneStore");
+    invoke.mockRejectedValueOnce(new Error("disk unavailable"));
+
+    await expect(
+      store.saveCustomScene({
+        name: "Unsaved",
+        theme: "crt-terminal",
+        widgets: [{ id: "clock", widgetId: "clock", x: 0, y: 0, w: 1, h: 1 }],
+      }),
+    ).rejects.toThrow("disk unavailable");
+    expect(store.getAllScenes().some((scene) => scene.name === "Unsaved")).toBe(false);
+  });
+
+  it("keeps a custom scene when deletion persistence fails", async () => {
+    const store = await import("./sceneStore");
+    const scene = await store.saveCustomScene({
+      name: "Keep me",
+      theme: "crt-terminal",
+      widgets: [],
+    });
+    invoke.mockRejectedValueOnce(new Error("disk unavailable"));
+
+    await expect(store.deleteCustomScene(scene.id)).rejects.toThrow("disk unavailable");
+    expect(store.getAllScenes().some((item) => item.id === scene.id)).toBe(true);
   });
 });

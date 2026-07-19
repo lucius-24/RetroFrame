@@ -57,8 +57,13 @@ export function FitScaler({ children, className = "" }: FitScalerProps) {
     if (!container || !content) return;
 
     const update = () => {
-      const cw = container.clientWidth;
-      const ch = container.clientHeight;
+      const style = getComputedStyle(container);
+      const horizontalPadding =
+        (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+      const verticalPadding =
+        (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
+      const cw = Math.max(0, container.clientWidth - horizontalPadding);
+      const ch = Math.max(0, container.clientHeight - verticalPadding);
       if (cw === 0 || ch === 0) return;
 
       // 断开 MO，避免测量过程中写入 transform 触发循环

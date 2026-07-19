@@ -6,6 +6,7 @@
 import { useCallback, useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useScheduler } from "../../shared/useScheduler";
+import { getMarketArrow, getMarketMovement } from "../../shared/marketColors";
 
 interface StockItem {
   symbol: string;
@@ -267,9 +268,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
           </div>
         )}
         {items.map((item) => {
-          const isUp = item.change >= 0;
-          const color = isUp ? "var(--neon-green)" : "var(--neon-red)";
-          const arrow = isUp ? "▲" : "▼";
+          const movement = getMarketMovement(item.change);
 
           return (
             <div key={item.symbol} className="stock-item">
@@ -278,13 +277,13 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
                 <span className="stock-name">{item.name}</span>
               </div>
               <div className="stock-item-right">
-                <span className="stock-price" style={{ color }}>
+                <span className="stock-price market-movement" data-market-movement={movement}>
                   {item.price >= 1000
                     ? `${(item.price / 1000).toFixed(1)}K`
                     : item.price.toFixed(2)}
                 </span>
-                <div className="stock-change" style={{ color }}>
-                  <span className="stock-arrow">{arrow}</span>
+                <div className="stock-change market-movement" data-market-movement={movement}>
+                  <span className="stock-arrow">{getMarketArrow(movement)}</span>
                   <span>{Math.abs(item.changePercent).toFixed(2)}%</span>
                 </div>
                 <button

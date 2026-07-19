@@ -131,7 +131,7 @@ export function SceneBuilder({ initialScene, onCancel, onSaved }: SceneBuilderPr
         theme,
         widgets,
       });
-      if (activate) setCurrentScene(scene.id);
+      if (activate) await setCurrentScene(scene.id);
       onSaved(scene, activate);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "场景保存失败");
@@ -382,7 +382,7 @@ export function SceneBuilder({ initialScene, onCancel, onSaved }: SceneBuilderPr
                   <dd>{usage}/12 格</dd>
                 </div>
               </dl>
-              <p>保存后仍可从场景模板中继续编辑。选择“保存并启用”会立即切换到此场景。</p>
+              <p>保存后仍可从场景页面继续编辑。选择“保存并启用”会立即切换到此场景。</p>
             </div>
           </section>
         )}

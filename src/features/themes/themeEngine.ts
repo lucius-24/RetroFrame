@@ -10,6 +10,7 @@ export interface Theme {
   name: string;
   scanlines: boolean;
   vars: Record<string, string>;
+  colorScheme?: "dark" | "light";
 }
 
 export const BUILTIN_THEMES: Theme[] = [
@@ -173,6 +174,7 @@ export const BUILTIN_THEMES: Theme[] = [
     id: "macintosh-classic",
     name: "Macintosh Classic",
     scanlines: false,
+    colorScheme: "light",
     vars: {
       "--bg-deep": "#e8e0d0",
       "--bg-panel": "#f0e8d8",
@@ -199,6 +201,7 @@ export const BUILTIN_THEMES: Theme[] = [
     id: "windows-95",
     name: "Windows 95",
     scanlines: false,
+    colorScheme: "light",
     vars: {
       "--bg-deep": "#008080",
       "--bg-panel": "#c0c0c0",
@@ -283,4 +286,5 @@ export function applyTheme(theme: Theme) {
   }
   // Toggle scanline overlay
   root.setAttribute("data-scanlines", theme.scanlines ? "true" : "false");
+  root.style.colorScheme = theme.colorScheme ?? "dark";
 }

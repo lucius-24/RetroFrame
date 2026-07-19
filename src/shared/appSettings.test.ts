@@ -11,6 +11,7 @@ describe("appSettings", () => {
     delete document.documentElement.dataset.animationLevel;
     delete document.documentElement.dataset.transparency;
     delete document.documentElement.dataset.lowPower;
+    delete document.documentElement.dataset.marketColorMode;
   });
 
   it("parses JSON and legacy scalar values safely", () => {
@@ -26,12 +27,19 @@ describe("appSettings", () => {
       animation_level: '"reduced"',
       transparency: '"false"',
       low_power: '"true"',
+      market_color_mode: '"international"',
     });
 
-    expect(settings).toEqual({ animationLevel: "reduced", transparency: false, lowPower: true });
+    expect(settings).toEqual({
+      animationLevel: "reduced",
+      transparency: false,
+      lowPower: true,
+      marketColorMode: "international",
+    });
     applyAppearanceSettings(settings);
     expect(document.documentElement.dataset.animationLevel).toBe("reduced");
     expect(document.documentElement.dataset.transparency).toBe("disabled");
     expect(document.documentElement.dataset.lowPower).toBe("enabled");
+    expect(document.documentElement.dataset.marketColorMode).toBe("international");
   });
 });

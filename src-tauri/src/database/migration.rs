@@ -37,6 +37,11 @@ fn all_migrations() -> Vec<Migration> {
             name: "weather_codex_widgets",
             sql: include_str!("migrations/004_weather_codex_widgets.sql"),
         },
+        Migration {
+            id: 5,
+            name: "remove_legacy_schedules",
+            sql: include_str!("migrations/005_remove_legacy_schedules.sql"),
+        },
     ]
 }
 
@@ -160,7 +165,7 @@ mod tests {
 
         // Verify migration was recorded
         let applied = applied_migrations(&conn).unwrap();
-        assert_eq!(applied, vec![1, 2, 3, 4]);
+        assert_eq!(applied, vec![1, 2, 3, 4, 5]);
 
         // Verify tables were created
         let tables: Vec<String> = {
@@ -179,7 +184,7 @@ mod tests {
         assert!(tables.contains(&"data_sources".to_string()));
         assert!(tables.contains(&"albums".to_string()));
         assert!(tables.contains(&"media_items".to_string()));
-        assert!(tables.contains(&"schedules".to_string()));
+        assert!(!tables.contains(&"schedules".to_string()));
         assert!(tables.contains(&"themes".to_string()));
         assert!(tables.contains(&"plugins".to_string()));
         assert!(tables.contains(&"app_settings".to_string()));
@@ -194,6 +199,6 @@ mod tests {
         run_migrations(&conn).unwrap();
 
         let applied = applied_migrations(&conn).unwrap();
-        assert_eq!(applied.len(), 4);
+        assert_eq!(applied.len(), 5);
     }
 }

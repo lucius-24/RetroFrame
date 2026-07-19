@@ -64,7 +64,7 @@ function StatusBar({
     { immediate: true },
   );
   return (
-    <div className="status-bar">
+    <div className="status-bar home-status-bar">
       <span className="status-dot" /> {sceneName}
       <span className="status-sep">│</span> THEME {themeName}
       <span className="status-sep">│</span> MEMORY {memory?.used_display || "—"} /{" "}
@@ -77,7 +77,8 @@ function StatusBar({
 }
 
 export function HomePage() {
-  const [version, setVersion] = useState("0.1.0");
+  const [version, setVersion] = useState("1.0.0");
+  const versionLabel = version.endsWith(".0") ? version.slice(0, -2) : version;
   const [scene, setScene] = useState<SceneConfig>(getCurrentScene());
   const [themeIdx, setThemeIdx] = useState(0);
   const [overlay, setOverlay] = useState<
@@ -87,37 +88,37 @@ export function HomePage() {
   const [showWin, setShowWin] = useState(false);
   const [winState, setWinState] = useState({ top: false, frame: false, fs: false, cursor: false });
 
+  const syncScene = useCallback((next: SceneConfig) => {
+    setScene(next);
+    const idx = BUILTIN_THEMES.findIndex((theme) => theme.id === next.theme);
+    if (idx >= 0) {
+      setThemeIdx(idx);
+      applyTheme(BUILTIN_THEMES[idx]);
+    }
+  }, []);
+
   // Init scene store (loads saved/custom scenes), then sync theme from current scene
   // memory 轮询已下沉到 StatusBar 子组件，避免每 3s 触发整个 HomePage + 所有 widget 重渲染
   useEffect(() => {
+    let disposed = false;
     initScene()
       .then(() => {
-        const s = getCurrentScene();
-        setScene(s);
-        const idx = BUILTIN_THEMES.findIndex((t) => t.id === s.theme);
-        if (idx >= 0) {
-          setThemeIdx(idx);
-          applyTheme(BUILTIN_THEMES[idx]);
-        }
+        if (!disposed) syncScene(getCurrentScene());
       })
       .catch(() => {});
     getAppVersion()
       .then(setVersion)
       .catch(() => {});
-  }, []);
+    return () => {
+      disposed = true;
+    };
+  }, [syncScene]);
 
   // Subscribe to scene changes from SceneTemplate page
   useEffect(() => {
-    const unsub = onSceneChange((next: SceneConfig) => {
-      setScene(next);
-      const idx = BUILTIN_THEMES.findIndex((t) => t.id === next.theme);
-      if (idx >= 0) {
-        setThemeIdx(idx);
-        applyTheme(BUILTIN_THEMES[idx]);
-      }
-    });
+    const unsub = onSceneChange(syncScene);
     return unsub;
-  }, []);
+  }, [syncScene]);
 
   // 监听自动化规则触发的事件
   useEffect(() => {
@@ -134,13 +135,14 @@ export function HomePage() {
     register(
       listen<string>("automation-switch-scene", (e) => {
         const sceneId = e.payload;
-        setCurrentScene(sceneId);
-        setScene(getCurrentScene());
+        void setCurrentScene(sceneId)
+          .then(setScene)
+          .catch(() => undefined);
       }),
     );
     register(
-      listen<string>("automation-notify", (e) => {
-        notify("info", "自动化规则已触发", e.payload, true);
+      listen<{ title: string; message: string }>("automation-notify", (e) => {
+        notify("info", e.payload.title || "自动化规则已触发", e.payload.message, true);
       }),
     );
     // 崩溃恢复：检测到上次非正常退出时提示用户（PRD 9.16）
@@ -250,8 +252,9 @@ export function HomePage() {
             className="header-btn"
             aria-pressed={showScene}
             onClick={() => setShowScene(!showScene)}
+            title="管理、切换和编辑场景布局"
           >
-            🎭 场景模板
+            🎭 场景
           </button>
           <button className="header-btn" onClick={() => setOverlay("widgets")}>
             🧩 组件
@@ -262,17 +265,19 @@ export function HomePage() {
           <button className="header-btn" onClick={() => setOverlay("automation")}>
             ⚡ 规则
           </button>
-          <button className="header-btn" onClick={() => setOverlay("diagnostics")}>
-            🩺 诊断
-          </button>
-          <span className="app-version">v{version}</span>
         </nav>
       </header>
 
       <main className="app-main">
         {showScene && (
           <div className="overlay-page">
-            <SceneTemplate onBack={() => setShowScene(false)} />
+            <SceneTemplate
+              onBack={() => {
+                syncScene(getCurrentScene());
+                setShowScene(false);
+              }}
+              onSceneSelected={syncScene}
+            />
           </div>
         )}
         {showWin && (
@@ -345,7 +350,7 @@ export function HomePage() {
           sceneName={scene.name}
           themeName={BUILTIN_THEMES[themeIdx].name}
           widgetCount={scene.widgets.length}
-          version={version}
+          version={versionLabel}
         />
       </main>
 
@@ -364,6 +369,7 @@ export function HomePage() {
           <SettingsPage
             onBack={closeOverlay}
             onOpenDataSources={() => setOverlay("datasources")}
+            onOpenDiagnostics={() => setOverlay("diagnostics")}
             themeIdx={themeIdx}
             onThemeChange={handleTheme}
           />
@@ -376,7 +382,7 @@ export function HomePage() {
       )}
       {overlay === "diagnostics" && (
         <div className="overlay-page">
-          <DiagnosticsPage onBack={closeOverlay} />
+          <DiagnosticsPage onBack={() => setOverlay("settings")} />
         </div>
       )}
       {overlay === "datasources" && (

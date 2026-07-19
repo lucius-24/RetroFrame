@@ -147,6 +147,8 @@ let allScenes: SceneConfig[] = cloneScenes(BUILTIN_SCENES);
 let currentSceneId = "default";
 let listeners: Array<(scene: SceneConfig) => void> = [];
 let overriddenBuiltInIds = new Set<string>();
+let initializationPromise: Promise<void> | null = null;
+let selectionRevision = 0;
 
 export function getAllScenes(): SceneConfig[] {
   // UI consumers need a new snapshot after every mutation. Returning the
@@ -158,13 +160,23 @@ export function getCurrentScene(): SceneConfig {
   return allScenes.find((s) => s.id === currentSceneId) || allScenes[0];
 }
 
-export function setCurrentScene(sceneId: string) {
+function publishScene(scene: SceneConfig) {
+  const snapshot = cloneScenes([scene])[0];
+  listeners.forEach((listener) => listener(snapshot));
+  return snapshot;
+}
+
+export async function setCurrentScene(sceneId: string): Promise<SceneConfig> {
+  const scene = allScenes.find((item) => item.id === sceneId);
+  if (!scene) return cloneScenes([getCurrentScene()])[0];
+
+  await invoke("set_setting", { key: "current_scene", value: JSON.stringify(sceneId) });
   currentSceneId = sceneId;
-  const scene = getCurrentScene();
+  selectionRevision += 1;
   const theme = BUILTIN_THEMES.find((t) => t.id === scene.theme);
   if (theme) applyTheme(theme);
-  listeners.forEach((l) => l(scene));
-  invoke("set_setting", { key: "current_scene", value: JSON.stringify(sceneId) }).catch(() => {});
+  const snapshot = publishScene(scene);
+  return snapshot;
 }
 
 export function onSceneChange(listener: (scene: SceneConfig) => void) {
@@ -174,18 +186,24 @@ export function onSceneChange(listener: (scene: SceneConfig) => void) {
   };
 }
 
-export async function createCustomScene(name: string, theme: string): Promise<SceneConfig> {
-  const scene: SceneConfig = {
-    id: `custom-${Date.now()}`,
-    name,
-    description: "自定义场景",
-    theme,
-    widgets: [],
-    isCustom: true,
-  };
-  allScenes.push(scene);
-  await saveCustomScenes();
-  return scene;
+export async function renameCustomScene(sceneId: string, name: string): Promise<SceneConfig> {
+  const scene = allScenes.find((item) => item.id === sceneId);
+  if (!scene) throw new Error("Scene not found");
+  if (!scene.isCustom) throw new Error("Built-in scenes cannot be renamed");
+
+  const nextName = name.trim();
+  if (!nextName) throw new Error("Scene name cannot be empty");
+
+  const previousName = scene.name;
+  scene.name = nextName;
+  try {
+    await saveCustomScenes();
+  } catch (error) {
+    scene.name = previousName;
+    throw error;
+  }
+  if (scene.id === currentSceneId) listeners.forEach((listener) => listener(scene));
+  return cloneScenes([scene])[0];
 }
 
 export interface CustomSceneInput {
@@ -198,6 +216,7 @@ export interface CustomSceneInput {
 
 /** Persist a complete custom-scene draft in one operation. */
 export async function saveCustomScene(input: CustomSceneInput): Promise<SceneConfig> {
+  const previousScenes = cloneScenes(allScenes);
   const existing = input.id ? allScenes.find((scene) => scene.id === input.id) : undefined;
   if (existing && !existing.isCustom) {
     throw new Error("Built-in scenes cannot be overwritten");
@@ -218,90 +237,14 @@ export async function saveCustomScene(input: CustomSceneInput): Promise<SceneCon
   scene.isCustom = true;
 
   if (!existing) allScenes.push(scene);
-  await saveCustomScenes();
+  try {
+    await saveCustomScenes();
+  } catch (error) {
+    allScenes = previousScenes;
+    throw error;
+  }
   if (scene.id === currentSceneId) listeners.forEach((listener) => listener(scene));
   return cloneScenes([scene])[0];
-}
-
-function rectanglesOverlap(a: Pick<WidgetSlot, "x" | "y" | "w" | "h">, b: WidgetSlot) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
-function findAvailableSlot(widgets: WidgetSlot[], w: number, h: number) {
-  for (let y = 0; y <= SCENE_GRID.rows - h; y += 1) {
-    for (let x = 0; x <= SCENE_GRID.columns - w; x += 1) {
-      const candidate = { x, y, w, h };
-      if (!widgets.some((widget) => rectanglesOverlap(candidate, widget))) return { x, y };
-    }
-  }
-  return null;
-}
-
-export function canPlaceWidgetInScene(
-  scene: SceneConfig,
-  size: SceneWidgetSizeKey,
-  excludingSlotId?: string,
-) {
-  const preset = SCENE_WIDGET_SIZES[size];
-  const widgets = excludingSlotId
-    ? scene.widgets.filter((widget) => widget.id !== excludingSlotId)
-    : scene.widgets;
-  return findAvailableSlot(widgets, preset.w, preset.h) !== null;
-}
-
-export async function addWidgetToScene(
-  sceneId: string,
-  widgetId: string,
-  size: SceneWidgetSizeKey = "small",
-): Promise<boolean> {
-  const scene = allScenes.find((s) => s.id === sceneId);
-  if (!scene) return false;
-  const preset = SCENE_WIDGET_SIZES[size];
-  const position = findAvailableSlot(scene.widgets, preset.w, preset.h);
-  if (!position) return false;
-  scene.widgets.push({
-    id: `w-${Date.now()}-${scene.widgets.length}`,
-    widgetId,
-    ...position,
-    w: preset.w,
-    h: preset.h,
-  });
-  await saveCustomScenes();
-  if (sceneId === currentSceneId) listeners.forEach((l) => l(scene));
-  return true;
-}
-
-export async function resizeWidgetInScene(
-  sceneId: string,
-  slotId: string,
-  size: SceneWidgetSizeKey,
-): Promise<boolean> {
-  const scene = allScenes.find((item) => item.id === sceneId);
-  const widget = scene?.widgets.find((item) => item.id === slotId);
-  if (!scene || !widget) return false;
-  const preset = SCENE_WIDGET_SIZES[size];
-  const otherWidgets = scene.widgets.filter((item) => item.id !== slotId);
-  const currentPlacement = { x: widget.x, y: widget.y, w: preset.w, h: preset.h };
-  const fitsAtCurrentPosition =
-    currentPlacement.x + preset.w <= SCENE_GRID.columns &&
-    currentPlacement.y + preset.h <= SCENE_GRID.rows &&
-    !otherWidgets.some((item) => rectanglesOverlap(currentPlacement, item));
-  const position = fitsAtCurrentPosition
-    ? { x: widget.x, y: widget.y }
-    : findAvailableSlot(otherWidgets, preset.w, preset.h);
-  if (!position) return false;
-  Object.assign(widget, position, { w: preset.w, h: preset.h });
-  await saveCustomScenes();
-  if (sceneId === currentSceneId) listeners.forEach((listener) => listener(scene));
-  return true;
-}
-
-export async function removeWidgetFromScene(sceneId: string, slotId: string) {
-  const scene = allScenes.find((s) => s.id === sceneId);
-  if (!scene) return;
-  scene.widgets = scene.widgets.filter((w) => w.id !== slotId);
-  await saveCustomScenes();
-  if (sceneId === currentSceneId) listeners.forEach((l) => l(scene));
 }
 
 export async function replaceSceneWidgets(sceneId: string, widgets: WidgetSlot[]) {
@@ -319,18 +262,34 @@ export async function replaceSceneWidgets(sceneId: string, widgets: WidgetSlot[]
 }
 
 export async function deleteCustomScene(sceneId: string) {
-  allScenes = allScenes.filter((s) => s.id !== sceneId);
-  if (currentSceneId === sceneId) setCurrentScene("default");
-  await saveCustomScenes();
+  const scene = allScenes.find((item) => item.id === sceneId);
+  if (!scene?.isCustom) throw new Error("Custom scene not found");
+
+  const previousScenes = cloneScenes(allScenes);
+  const previousSceneId = currentSceneId;
+  allScenes = allScenes.filter((item) => item.id !== sceneId);
+  try {
+    await saveCustomScenes();
+    if (previousSceneId === sceneId) await setCurrentScene("default");
+  } catch (error) {
+    allScenes = previousScenes;
+    currentSceneId = previousSceneId;
+    // A failed current-scene write may follow a successful custom-scene write.
+    // Restore both persisted values on a best-effort basis before surfacing the error.
+    await Promise.allSettled([
+      saveCustomScenes(),
+      invoke("set_setting", {
+        key: "current_scene",
+        value: JSON.stringify(previousSceneId),
+      }),
+    ]);
+    throw error;
+  }
 }
 
 async function saveCustomScenes() {
   const custom = allScenes.filter((s) => s.isCustom);
-  try {
-    await invoke("set_setting", { key: "custom_scenes", value: JSON.stringify(custom) });
-  } catch (e) {
-    console.error("Save failed:", e);
-  }
+  await invoke("set_setting", { key: "custom_scenes", value: JSON.stringify(custom) });
 }
 
 async function loadCustomScenes() {
@@ -387,9 +346,11 @@ async function loadCustomScenes() {
   }
 }
 
-export async function initScene() {
+async function initializeScene() {
+  const revisionAtStart = selectionRevision;
+
   if (!isTauri()) {
-    currentSceneId = "default";
+    if (selectionRevision === revisionAtStart) currentSceneId = "default";
     const previewTheme = BUILTIN_THEMES.find((theme) => theme.id === getCurrentScene().theme);
     if (previewTheme) applyTheme(previewTheme);
     return;
@@ -403,7 +364,9 @@ export async function initScene() {
 
   try {
     const saved = await invoke<string>("get_setting", { key: "current_scene" });
-    if (saved) {
+    // A user choice made while initialization was reading persisted settings
+    // always wins over the older value from disk.
+    if (selectionRevision === revisionAtStart && saved) {
       const id = JSON.parse(saved);
       const found = allScenes.find((s) => s.id === id);
       if (found && found.widgets.length > 0) {
@@ -414,7 +377,7 @@ export async function initScene() {
     }
   } catch (e) {
     console.error("Failed to load current scene:", e);
-    currentSceneId = "default";
+    if (selectionRevision === revisionAtStart) currentSceneId = "default";
   }
 
   const scene = getCurrentScene();
@@ -424,4 +387,14 @@ export async function initScene() {
 
   const theme = BUILTIN_THEMES.find((t) => t.id === getCurrentScene().theme);
   if (theme) applyTheme(theme);
+}
+
+/**
+ * Initialize once per application lifetime. React StrictMode mounts effects
+ * twice in development; sharing this promise prevents two stale database reads
+ * from racing with a user's scene selection.
+ */
+export function initScene(): Promise<void> {
+  if (!initializationPromise) initializationPromise = initializeScene();
+  return initializationPromise;
 }

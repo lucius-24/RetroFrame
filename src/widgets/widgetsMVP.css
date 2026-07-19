@@ -147,17 +147,20 @@
   padding: 6px 8px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 38%, transparent);
+  box-shadow: inset 2px 0 0 transparent;
 }
 
 .sub-urgent {
-  border-color: rgba(255, 68, 102, 0.3);
-  background: rgba(255, 68, 102, 0.05);
+  border-color: color-mix(in srgb, var(--border) 42%, transparent);
+  background: color-mix(in srgb, var(--neon-red) 2.5%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--neon-red) 68%, transparent);
 }
 
 .sub-warning {
-  border-color: rgba(255, 204, 0, 0.3);
-  background: rgba(255, 204, 0, 0.05);
+  border-color: color-mix(in srgb, var(--border) 42%, transparent);
+  background: color-mix(in srgb, var(--neon-yellow) 2%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--neon-yellow) 58%, transparent);
 }
 
 .sub-item-left {

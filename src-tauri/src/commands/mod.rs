@@ -1,5 +1,6 @@
 //! Tauri IPC command definitions.
 
+use crate::audio_spectrum::{AudioSpectrumFrame, AudioSpectrumState};
 use crate::database::album_repo::{Album, CreateAlbumInput, UpdateAlbumInput};
 use crate::database::media_repo::MediaItem;
 use crate::database::models::{CreateSceneInput, Scene, UpdateSceneInput};
@@ -17,6 +18,30 @@ use std::path::Path;
 use tauri::{Manager, State};
 
 const MAX_CONFIG_BYTES: usize = 8 * 1024 * 1024;
+
+/// Start or switch the shared native audio analyzer. Repeated calls for the
+/// same source reuse the existing stream, allowing scene and desktop widgets
+/// to consume one capture pipeline.
+#[tauri::command]
+pub fn start_audio_spectrum(
+    source: String,
+    state: State<'_, AudioSpectrumState>,
+) -> Result<AudioSpectrumFrame, String> {
+    state.start(&source)
+}
+
+/// Return the most recent FFT frame without blocking on audio I/O.
+#[tauri::command]
+pub fn get_audio_spectrum(state: State<'_, AudioSpectrumState>) -> AudioSpectrumFrame {
+    state.snapshot()
+}
+
+/// Release one spectrum consumer and stop capture after the final consumer
+/// leaves demo/preview mode or unmounts.
+#[tauri::command]
+pub fn stop_audio_spectrum(state: State<'_, AudioSpectrumState>) -> AudioSpectrumFrame {
+    state.release()
+}
 
 fn atomic_write(path: &Path, content: &[u8]) -> AppResult<()> {
     let parent = path
@@ -605,7 +630,7 @@ pub async fn fetch_github_repo(owner: String, repo: String) -> AppResult<serde_j
 
     let body = client
         .get(&url)
-        .header("User-Agent", "RetroFrame/0.1.0")
+        .header("User-Agent", "RetroFrame/1.0.0")
         .send()
         .await
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?

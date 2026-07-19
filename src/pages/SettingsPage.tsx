@@ -4,22 +4,26 @@
  * Full interactive settings with toggles, selects, actions.
  */
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { applyTheme, BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { getErrorMessage } from "../shared/errors";
 import { notify } from "../shared/notifications";
 import {
   applyAppearanceSettings,
+  broadcastMarketColorMode,
   parseStoredBoolean,
   parseStoredString,
   readAppearanceSettings,
   type AnimationLevel,
 } from "../shared/appSettings";
+import { type MarketColorMode } from "../shared/marketColors";
+import { PageHeader } from "../shared/PageHeader";
 
 interface SettingsPageProps {
   onBack: () => void;
   onOpenDataSources: () => void;
+  onOpenDiagnostics: () => void;
   themeIdx: number;
   onThemeChange: (idx: number) => void;
 }
@@ -27,6 +31,7 @@ interface SettingsPageProps {
 export function SettingsPage({
   onBack,
   onOpenDataSources,
+  onOpenDiagnostics,
   themeIdx,
   onThemeChange,
 }: SettingsPageProps) {
@@ -36,9 +41,12 @@ export function SettingsPage({
   const [animationLevel, setAnimationLevel] = useState<AnimationLevel>("full");
   const [lowPower, setLowPower] = useState(false);
   const [transparency, setTransparency] = useState(true);
+  const [marketColorMode, setMarketColorMode] = useState<MarketColorMode>("mainland");
   const [dbVersion, setDbVersion] = useState("—");
   const [appVersion, setAppVersion] = useState("—");
   const [hourFormat, setHourFormat] = useState("24h");
+  const saveQueues = useRef<Record<string, Promise<void>>>({});
+  const saveRevisions = useRef<Record<string, number>>({});
   const [updateState, setUpdateState] = useState<{
     checking: boolean;
     available: boolean;
@@ -69,6 +77,7 @@ export function SettingsPage({
         setAnimationLevel(appearance.animationLevel);
         setTransparency(appearance.transparency);
         setLowPower(appearance.lowPower);
+        setMarketColorMode(appearance.marketColorMode);
       })
       .catch(() => {});
 
@@ -105,14 +114,28 @@ export function SettingsPage({
     }
   }, []);
 
-  const save = async (key: string, value: string | boolean) => {
+  const save = async (
+    key: string,
+    value: string | boolean,
+  ): Promise<"saved" | "failed" | "superseded"> => {
+    const revision = (saveRevisions.current[key] ?? 0) + 1;
+    saveRevisions.current[key] = revision;
+    const previous = saveQueues.current[key] ?? Promise.resolve();
+    const operation = previous.then(() =>
+      invoke("set_setting", { key, value: JSON.stringify(value) }),
+    );
+    saveQueues.current[key] = operation.then(
+      () => undefined,
+      () => undefined,
+    );
     try {
-      await invoke("set_setting", { key, value: JSON.stringify(value) });
-      return true;
+      await operation;
+      return "saved";
     } catch (e) {
+      if (saveRevisions.current[key] !== revision) return "superseded";
       console.error("Save failed:", e);
       notify("error", "保存设置失败", getErrorMessage(e), false);
-      return false;
+      return "failed";
     }
   };
 
@@ -174,13 +197,7 @@ export function SettingsPage({
 
   return (
     <div className="app">
-      <header className="app-header">
-        <button className="header-btn" onClick={onBack}>
-          ← 返回
-        </button>
-        <h1>设置</h1>
-        <span />
-      </header>
+      <PageHeader title="设置" onBack={onBack} />
       <main className="app-main">
         {/* 通用 */}
         <div className="settings-section">
@@ -198,7 +215,7 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = startMinimized;
               setStartMinimized(v);
-              if (!(await save("start_minimized", v))) setStartMinimized(previous);
+              if ((await save("start_minimized", v)) === "failed") setStartMinimized(previous);
             }}
           />
           <SettingsToggle
@@ -208,7 +225,7 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = closeToTray;
               setCloseToTray(v);
-              if (!(await save("close_to_tray", v))) setCloseToTray(previous);
+              if ((await save("close_to_tray", v)) === "failed") setCloseToTray(previous);
             }}
           />
           <SettingsSelect
@@ -222,7 +239,7 @@ export function SettingsPage({
                 onThemeChange(idx);
                 applyTheme(BUILTIN_THEMES[idx]);
               }
-              if (!(await save("theme", v)) && previousIdx >= 0) {
+              if ((await save("theme", v)) === "failed" && previousIdx >= 0) {
                 onThemeChange(previousIdx);
                 applyTheme(BUILTIN_THEMES[previousIdx]);
               }
@@ -238,7 +255,7 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = hourFormat;
               setHourFormat(v);
-              if (!(await save("hour_format", v))) setHourFormat(previous);
+              if ((await save("hour_format", v)) === "failed") setHourFormat(previous);
             }}
           />
         </div>
@@ -258,10 +275,50 @@ export function SettingsPage({
               const previous = animationLevel;
               const next = v as AnimationLevel;
               setAnimationLevel(next);
-              applyAppearanceSettings({ animationLevel: next, transparency, lowPower });
-              if (!(await save("animation_level", next))) {
+              applyAppearanceSettings({
+                animationLevel: next,
+                transparency,
+                lowPower,
+                marketColorMode,
+              });
+              if ((await save("animation_level", next)) === "failed") {
                 setAnimationLevel(previous);
-                applyAppearanceSettings({ animationLevel: previous, transparency, lowPower });
+                applyAppearanceSettings({
+                  animationLevel: previous,
+                  transparency,
+                  lowPower,
+                  marketColorMode,
+                });
+              }
+            }}
+          />
+          <SettingsSelect
+            label="行情涨跌颜色"
+            value={marketColorMode}
+            options={[
+              { value: "mainland", label: "内地模式 · 红涨绿跌" },
+              { value: "international", label: "国际模式 · 绿涨红跌" },
+            ]}
+            onChange={async (v) => {
+              const previous = marketColorMode;
+              const next = v as MarketColorMode;
+              setMarketColorMode(next);
+              applyAppearanceSettings({
+                animationLevel,
+                transparency,
+                lowPower,
+                marketColorMode: next,
+              });
+              if ((await save("market_color_mode", next)) === "failed") {
+                setMarketColorMode(previous);
+                applyAppearanceSettings({
+                  animationLevel,
+                  transparency,
+                  lowPower,
+                  marketColorMode: previous,
+                });
+              } else {
+                void broadcastMarketColorMode(next).catch(() => undefined);
               }
             }}
           />
@@ -272,10 +329,20 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = transparency;
               setTransparency(v);
-              applyAppearanceSettings({ animationLevel, transparency: v, lowPower });
-              if (!(await save("transparency", v))) {
+              applyAppearanceSettings({
+                animationLevel,
+                transparency: v,
+                lowPower,
+                marketColorMode,
+              });
+              if ((await save("transparency", v)) === "failed") {
                 setTransparency(previous);
-                applyAppearanceSettings({ animationLevel, transparency: previous, lowPower });
+                applyAppearanceSettings({
+                  animationLevel,
+                  transparency: previous,
+                  lowPower,
+                  marketColorMode,
+                });
               }
             }}
           />
@@ -286,10 +353,20 @@ export function SettingsPage({
             onChange={async (v) => {
               const previous = lowPower;
               setLowPower(v);
-              applyAppearanceSettings({ animationLevel, transparency, lowPower: v });
-              if (!(await save("low_power", v))) {
+              applyAppearanceSettings({
+                animationLevel,
+                transparency,
+                lowPower: v,
+                marketColorMode,
+              });
+              if ((await save("low_power", v)) === "failed") {
                 setLowPower(previous);
-                applyAppearanceSettings({ animationLevel, transparency, lowPower: previous });
+                applyAppearanceSettings({
+                  animationLevel,
+                  transparency,
+                  lowPower: previous,
+                  marketColorMode,
+                });
               }
             }}
           />
@@ -353,7 +430,15 @@ export function SettingsPage({
         <div className="settings-section">
           <div className="settings-title">隐私与安全</div>
           <SettingsInfo label="数据收集" value="不收集或上传使用数据" />
-          <SettingsInfo label="诊断日志" value="仅保存在本地，不自动上传" />
+          <div className="settings-row">
+            <div>
+              <div className="settings-label">诊断与日志</div>
+              <div className="settings-desc">查看运行信息，复制或导出诊断包</div>
+            </div>
+            <button className="settings-action-btn" onClick={onOpenDiagnostics}>
+              打开诊断
+            </button>
+          </div>
           <SettingsInfo label="API Key" value="当前数据源无需密钥" />
           <SettingsInfo label="本地数据加密" value="未启用" />
         </div>

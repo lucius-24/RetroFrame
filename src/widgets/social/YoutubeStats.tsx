@@ -97,11 +97,23 @@ export function YoutubeStats({
           <div className="social-edit">
             <input
               className="social-input"
+              aria-label="YouTube 频道"
               value={editChannel}
               onChange={(e) => setEditChannel(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void saveChannel();
+                if (e.key === "Escape") setEditing(false);
+              }}
               placeholder="@handle 或 channel/UC..."
+              autoFocus
             />
-            <button className="social-save" onClick={saveChannel}>
+            <button
+              type="button"
+              className="social-save"
+              onClick={saveChannel}
+              aria-label="确认频道修改"
+              title="确认频道修改"
+            >
               ✓
             </button>
           </div>
@@ -115,7 +127,9 @@ export function YoutubeStats({
             title="点击修改频道"
           >
             {data?.title || channelId}
-            <button className="social-edit-btn">✎</button>
+            <button type="button" className="social-edit-btn" aria-label="编辑 YouTube 频道">
+              ✎
+            </button>
           </div>
         )}
       </div>

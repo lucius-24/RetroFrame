@@ -2,8 +2,9 @@
  * MonthCalendar Widget — 月历组件
  * 显示当前月份的日历网格，高亮今天
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
+import { getCalendarLunarDay, getCalendarLunarHeader } from "./calendarLunar";
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -22,16 +23,26 @@ export function MonthCalendar({ className = "" }: { className?: string }) {
   // 当月天数
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // 构建日历单元格（前置空格 + 日期 + 后置空格）
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
+  // 农历和节气只会在月份或日期变化时重新计算。
+  const cells = useMemo(() => {
+    const result: ({ day: number; lunar: ReturnType<typeof getCalendarLunarDay> } | null)[] = [];
+    for (let i = 0; i < firstDay; i++) result.push(null);
+    for (let day = 1; day <= daysInMonth; day++) {
+      result.push({ day, lunar: getCalendarLunarDay(year, month + 1, day) });
+    }
+    while (result.length % 7 !== 0) result.push(null);
+    return result;
+  }, [daysInMonth, firstDay, month, year]);
+
+  const lunarHeader = useMemo(() => getCalendarLunarHeader(date), [date]);
 
   return (
     <div className={`month-calendar ${className}`}>
       <div className="mc-header">
-        {year}年{month + 1}月
+        <span className="mc-heading">
+          {year}年{month + 1}月
+        </span>
+        <span className="mc-header-lunar">{lunarHeader}</span>
       </div>
       <div className="mc-grid">
         {WEEKDAYS.map((w) => (
@@ -39,12 +50,18 @@ export function MonthCalendar({ className = "" }: { className?: string }) {
             {w}
           </div>
         ))}
-        {cells.map((d, i) => (
+        {cells.map((cell, i) => (
           <div
             key={i}
-            className={`mc-cell ${d === null ? "mc-empty" : ""} ${d === today ? "mc-today" : ""}`}
+            className={`mc-cell ${cell === null ? "mc-empty" : ""} ${cell?.day === today ? "mc-today" : ""} ${cell ? `mc-${cell.lunar.tone}` : ""}`}
+            title={cell?.lunar.title}
           >
-            {d ?? ""}
+            {cell && (
+              <>
+                <span className="mc-solar-day">{cell.day}</span>
+                <span className="mc-lunar-day">{cell.lunar.label}</span>
+              </>
+            )}
           </div>
         ))}
       </div>

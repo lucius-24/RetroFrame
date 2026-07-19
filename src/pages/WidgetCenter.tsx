@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { WidgetRenderer } from "../widgets";
 import { WIDGET_CATALOG, WIDGET_CATEGORIES, type WidgetInfo } from "../widgets/catalog";
 import { FitScaler } from "../shared/FitScaler";
+import { PageHeader } from "../shared/PageHeader";
 
 const CATEGORIES = WIDGET_CATEGORIES;
 
@@ -55,37 +56,38 @@ export function WidgetCenter({ onSelect, onClose }: WidgetCenterProps) {
       aria-modal="true"
       aria-labelledby="widget-center-title"
     >
-      <div className="wc-header">
-        <div className="wc-header-leading">
-          <button className="header-btn wc-back" onClick={onClose}>
-            ← 返回
-          </button>
-          <h2 id="widget-center-title">组件中心</h2>
-        </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button
-            className={`wc-mode-btn ${viewMode === "grid" ? "active" : ""}`}
-            aria-label="网格模式"
-            aria-pressed={viewMode === "grid"}
-            onClick={() => setViewMode("grid")}
-            title="网格模式"
-          >
-            ▦
-          </button>
-          <button
-            className={`wc-mode-btn ${viewMode === "preview" ? "active" : ""}`}
-            aria-label="预览模式"
-            aria-pressed={viewMode === "preview"}
-            onClick={() => setViewMode("preview")}
-            title="预览模式"
-          >
-            ▣
-          </button>
-          <button className="wc-close" aria-label="关闭组件中心" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        className="wc-header"
+        title="组件中心"
+        subtitle="浏览并添加桌面组件"
+        titleId="widget-center-title"
+        onBack={onClose}
+        actions={
+          <>
+            <button
+              className={`wc-mode-btn ${viewMode === "grid" ? "active" : ""}`}
+              aria-label="网格模式"
+              aria-pressed={viewMode === "grid"}
+              onClick={() => setViewMode("grid")}
+              title="网格模式"
+            >
+              ▦
+            </button>
+            <button
+              className={`wc-mode-btn ${viewMode === "preview" ? "active" : ""}`}
+              aria-label="预览模式"
+              aria-pressed={viewMode === "preview"}
+              onClick={() => setViewMode("preview")}
+              title="预览模式"
+            >
+              ▣
+            </button>
+            <button className="wc-close" aria-label="关闭组件中心" onClick={onClose}>
+              ✕
+            </button>
+          </>
+        }
+      />
 
       <div className="wc-search">
         <input

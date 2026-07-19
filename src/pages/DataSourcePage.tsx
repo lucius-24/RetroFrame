@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
 import { getErrorMessage } from "../shared/errors";
+import { PageHeader } from "../shared/PageHeader";
 
 interface DataSourcePageProps {
   onBack: () => void;
@@ -221,20 +222,21 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <button className="header-btn" onClick={onBack}>
-          ← 返回
-        </button>
-        <h1>数据源中心</h1>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="header-btn" onClick={reload} disabled={loading}>
-            {loading ? "刷新中..." : "🔄 刷新"}
-          </button>
-          <button className="header-btn" onClick={openCreate} disabled={editorMode !== "none"}>
-            ➕ 新建
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="数据源中心"
+        subtitle="管理组件使用的外部数据连接"
+        onBack={onBack}
+        actions={
+          <>
+            <button className="header-btn" onClick={reload} disabled={loading}>
+              {loading ? "刷新中..." : "🔄 刷新"}
+            </button>
+            <button className="header-btn" onClick={openCreate} disabled={editorMode !== "none"}>
+              ➕ 新建
+            </button>
+          </>
+        }
+      />
       <main className="app-main">
         {editorMode !== "none" && (
           <div className="settings-section">

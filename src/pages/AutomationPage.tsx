@@ -1,593 +1,649 @@
-/**
- * Automation Rules UI (PRD Section 9.17).
- * 模板化创建 + 可视化规则列表，降低使用门槛。
- */
-
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { notify } from "../shared/notifications";
 import { getErrorMessage } from "../shared/errors";
 import { getAllScenes } from "../features/scene/sceneStore";
-import { WIDGET_BY_ID, WIDGET_CATALOG } from "../widgets/catalog";
+import { PageHeader } from "../shared/PageHeader";
 
-interface Rule {
+type RunStatus = "success" | "failed";
+
+interface ScheduleTrigger {
+  type: "schedule";
+  time: string;
+  weekdays?: number[];
+}
+
+type RuleAction =
+  | { type: "switch_scene"; sceneId: string }
+  | { type: "notification"; message: string }
+  | { type: "open_url"; url: string };
+
+interface AutomationRule {
   id: string;
   name: string;
-  triggerType: string;
-  triggerConfig: string;
-  actionType: string;
-  actionConfig: string;
+  trigger: ScheduleTrigger;
+  action: RuleAction;
   enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastRunAt?: string;
+  lastScheduledFor?: string;
+  lastStatus?: RunStatus;
+  lastMessage?: string;
+  nextRunAt?: string;
+}
+
+interface RuleExecution {
+  ruleId: string;
+  status: RunStatus;
+  message: string;
+  executedAt: string;
+  scheduledFor?: string;
+}
+
+interface AutomationRuntimeStatus {
+  running: boolean;
+  lastCheckAt?: string;
+  checkIntervalSeconds: number;
+  catchUpHours: number;
 }
 
 interface AutomationPageProps {
   onBack: () => void;
 }
 
-// ── 触发类型 ──
-const TRIGGER_TYPES: Record<string, { label: string; icon: string }> = {
-  time: { label: "定时触发", icon: "⏰" },
-  weekday: { label: "按星期", icon: "📅" },
-  startup: { label: "开机启动", icon: "🚀" },
-  manual: { label: "手动触发", icon: "👆" },
-};
+type TriggerMode = "daily" | "weekdays";
+type ActionType = RuleAction["type"];
 
-// ── 动作类型 ──
-const ACTION_TYPES: Record<string, { label: string; icon: string; field: string }> = {
-  switch_scene: { label: "切换场景", icon: "🎭", field: "scene_id" },
-  show_widget: { label: "显示组件", icon: "🧩", field: "widget_id" },
-  hide_widget: { label: "隐藏组件", icon: "👻", field: "widget_id" },
-  notify: { label: "发送通知", icon: "🔔", field: "message" },
-  open_url: { label: "打开网址", icon: "🔗", field: "url" },
-};
+interface RuleDraft {
+  id?: string;
+  name: string;
+  time: string;
+  triggerMode: TriggerMode;
+  weekdays: number[];
+  actionType: ActionType;
+  sceneId: string;
+  message: string;
+  url: string;
+  enabled: boolean;
+}
 
-// ── 规则模板：一键创建常见规则 ──
 interface RuleTemplate {
   id: string;
-  name: string;
-  desc: string;
   icon: string;
-  triggerType: string;
-  triggerConfig: Record<string, string>;
-  actionType: string;
-  actionConfig: Record<string, string>;
-  fields: TemplateField[];
+  name: string;
+  description: string;
+  draft: Omit<RuleDraft, "name">;
 }
 
-interface TemplateField {
-  key: string;
-  label: string;
-  placeholder: string;
-  type?: "text" | "time" | "select-scene" | "select-widget";
-  defaultValue?: string;
-}
+const WEEKDAYS = [
+  { value: 1, label: "一" },
+  { value: 2, label: "二" },
+  { value: 3, label: "三" },
+  { value: 4, label: "四" },
+  { value: 5, label: "五" },
+  { value: 6, label: "六" },
+  { value: 7, label: "日" },
+] as const;
+
+const BASE_DRAFT: Omit<RuleDraft, "name"> = {
+  time: "09:00",
+  triggerMode: "daily",
+  weekdays: [1, 2, 3, 4, 5],
+  actionType: "switch_scene",
+  sceneId: "",
+  message: "",
+  url: "",
+  enabled: true,
+};
 
 const RULE_TEMPLATES: RuleTemplate[] = [
   {
-    id: "tpl-daily-scene",
-    name: "每日定时切换场景",
-    desc: "每天指定时间自动切换到目标场景",
-    icon: "🌅",
-    triggerType: "time",
-    triggerConfig: { time: "09:00" },
-    actionType: "switch_scene",
-    actionConfig: { scene_id: "" },
-    fields: [
-      { key: "time", label: "触发时间", placeholder: "09:00", type: "time", defaultValue: "09:00" },
-      { key: "scene_id", label: "目标场景", placeholder: "选择场景", type: "select-scene" },
-    ],
+    id: "daily-scene",
+    icon: "◫",
+    name: "每日切换场景",
+    description: "每天在固定时间进入指定场景",
+    draft: { ...BASE_DRAFT },
   },
   {
-    id: "tpl-workday-notify",
-    name: "工作日提醒",
-    desc: "周一至周五指定时间发送桌面通知",
-    icon: "💼",
-    triggerType: "weekday",
-    triggerConfig: { days: "1,2,3,4,5", time: "18:00" },
-    actionType: "notify",
-    actionConfig: { message: "下班时间到了！" },
-    fields: [
-      { key: "time", label: "提醒时间", placeholder: "18:00", type: "time", defaultValue: "18:00" },
-      { key: "message", label: "提醒内容", placeholder: "下班时间到了！" },
-    ],
+    id: "workday-scene",
+    icon: "▦",
+    name: "工作日切换场景",
+    description: "周一至周五按时切换工作或休息场景",
+    draft: { ...BASE_DRAFT, time: "09:00", triggerMode: "weekdays" },
   },
   {
-    id: "tpl-startup-widget",
-    name: "开机显示组件",
-    desc: "系统启动时自动打开指定组件卡片",
-    icon: "🚀",
-    triggerType: "startup",
-    triggerConfig: {},
-    actionType: "show_widget",
-    actionConfig: { widget_id: "" },
-    fields: [{ key: "widget_id", label: "组件", placeholder: "选择组件", type: "select-widget" }],
+    id: "scheduled-notification",
+    icon: "◇",
+    name: "定时系统提醒",
+    description: "通过 Windows 系统通知发送提醒内容",
+    draft: {
+      ...BASE_DRAFT,
+      time: "18:00",
+      triggerMode: "weekdays",
+      actionType: "notification",
+      message: "该休息一下了",
+    },
   },
   {
-    id: "tpl-daily-url",
+    id: "scheduled-url",
+    icon: "↗",
     name: "定时打开网址",
-    desc: "每天指定时间自动打开一个网页",
-    icon: "🔗",
-    triggerType: "time",
-    triggerConfig: { time: "08:30" },
-    actionType: "open_url",
-    actionConfig: { url: "https://news.example.com" },
-    fields: [
-      { key: "time", label: "触发时间", placeholder: "08:30", type: "time", defaultValue: "08:30" },
-      { key: "url", label: "网址", placeholder: "https://..." },
-    ],
-  },
-  {
-    id: "tpl-manual-scene",
-    name: "一键切换场景（手动）",
-    desc: "创建一个手动按钮，随时切换场景",
-    icon: "🎭",
-    triggerType: "manual",
-    triggerConfig: {},
-    actionType: "switch_scene",
-    actionConfig: { scene_id: "" },
-    fields: [{ key: "scene_id", label: "目标场景", placeholder: "选择场景", type: "select-scene" }],
-  },
-  {
-    id: "tpl-custom",
-    name: "自定义规则",
-    desc: "自由组合触发条件与执行动作",
-    icon: "⚙️",
-    triggerType: "time",
-    triggerConfig: { time: "12:00" },
-    actionConfig: { message: "自定义通知" },
-    actionType: "notify",
-    fields: [],
+    description: "按时打开受安全校验的 HTTP/HTTPS 地址",
+    draft: {
+      ...BASE_DRAFT,
+      time: "08:30",
+      actionType: "open_url",
+      url: "https://",
+    },
   },
 ];
 
-const STORAGE_KEY = "automation_rules";
+const ACTION_META: Record<ActionType, { label: string; icon: string }> = {
+  switch_scene: { label: "切换场景", icon: "◫" },
+  notification: { label: "系统通知", icon: "◇" },
+  open_url: { label: "打开网址", icon: "↗" },
+};
+
+function actionDetail(action: RuleAction, sceneNames: Map<string, string>) {
+  if (action.type === "switch_scene") return sceneNames.get(action.sceneId) || action.sceneId;
+  if (action.type === "notification") return action.message;
+  return action.url;
+}
+
+function triggerDetail(trigger: ScheduleTrigger) {
+  if (!trigger.weekdays?.length) return `每天 ${trigger.time}`;
+  const labels = trigger.weekdays
+    .map((day) => WEEKDAYS.find((item) => item.value === day)?.label)
+    .filter(Boolean)
+    .join("、");
+  return `周${labels} ${trigger.time}`;
+}
+
+function displayDateTime(value?: string) {
+  if (!value) return "尚未执行";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+function draftFromRule(rule: AutomationRule): RuleDraft {
+  return {
+    id: rule.id,
+    name: rule.name,
+    time: rule.trigger.time,
+    triggerMode: rule.trigger.weekdays?.length ? "weekdays" : "daily",
+    weekdays: rule.trigger.weekdays?.length ? [...rule.trigger.weekdays] : [1, 2, 3, 4, 5],
+    actionType: rule.action.type,
+    sceneId: rule.action.type === "switch_scene" ? rule.action.sceneId : "",
+    message: rule.action.type === "notification" ? rule.action.message : "",
+    url: rule.action.type === "open_url" ? rule.action.url : "",
+    enabled: rule.enabled,
+  };
+}
 
 export function AutomationPage({ onBack }: AutomationPageProps) {
-  const [rules, setRules] = useState<Rule[]>([]);
-  const [activeTemplate, setActiveTemplate] = useState<RuleTemplate | null>(null);
-  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
-  const [ruleName, setRuleName] = useState("");
-  const [scenes, setScenes] = useState(getAllScenes());
+  const [rules, setRules] = useState<AutomationRule[]>([]);
+  const [draft, setDraft] = useState<RuleDraft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const [runtime, setRuntime] = useState<AutomationRuntimeStatus | null>(null);
+  const scenes = useMemo(() => getAllScenes(), []);
+  const sceneNames = useMemo(
+    () => new Map(scenes.map((scene) => [scene.id, scene.name])),
+    [scenes],
+  );
 
-  useEffect(() => {
-    invoke<string>("get_setting", { key: STORAGE_KEY })
-      .then((v) => {
-        try {
-          setRules(JSON.parse(v || "[]"));
-        } catch {
-          setRules([]);
-        }
-      })
-      .catch(() => setRules([]));
-    setScenes(getAllScenes());
+  const loadRules = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    try {
+      const [nextRules, nextRuntime] = await Promise.all([
+        invoke<AutomationRule[]>("list_automation_rules"),
+        invoke<AutomationRuntimeStatus>("get_automation_runtime_status"),
+      ]);
+      setRules(nextRules);
+      setRuntime(nextRuntime);
+    } catch (error) {
+      setRuntime(null);
+      notify("error", "自动化规则读取失败", getErrorMessage(error), false);
+    } finally {
+      if (!quiet) setLoading(false);
+    }
   }, []);
 
-  const saveRules = async (newRules: Rule[]) => {
-    try {
-      await invoke("set_setting", { key: STORAGE_KEY, value: JSON.stringify(newRules) });
-      setRules(newRules);
-      return true;
-    } catch (e) {
-      console.error("Save failed:", e);
-      notify("error", "自动化规则保存失败", getErrorMessage(e), false);
-      return false;
-    }
-  };
-
-  const startTemplate = (tpl: RuleTemplate) => {
-    setActiveTemplate(tpl);
-    setRuleName(tpl.name);
-    // 初始化字段值
-    const init: Record<string, string> = {};
-    // 合并触发与动作配置的字段
-    const allConfig = { ...tpl.triggerConfig, ...tpl.actionConfig };
-    for (const f of tpl.fields) {
-      init[f.key] = allConfig[f.key] || f.defaultValue || "";
-    }
-    setFieldValues(init);
-  };
-
-  const confirmCreate = async () => {
-    if (!activeTemplate || !ruleName.trim()) return;
-    const tpl = activeTemplate;
-
-    // 分离字段值到触发/动作配置
-    const triggerConfig: Record<string, string> = {};
-    const actionConfig: Record<string, string> = {};
-    for (const f of tpl.fields) {
-      const val = fieldValues[f.key] || "";
-      if (f.key in tpl.triggerConfig || ["time", "days"].includes(f.key)) {
-        triggerConfig[f.key] = val;
-      } else {
-        actionConfig[f.key] = val;
-      }
-    }
-    // 自定义模板：合并默认配置
-    if (tpl.id === "tpl-custom") {
-      if (tpl.triggerType === "time") {
-        triggerConfig.time = fieldValues.time || "12:00";
-      } else if (tpl.triggerType === "weekday") {
-        triggerConfig.time = fieldValues.time || "12:00";
-        triggerConfig.days = fieldValues.days || "1,2,3,4,5";
-      }
-      const actionField = ACTION_TYPES[tpl.actionType]?.field;
-      if (actionField) {
-        actionConfig[actionField] =
-          fieldValues[actionField] || (actionField === "message" ? "通知" : "");
-      }
-    }
-    const missingTemplateField = tpl.fields.find((field) => !fieldValues[field.key]?.trim());
-    if (missingTemplateField) {
-      notify("error", "无法创建规则", `请填写${missingTemplateField.label}`);
-      return;
-    }
-    const requiredActionField = ACTION_TYPES[tpl.actionType]?.field;
-    if (requiredActionField && !actionConfig[requiredActionField]?.trim()) {
-      notify("error", "无法创建规则", "请完整配置执行动作");
-      return;
-    }
-
-    const newRule: Rule = {
-      id: Date.now().toString(),
-      name: ruleName.trim(),
-      triggerType: tpl.triggerType,
-      triggerConfig: JSON.stringify(triggerConfig),
-      actionType: tpl.actionType,
-      actionConfig: JSON.stringify(actionConfig),
-      enabled: true,
+  useEffect(() => {
+    void loadRules();
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    listen("automation-rules-changed", () => void loadRules(true))
+      .then((cleanup) => {
+        if (disposed) cleanup();
+        else unlisten = cleanup;
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      unlisten?.();
     };
-    if (!(await saveRules([...rules, newRule]))) return;
-    setActiveTemplate(null);
-    setFieldValues({});
-    setRuleName("");
-    notify("success", "规则已创建", newRule.name);
+  }, [loadRules]);
+
+  const startTemplate = (template: RuleTemplate) => {
+    const firstScene = scenes[0]?.id || "";
+    setDraft({
+      ...template.draft,
+      weekdays: [...template.draft.weekdays],
+      sceneId: template.draft.sceneId || firstScene,
+      name: template.name,
+    });
   };
 
-  const toggleRule = async (id: string) => {
-    await saveRules(rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
-  };
-
-  const deleteRule = async (id: string) => {
-    const rule = rules.find((item) => item.id === id);
-    if (!window.confirm(`确定删除规则“${rule?.name || id}”吗？`)) return;
-    await saveRules(rules.filter((r) => r.id !== id));
-  };
-
-  const parseConfig = (s: string): Record<string, string> => {
-    try {
-      return JSON.parse(s || "{}");
-    } catch {
-      return {};
+  const saveDraft = async () => {
+    if (!draft) return;
+    if (!draft.name.trim()) {
+      notify("error", "无法保存规则", "请输入规则名称", false);
+      return;
     }
+    if (draft.triggerMode === "weekdays" && draft.weekdays.length === 0) {
+      notify("error", "无法保存规则", "请至少选择一天", false);
+      return;
+    }
+    const action: RuleAction =
+      draft.actionType === "switch_scene"
+        ? { type: "switch_scene", sceneId: draft.sceneId }
+        : draft.actionType === "notification"
+          ? { type: "notification", message: draft.message.trim() }
+          : { type: "open_url", url: draft.url.trim() };
+    setSaving(true);
+    try {
+      await invoke("save_automation_rule", {
+        input: {
+          id: draft.id,
+          name: draft.name.trim(),
+          trigger: {
+            type: "schedule",
+            time: draft.time,
+            weekdays: draft.triggerMode === "weekdays" ? [...draft.weekdays].sort() : undefined,
+          },
+          action,
+          enabled: draft.enabled,
+        },
+      });
+      setDraft(null);
+      await loadRules(true);
+      notify("success", draft.id ? "规则已更新" : "规则已创建", draft.name);
+    } catch (error) {
+      notify("error", "自动化规则保存失败", getErrorMessage(error), false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleRule = async (rule: AutomationRule) => {
+    try {
+      await invoke("set_automation_rule_enabled", { id: rule.id, enabled: !rule.enabled });
+      await loadRules(true);
+    } catch (error) {
+      notify("error", "规则状态更新失败", getErrorMessage(error), false);
+    }
+  };
+
+  const runRule = async (rule: AutomationRule) => {
+    setRunningId(rule.id);
+    try {
+      const execution = await invoke<RuleExecution>("run_automation_rule", { id: rule.id });
+      await loadRules(true);
+      notify(
+        execution.status === "success" ? "success" : "error",
+        execution.status === "success" ? "规则执行成功" : "规则执行失败",
+        execution.message,
+        execution.status === "success",
+      );
+    } catch (error) {
+      notify("error", "规则执行失败", getErrorMessage(error), false);
+    } finally {
+      setRunningId(null);
+    }
+  };
+
+  const deleteRule = async (rule: AutomationRule) => {
+    if (!window.confirm(`确定删除规则“${rule.name}”吗？`)) return;
+    try {
+      await invoke("delete_automation_rule", { id: rule.id });
+      await loadRules(true);
+      notify("info", "规则已删除", rule.name);
+    } catch (error) {
+      notify("error", "规则删除失败", getErrorMessage(error), false);
+    }
+  };
+
+  const toggleWeekday = (weekday: number) => {
+    if (!draft) return;
+    setDraft({
+      ...draft,
+      weekdays: draft.weekdays.includes(weekday)
+        ? draft.weekdays.filter((day) => day !== weekday)
+        : [...draft.weekdays, weekday],
+    });
   };
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <button className="header-btn" onClick={onBack}>
-          ← 返回
-        </button>
-        <h1>自动化规则</h1>
-        <span />
-      </header>
-      <main className="app-main">
-        {/* 规则列表 */}
-        {rules.length > 0 && (
-          <div className="settings-section">
-            <div className="settings-title">已创建规则（{rules.length}）</div>
+    <div className="app automation-page">
+      <PageHeader
+        title="自动化规则"
+        subtitle="后台持续运行 · 支持休眠补偿"
+        onBack={onBack}
+        actions={
+          <button className="header-btn" onClick={() => void loadRules()} disabled={loading}>
+            ↻ 刷新
+          </button>
+        }
+      />
+
+      <main className="app-main automation-main">
+        <section className="settings-section automation-runtime-strip" aria-label="自动化状态">
+          <div>
+            <span className={`automation-runtime-pulse ${runtime?.running ? "" : "offline"}`} />
+            后台规则服务
+            <strong className={runtime?.running ? "" : "offline"}>
+              {runtime?.running ? "运行中" : "未连接"}
+            </strong>
+          </div>
+          <span>
+            {runtime?.running
+              ? `每 ${runtime.checkIntervalSeconds} 秒检查 · 最长补偿 ${runtime.catchUpHours} 小时 · 上次检查 ${displayDateTime(runtime.lastCheckAt)}`
+              : "无法确认后台调度状态，请刷新或查看诊断"}
+          </span>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-title automation-section-title">
+            <span>规则运行台</span>
+            <span>{rules.length} 条规则</span>
+          </div>
+          {loading ? (
+            <div className="automation-empty">正在读取后台规则…</div>
+          ) : rules.length === 0 ? (
+            <div className="automation-empty">
+              <strong>还没有自动化规则</strong>
+              <span>从下方模板创建后，可立即运行验证效果。</span>
+            </div>
+          ) : (
             <div className="auto-rule-list">
               {rules.map((rule) => {
-                const tc = parseConfig(rule.triggerConfig);
-                const ac = parseConfig(rule.actionConfig);
-                const triggerLabel = TRIGGER_TYPES[rule.triggerType]?.label || rule.triggerType;
-                const actionLabel = ACTION_TYPES[rule.actionType]?.label || rule.actionType;
-                const triggerIcon = TRIGGER_TYPES[rule.triggerType]?.icon || "❓";
-                const actionIcon = ACTION_TYPES[rule.actionType]?.icon || "❓";
+                const actionMeta = ACTION_META[rule.action.type];
                 return (
-                  <div key={rule.id} className={`auto-rule-card ${rule.enabled ? "" : "disabled"}`}>
-                    <div className="auto-rule-flow">
-                      <div className="auto-rule-node auto-rule-trigger">
-                        <span className="auto-rule-icon">{triggerIcon}</span>
-                        <div className="auto-rule-node-text">
-                          <span className="auto-rule-node-label">{triggerLabel}</span>
-                          {(tc.time || tc.days) && (
+                  <article
+                    key={rule.id}
+                    className={`auto-rule-card ${rule.enabled ? "" : "disabled"}`}
+                  >
+                    <div className="auto-rule-card-main">
+                      <div className="auto-rule-identity">
+                        <span className="auto-rule-name">{rule.name}</span>
+                        <span
+                          className={`auto-rule-status ${rule.lastStatus || "idle"}`}
+                          title={rule.lastMessage || "尚未执行"}
+                        >
+                          {rule.lastStatus === "success"
+                            ? "上次成功"
+                            : rule.lastStatus === "failed"
+                              ? "上次失败"
+                              : "待验证"}
+                        </span>
+                      </div>
+                      <div className="auto-rule-flow">
+                        <div className="auto-rule-node auto-rule-trigger">
+                          <span className="auto-rule-icon">◷</span>
+                          <div className="auto-rule-node-text">
+                            <span className="auto-rule-node-label">计划</span>
                             <span className="auto-rule-node-detail">
-                              {tc.days && `星期${tc.days} `}
-                              {tc.time}
+                              {triggerDetail(rule.trigger)}
                             </span>
-                          )}
+                          </div>
+                        </div>
+                        <span className="auto-rule-arrow">→</span>
+                        <div className="auto-rule-node auto-rule-action">
+                          <span className="auto-rule-icon">{actionMeta.icon}</span>
+                          <div className="auto-rule-node-text">
+                            <span className="auto-rule-node-label">{actionMeta.label}</span>
+                            <span className="auto-rule-node-detail">
+                              {actionDetail(rule.action, sceneNames)}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      <span className="auto-rule-arrow">→</span>
-                      <div className="auto-rule-node auto-rule-action">
-                        <span className="auto-rule-icon">{actionIcon}</span>
-                        <div className="auto-rule-node-text">
-                          <span className="auto-rule-node-label">{actionLabel}</span>
-                          {(ac.scene_id || ac.widget_id || ac.message || ac.url) && (
-                            <span className="auto-rule-node-detail">
-                              {ac.scene_id && scenes.find((s) => s.id === ac.scene_id)?.name}
-                              {ac.widget_id && WIDGET_BY_ID.get(ac.widget_id)?.name}
-                              {ac.message && ac.message.slice(0, 20)}
-                              {ac.url && ac.url.slice(0, 30)}
-                            </span>
-                          )}
-                        </div>
+                      <div className="auto-rule-timeline">
+                        <span>
+                          下次 <strong>{displayDateTime(rule.nextRunAt)}</strong>
+                        </span>
+                        <span>
+                          上次 <strong>{displayDateTime(rule.lastRunAt)}</strong>
+                        </span>
+                        {rule.lastMessage && (
+                          <span title={rule.lastMessage}>{rule.lastMessage}</span>
+                        )}
                       </div>
                     </div>
-                    <div className="auto-rule-info">
-                      <span className="auto-rule-name">{rule.name}</span>
-                      <div className="auto-rule-actions">
+                    <div className="auto-rule-actions">
+                      <button
+                        className="auto-rule-run"
+                        onClick={() => void runRule(rule)}
+                        disabled={runningId === rule.id}
+                      >
+                        {runningId === rule.id ? "执行中" : "▶ 立即运行"}
+                      </button>
+                      <button
+                        className={`toggle-btn ${rule.enabled ? "on" : ""}`}
+                        role="switch"
+                        aria-label={`${rule.name}启用状态`}
+                        aria-checked={rule.enabled}
+                        onClick={() => void toggleRule(rule)}
+                      >
+                        <span className="toggle-thumb" />
+                      </button>
+                      <div className="auto-rule-secondary">
                         <button
-                          className={`toggle-btn ${rule.enabled ? "on" : ""}`}
-                          role="switch"
-                          aria-label={`${rule.name}启用状态`}
-                          aria-checked={rule.enabled}
-                          onClick={() => toggleRule(rule.id)}
+                          className="auto-rule-edit"
+                          aria-label={`编辑规则${rule.name}`}
+                          onClick={() => setDraft(draftFromRule(rule))}
                         >
-                          <div className="toggle-thumb" />
+                          编辑
                         </button>
                         <button
                           className="auto-rule-delete"
                           aria-label={`删除规则${rule.name}`}
-                          onClick={() => deleteRule(rule.id)}
+                          onClick={() => void deleteRule(rule)}
                         >
                           ✕
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
+        </section>
 
-        {/* 模板选择 / 创建表单 */}
-        {!activeTemplate ? (
-          <div className="settings-section">
-            <div className="settings-title">新建规则 — 选择模板</div>
-            <p className="auto-section-desc">点击模板快速创建规则，无需手动配置触发条件与动作。</p>
-            <div className="auto-tpl-grid">
-              {RULE_TEMPLATES.map((tpl) => (
-                <button key={tpl.id} className="auto-tpl-card" onClick={() => startTemplate(tpl)}>
-                  <span className="auto-tpl-icon">{tpl.icon}</span>
-                  <div className="auto-tpl-info">
-                    <div className="auto-tpl-name">{tpl.name}</div>
-                    <div className="auto-tpl-desc">{tpl.desc}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="settings-section">
-            <div className="settings-title">
-              {activeTemplate.icon} {activeTemplate.name}
-              <button className="header-btn auto-tpl-back" onClick={() => setActiveTemplate(null)}>
-                ← 换模板
+        {draft ? (
+          <section className="settings-section automation-editor">
+            <div className="settings-title automation-section-title">
+              <span>{draft.id ? "编辑规则" : "创建规则"}</span>
+              <button className="header-btn" onClick={() => setDraft(null)}>
+                取消
               </button>
             </div>
             <div className="auto-create-form">
-              <label className="auto-field-label" htmlFor="automation-rule-name">
-                规则名称
-              </label>
-              <input
-                id="automation-rule-name"
-                className="countdown-input auto-field-input"
-                value={ruleName}
-                onChange={(e) => setRuleName(e.target.value)}
-                placeholder="给规则起个名字"
-              />
+              <div className="auto-field">
+                <label className="auto-field-label" htmlFor="automation-rule-name">
+                  规则名称
+                </label>
+                <input
+                  id="automation-rule-name"
+                  className="countdown-input auto-field-input"
+                  value={draft.name}
+                  maxLength={40}
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                />
+              </div>
 
-              {activeTemplate.fields.map((f) => (
-                <div key={f.key} className="auto-field">
-                  <label className="auto-field-label" htmlFor={`automation-${f.key}`}>
-                    {f.label}
+              <div className="automation-form-grid">
+                <div className="auto-field">
+                  <label className="auto-field-label" htmlFor="automation-trigger-mode">
+                    重复方式
                   </label>
-                  {f.type === "time" ? (
-                    <input
-                      id={`automation-${f.key}`}
-                      type="time"
-                      className="settings-select auto-field-input"
-                      value={fieldValues[f.key] || f.defaultValue || ""}
-                      onChange={(e) => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}
-                    />
-                  ) : f.type === "select-scene" ? (
-                    <select
-                      id={`automation-${f.key}`}
-                      className="settings-select auto-field-input"
-                      value={fieldValues[f.key] || ""}
-                      onChange={(e) => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}
-                    >
-                      <option value="">选择场景...</option>
-                      {scenes.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : f.type === "select-widget" ? (
-                    <select
-                      id={`automation-${f.key}`}
-                      className="settings-select auto-field-input"
-                      value={fieldValues[f.key] || ""}
-                      onChange={(e) => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}
-                    >
-                      <option value="">选择组件...</option>
-                      {WIDGET_CATALOG.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.icon} {w.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={`automation-${f.key}`}
-                      className="countdown-input auto-field-input"
-                      placeholder={f.placeholder}
-                      value={fieldValues[f.key] || ""}
-                      onChange={(e) => setFieldValues({ ...fieldValues, [f.key]: e.target.value })}
-                    />
-                  )}
+                  <select
+                    id="automation-trigger-mode"
+                    className="settings-select auto-field-input"
+                    value={draft.triggerMode}
+                    onChange={(event) =>
+                      setDraft({ ...draft, triggerMode: event.target.value as TriggerMode })
+                    }
+                  >
+                    <option value="daily">每天</option>
+                    <option value="weekdays">指定星期</option>
+                  </select>
                 </div>
-              ))}
+                <div className="auto-field">
+                  <label className="auto-field-label" htmlFor="automation-time">
+                    执行时间
+                  </label>
+                  <input
+                    id="automation-time"
+                    type="time"
+                    className="settings-select auto-field-input"
+                    value={draft.time}
+                    onChange={(event) => setDraft({ ...draft, time: event.target.value })}
+                  />
+                </div>
+              </div>
 
-              {activeTemplate.id === "tpl-custom" && (
-                <>
-                  <div className="auto-field">
-                    <label className="auto-field-label" htmlFor="automation-trigger-type">
-                      触发条件
-                    </label>
-                    <select
-                      id="automation-trigger-type"
-                      className="settings-select auto-field-input"
-                      value={activeTemplate.triggerType}
-                      onChange={(e) =>
-                        setActiveTemplate({ ...activeTemplate, triggerType: e.target.value })
-                      }
-                    >
-                      {Object.entries(TRIGGER_TYPES).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v.icon} {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {(activeTemplate.triggerType === "time" ||
-                    activeTemplate.triggerType === "weekday") && (
-                    <div className="auto-field">
-                      <label className="auto-field-label" htmlFor="automation-custom-time">
-                        触发时间
-                      </label>
-                      <input
-                        id="automation-custom-time"
-                        type="time"
-                        className="settings-select auto-field-input"
-                        value={fieldValues.time || "12:00"}
-                        onChange={(e) => setFieldValues({ ...fieldValues, time: e.target.value })}
-                      />
-                    </div>
-                  )}
-                  {activeTemplate.triggerType === "weekday" && (
-                    <div className="auto-field">
-                      <label className="auto-field-label" htmlFor="automation-custom-days">
-                        星期
-                      </label>
-                      <input
-                        id="automation-custom-days"
-                        className="countdown-input auto-field-input"
-                        placeholder="1,2,3,4,5（周一至周五）"
-                        value={fieldValues.days || "1,2,3,4,5"}
-                        onChange={(e) => setFieldValues({ ...fieldValues, days: e.target.value })}
-                      />
-                    </div>
-                  )}
-                  <div className="auto-field">
-                    <label className="auto-field-label" htmlFor="automation-action-type">
-                      执行动作
-                    </label>
-                    <select
-                      id="automation-action-type"
-                      className="settings-select auto-field-input"
-                      value={activeTemplate.actionType}
-                      onChange={(e) =>
-                        setActiveTemplate({ ...activeTemplate, actionType: e.target.value })
-                      }
-                    >
-                      {Object.entries(ACTION_TYPES).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v.icon} {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {activeTemplate.actionType === "switch_scene" && (
-                    <div className="auto-field">
-                      <label className="auto-field-label" htmlFor="automation-custom-scene">
-                        目标场景
-                      </label>
-                      <select
-                        id="automation-custom-scene"
-                        className="settings-select auto-field-input"
-                        value={fieldValues.scene_id || ""}
-                        onChange={(e) =>
-                          setFieldValues({ ...fieldValues, scene_id: e.target.value })
-                        }
+              {draft.triggerMode === "weekdays" && (
+                <div className="auto-field">
+                  <span className="auto-field-label">执行星期</span>
+                  <div className="automation-weekdays" aria-label="执行星期">
+                    {WEEKDAYS.map((weekday) => (
+                      <button
+                        key={weekday.value}
+                        type="button"
+                        className={draft.weekdays.includes(weekday.value) ? "active" : ""}
+                        aria-pressed={draft.weekdays.includes(weekday.value)}
+                        onClick={() => toggleWeekday(weekday.value)}
                       >
-                        <option value="">选择场景...</option>
-                        {scenes.map((scene) => (
-                          <option key={scene.id} value={scene.id}>
-                            {scene.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  {(activeTemplate.actionType === "show_widget" ||
-                    activeTemplate.actionType === "hide_widget") && (
-                    <div className="auto-field">
-                      <label className="auto-field-label" htmlFor="automation-custom-widget">
-                        目标组件
-                      </label>
-                      <select
-                        id="automation-custom-widget"
-                        className="settings-select auto-field-input"
-                        value={fieldValues.widget_id || ""}
-                        onChange={(e) =>
-                          setFieldValues({ ...fieldValues, widget_id: e.target.value })
-                        }
-                      >
-                        <option value="">选择组件...</option>
-                        {WIDGET_CATALOG.map((widget) => (
-                          <option key={widget.id} value={widget.id}>
-                            {widget.icon} {widget.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  {(activeTemplate.actionType === "notify" ||
-                    activeTemplate.actionType === "open_url") && (
-                    <div className="auto-field">
-                      <label className="auto-field-label" htmlFor="automation-custom-action-value">
-                        {activeTemplate.actionType === "notify" ? "通知内容" : "网址"}
-                      </label>
-                      <input
-                        id="automation-custom-action-value"
-                        type={activeTemplate.actionType === "open_url" ? "url" : "text"}
-                        className="countdown-input auto-field-input"
-                        placeholder={
-                          activeTemplate.actionType === "notify"
-                            ? "通知内容"
-                            : "https://example.com"
-                        }
-                        value={fieldValues[ACTION_TYPES[activeTemplate.actionType].field] || ""}
-                        onChange={(e) =>
-                          setFieldValues({
-                            ...fieldValues,
-                            [ACTION_TYPES[activeTemplate.actionType].field]: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  )}
-                </>
+                        {weekday.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="auto-field">
+                <label className="auto-field-label" htmlFor="automation-action-type">
+                  执行动作
+                </label>
+                <select
+                  id="automation-action-type"
+                  className="settings-select auto-field-input"
+                  value={draft.actionType}
+                  onChange={(event) =>
+                    setDraft({ ...draft, actionType: event.target.value as ActionType })
+                  }
+                >
+                  <option value="switch_scene">切换场景</option>
+                  <option value="notification">系统通知</option>
+                  <option value="open_url">打开网址</option>
+                </select>
+              </div>
+
+              {draft.actionType === "switch_scene" && (
+                <div className="auto-field">
+                  <label className="auto-field-label" htmlFor="automation-scene">
+                    目标场景
+                  </label>
+                  <select
+                    id="automation-scene"
+                    className="settings-select auto-field-input"
+                    value={draft.sceneId}
+                    onChange={(event) => setDraft({ ...draft, sceneId: event.target.value })}
+                  >
+                    {scenes.map((scene) => (
+                      <option key={scene.id} value={scene.id}>
+                        {scene.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {draft.actionType === "notification" && (
+                <div className="auto-field">
+                  <label className="auto-field-label" htmlFor="automation-message">
+                    通知内容
+                  </label>
+                  <input
+                    id="automation-message"
+                    className="countdown-input auto-field-input"
+                    value={draft.message}
+                    maxLength={160}
+                    onChange={(event) => setDraft({ ...draft, message: event.target.value })}
+                  />
+                </div>
+              )}
+              {draft.actionType === "open_url" && (
+                <div className="auto-field">
+                  <label className="auto-field-label" htmlFor="automation-url">
+                    HTTP/HTTPS 网址
+                  </label>
+                  <input
+                    id="automation-url"
+                    type="url"
+                    className="countdown-input auto-field-input"
+                    value={draft.url}
+                    onChange={(event) => setDraft({ ...draft, url: event.target.value })}
+                  />
+                </div>
               )}
 
               <div className="auto-create-actions">
                 <button
                   className="settings-action-btn"
-                  onClick={confirmCreate}
-                  disabled={!ruleName.trim()}
+                  onClick={() => void saveDraft()}
+                  disabled={saving}
                 >
-                  创建规则
+                  {saving ? "保存中…" : draft.id ? "保存修改" : "创建并启用"}
                 </button>
-                <button className="header-btn" onClick={() => setActiveTemplate(null)}>
+                <button className="header-btn" onClick={() => setDraft(null)} disabled={saving}>
                   取消
                 </button>
               </div>
             </div>
-          </div>
+          </section>
+        ) : (
+          <section className="settings-section">
+            <div className="settings-title">新建规则</div>
+            <p className="auto-section-desc">只展示已经接通后台执行链路的自动化模板。</p>
+            <div className="auto-tpl-grid">
+              {RULE_TEMPLATES.map((template) => (
+                <button
+                  key={template.id}
+                  className="auto-tpl-card"
+                  onClick={() => startTemplate(template)}
+                >
+                  <span className="auto-tpl-icon">{template.icon}</span>
+                  <span className="auto-tpl-info">
+                    <span className="auto-tpl-name">{template.name}</span>
+                    <span className="auto-tpl-desc">{template.description}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
       </main>
     </div>

@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
 import { getErrorMessage } from "../shared/errors";
+import { PageHeader } from "../shared/PageHeader";
 
 interface DiagnosticsPageProps {
   onBack: () => void;
@@ -138,20 +139,21 @@ export function DiagnosticsPage({ onBack }: DiagnosticsPageProps) {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <button className="header-btn" onClick={onBack}>
-          ← 返回
-        </button>
-        <h1>诊断</h1>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="header-btn" onClick={copyDiagnostics} disabled={!diag}>
-            📋 复制
-          </button>
-          <button className="header-btn" onClick={handleExport} disabled={!diag || exporting}>
-            {exporting ? "导出中..." : "📦 导出诊断包"}
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="诊断"
+        subtitle="本地运行信息与故障排查"
+        onBack={onBack}
+        actions={
+          <>
+            <button className="header-btn" onClick={copyDiagnostics} disabled={!diag}>
+              📋 复制
+            </button>
+            <button className="header-btn" onClick={handleExport} disabled={!diag || exporting}>
+              {exporting ? "导出中..." : "📦 导出诊断包"}
+            </button>
+          </>
+        }
+      />
       <main className="app-main">
         {exportResult && (
           <div

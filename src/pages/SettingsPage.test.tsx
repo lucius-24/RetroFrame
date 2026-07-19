@@ -25,7 +25,10 @@ describe("SettingsPage", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    delete document.documentElement.dataset.marketColorMode;
+    vi.restoreAllMocks();
+  });
 
   it("rolls back an optimistic setting when persistence fails", async () => {
     render(
@@ -33,6 +36,7 @@ describe("SettingsPage", () => {
         <SettingsPage
           onBack={vi.fn()}
           onOpenDataSources={vi.fn()}
+          onOpenDiagnostics={vi.fn()}
           themeIdx={0}
           onThemeChange={vi.fn()}
         />
@@ -49,6 +53,55 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("database unavailable");
   });
 
+  it("does not let an older failed save roll back a newer value", async () => {
+    let rejectFirst!: (reason: Error) => void;
+    let resolveSecond!: () => void;
+    const firstSave = new Promise<void>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    const secondSave = new Promise<void>((resolve) => {
+      resolveSecond = resolve;
+    });
+    let saveCount = 0;
+    invoke.mockImplementation((command: string) => {
+      if (command === "list_settings") return Promise.resolve([]);
+      if (command === "is_auto_start_enabled") return Promise.resolve(false);
+      if (command === "get_app_version") return Promise.resolve("0.1.0");
+      if (command === "get_update_configuration") {
+        return Promise.resolve({ configured: false, message: "当前版本使用手动安装包更新" });
+      }
+      if (command === "set_setting") {
+        saveCount += 1;
+        return saveCount === 1 ? firstSave : secondSave;
+      }
+      return Promise.resolve(undefined);
+    });
+
+    render(
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenDataSources={vi.fn()}
+        onOpenDiagnostics={vi.fn()}
+        themeIdx={0}
+        onThemeChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("当前版本使用手动安装包更新");
+    const select = screen.getByRole("combobox", { name: "动画等级" });
+    fireEvent.change(select, { target: { value: "reduced" } });
+    fireEvent.change(select, { target: { value: "none" } });
+    expect(select).toHaveValue("none");
+
+    rejectFirst(new Error("older write failed"));
+    await waitFor(() => expect(saveCount).toBe(2));
+    expect(select).toHaveValue("none");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    resolveSecond();
+    await waitFor(() => expect(select).toHaveValue("none"));
+  });
+
   it("restores every persisted control without reapplying global appearance", async () => {
     invoke.mockImplementation((command: string) => {
       if (command === "list_settings") {
@@ -59,6 +112,7 @@ describe("SettingsPage", () => {
           ["animation_level", '"reduced"'],
           ["transparency", "false"],
           ["low_power", "true"],
+          ["market_color_mode", '"international"'],
         ]);
       }
       if (command === "is_auto_start_enabled") return Promise.resolve(false);
@@ -76,6 +130,7 @@ describe("SettingsPage", () => {
       <SettingsPage
         onBack={vi.fn()}
         onOpenDataSources={vi.fn()}
+        onOpenDiagnostics={vi.fn()}
         themeIdx={0}
         onThemeChange={vi.fn()}
       />,
@@ -92,10 +147,45 @@ describe("SettingsPage", () => {
     const selects = screen.getAllByRole("combobox");
     expect(selects[1]).toHaveValue("12h");
     expect(selects[2]).toHaveValue("reduced");
+    expect(selects[3]).toHaveValue("international");
     expect(document.documentElement.dataset.transparency).toBe("enabled");
     expect(document.documentElement.dataset.lowPower).toBe("disabled");
     expect(screen.getByRole("button", { name: "检查" })).toBeDisabled();
     expect(screen.getByText("当前版本使用手动安装包更新")).toBeInTheDocument();
+  });
+
+  it("applies and persists the selected market color convention", async () => {
+    invoke.mockImplementation((command: string) => {
+      if (command === "list_settings") return Promise.resolve([]);
+      if (command === "is_auto_start_enabled") return Promise.resolve(false);
+      if (command === "get_app_version") return Promise.resolve("0.1.0");
+      if (command === "get_update_configuration") {
+        return Promise.resolve({ configured: false, message: "当前版本使用手动安装包更新" });
+      }
+      if (command === "set_setting") return Promise.resolve(undefined);
+      return Promise.resolve(undefined);
+    });
+
+    render(
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenDataSources={vi.fn()}
+        onOpenDiagnostics={vi.fn()}
+        themeIdx={0}
+        onThemeChange={vi.fn()}
+      />,
+    );
+
+    const select = await screen.findByRole("combobox", { name: "行情涨跌颜色" });
+    fireEvent.change(select, { target: { value: "international" } });
+
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("set_setting", {
+        key: "market_color_mode",
+        value: '"international"',
+      }),
+    );
+    expect(document.documentElement.dataset.marketColorMode).toBe("international");
   });
 
   it("does not replace the active theme while opening settings", async () => {
@@ -114,6 +204,7 @@ describe("SettingsPage", () => {
       <SettingsPage
         onBack={vi.fn()}
         onOpenDataSources={vi.fn()}
+        onOpenDiagnostics={vi.fn()}
         themeIdx={0}
         onThemeChange={onThemeChange}
       />,

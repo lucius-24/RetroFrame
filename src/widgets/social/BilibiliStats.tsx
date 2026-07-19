@@ -4,8 +4,9 @@
  * UID 为 B站用户 UID（纯数字），可在用户空间页 URL 中找到。
  */
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface BilibiliStatsProps {
@@ -24,6 +25,17 @@ interface BilibiliData {
 }
 
 const UID_KEY = "bilibili_uid";
+const UID_CHANGED_EVENT = "bilibili-uid-changed";
+
+function parseSavedUid(saved: string): string {
+  if (!saved) return "";
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return typeof parsed === "string" ? parsed.trim() : "";
+  } catch {
+    return saved.trim();
+  }
+}
 
 function formatNumber(n: number): string {
   if (n >= 100_000_000) return (n / 100_000_000).toFixed(1) + "亿";
@@ -38,23 +50,74 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
   const [editUid, setEditUid] = useState(uid);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [settingsLoaded, setSettingsLoaded] = useState(!isTauri());
+  const requestRevision = useRef(0);
+  const uidRef = useRef(propUid);
+
+  const applyUid = useCallback((nextUid: string) => {
+    const normalized = nextUid.trim();
+    if (!normalized) return;
+    if (uidRef.current === normalized) {
+      setEditUid(normalized);
+      return;
+    }
+    uidRef.current = normalized;
+    requestRevision.current += 1;
+    setUid(normalized);
+    setEditUid(normalized);
+  }, []);
 
   // Load saved uid from settings
   useEffect(() => {
-    if (!isTauri()) return;
+    let disposed = false;
+    if (!isTauri()) {
+      setSettingsLoaded(true);
+      return;
+    }
     invoke<string>("get_setting", { key: UID_KEY })
       .catch(() => "")
       .then((saved) => {
-        const v = saved ? saved.replace(/"/g, "") : "";
-        if (v) {
-          setUid(v);
-          setEditUid(v);
-        }
+        if (disposed) return;
+        const savedUid = parseSavedUid(saved);
+        if (savedUid) applyUid(savedUid);
+        setSettingsLoaded(true);
       });
-  }, []);
+    return () => {
+      disposed = true;
+    };
+  }, [applyUid]);
+
+  // Keep every mounted preview/scene widget and every Tauri window on the
+  // same UID. The DOM event updates this webview immediately; the Tauri event
+  // reaches standalone desktop-widget windows.
+  useEffect(() => {
+    const handleLocalChange = (event: Event) => {
+      applyUid((event as CustomEvent<string>).detail);
+    };
+    window.addEventListener(UID_CHANGED_EVENT, handleLocalChange);
+
+    let disposed = false;
+    let unlisten: UnlistenFn | undefined;
+    if (isTauri()) {
+      listen<string>(UID_CHANGED_EVENT, (event) => applyUid(event.payload))
+        .then((cleanup) => {
+          if (disposed) cleanup();
+          else unlisten = cleanup;
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      disposed = true;
+      window.removeEventListener(UID_CHANGED_EVENT, handleLocalChange);
+      unlisten?.();
+    };
+  }, [applyUid]);
 
   // Fetch data
   const fetchData = useCallback(async () => {
+    if (!settingsLoaded) return;
+    const revision = ++requestRevision.current;
     setLoading(true);
     setError(null);
     if (!isTauri()) {
@@ -64,25 +127,35 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
     }
     try {
       const result = await invoke<BilibiliData>("fetch_bilibili_stats", { uid });
+      if (revision !== requestRevision.current) return;
       setData(result);
     } catch (e) {
+      if (revision !== requestRevision.current) return;
       console.error("Bilibili fetch failed:", e);
       setError(String(e));
     }
-    setLoading(false);
-  }, [uid]);
+    if (revision === requestRevision.current) setLoading(false);
+  }, [settingsLoaded, uid]);
   useEffect(() => {
     fetchData();
   }, [fetchData]);
   useScheduler(fetchData, 600000);
 
   const saveUid = async () => {
-    setUid(editUid);
-    setEditing(false);
+    const nextUid = editUid.trim();
+    if (!/^\d+$/.test(nextUid)) {
+      setError("请输入有效的纯数字 B站 UID");
+      return;
+    }
     try {
-      await invoke("set_setting", { key: UID_KEY, value: JSON.stringify(editUid) });
+      await invoke("set_setting", { key: UID_KEY, value: JSON.stringify(nextUid) });
+      applyUid(nextUid);
+      setEditing(false);
+      window.dispatchEvent(new CustomEvent<string>(UID_CHANGED_EVENT, { detail: nextUid }));
+      if (isTauri()) void emit(UID_CHANGED_EVENT, nextUid).catch(() => {});
     } catch (e) {
       console.error("Save failed:", e);
+      setError("UID 保存失败，请稍后重试");
     }
   };
 
@@ -113,7 +186,9 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
           >
             {data?.name || `UID: ${uid}`}
             {data && data.level > 0 && <span className="social-level">Lv{data.level}</span>}
-            <button className="social-edit-btn">✎</button>
+            <button className="social-edit-btn" aria-label="修改B站 UID">
+              ✎
+            </button>
           </div>
         )}
       </div>

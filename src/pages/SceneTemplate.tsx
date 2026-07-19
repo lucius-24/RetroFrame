@@ -4,22 +4,29 @@ import {
   deleteCustomScene,
   getAllScenes,
   getCurrentScene,
+  renameCustomScene,
   setCurrentScene,
   type SceneConfig,
 } from "../features/scene/sceneStore";
 import { BUILTIN_THEMES } from "../features/themes/themeEngine";
 import { WIDGET_BY_TYPE } from "../widgets/catalog";
 import { notify } from "../shared/notifications";
+import { getErrorMessage } from "../shared/errors";
+import { PageHeader } from "../shared/PageHeader";
 
 interface SceneTemplateProps {
   onBack: () => void;
+  onSceneSelected?: (scene: SceneConfig) => void;
 }
 
-export function SceneTemplate({ onBack }: SceneTemplateProps) {
+export function SceneTemplate({ onBack, onSceneSelected }: SceneTemplateProps) {
   const [scenes, setScenes] = useState<SceneConfig[]>(getAllScenes());
   const [currentId, setCurrentId] = useState(getCurrentScene().id);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [builderSeed, setBuilderSeed] = useState<SceneConfig | undefined>();
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameSaving, setRenameSaving] = useState(false);
 
   useEffect(() => {
     setScenes(getAllScenes());
@@ -31,18 +38,61 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
     setBuilderOpen(true);
   };
 
-  const selectScene = (scene: SceneConfig) => {
-    setCurrentScene(scene.id);
-    setCurrentId(scene.id);
-    notify("success", "场景已启用", scene.name);
+  const selectScene = async (scene: SceneConfig) => {
+    try {
+      const selected = await setCurrentScene(scene.id);
+      setCurrentId(selected.id);
+      onSceneSelected?.(selected);
+      notify("success", "场景已启用", selected.name);
+    } catch (error) {
+      notify("error", "场景启用失败", getErrorMessage(error), false);
+    }
   };
 
   const deleteScene = async (scene: SceneConfig) => {
     if (!window.confirm(`确定删除“${scene.name}”吗？`)) return;
-    await deleteCustomScene(scene.id);
-    setScenes(getAllScenes());
-    setCurrentId(getCurrentScene().id);
-    notify("info", "场景已删除", scene.name);
+    try {
+      await deleteCustomScene(scene.id);
+      setScenes(getAllScenes());
+      setCurrentId(getCurrentScene().id);
+      notify("info", "场景已删除", scene.name);
+    } catch (error) {
+      notify("error", "场景删除失败", getErrorMessage(error), false);
+    }
+  };
+
+  const beginRename = (scene: SceneConfig) => {
+    setRenamingId(scene.id);
+    setRenameValue(scene.name);
+  };
+
+  const cancelRename = () => {
+    setRenamingId(null);
+    setRenameValue("");
+  };
+
+  const submitRename = async (scene: SceneConfig) => {
+    const nextName = renameValue.trim();
+    if (!nextName) {
+      notify("error", "名称不能为空", "请输入场景名称", false);
+      return;
+    }
+    if (nextName === scene.name) {
+      cancelRename();
+      return;
+    }
+
+    setRenameSaving(true);
+    try {
+      const renamed = await renameCustomScene(scene.id, nextName);
+      setScenes((current) => current.map((item) => (item.id === renamed.id ? renamed : item)));
+      cancelRename();
+      notify("success", "场景已重命名", renamed.name);
+    } catch (error) {
+      notify("error", "重命名失败", getErrorMessage(error), false);
+    } finally {
+      setRenameSaving(false);
+    }
   };
 
   if (builderOpen) {
@@ -66,18 +116,16 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
 
   return (
     <div className="app scene-template-page">
-      <header className="app-header">
-        <button className="header-btn" onClick={onBack}>
-          ← 返回
-        </button>
-        <div className="scene-page-title">
-          <h1>场景模板</h1>
-          <span>选择现有场景，或进入统一编排器创建自己的 4×3 布局</span>
-        </div>
-        <button className="header-btn scene-create-btn" onClick={() => openBuilder()}>
-          ＋ 创建场景
-        </button>
-      </header>
+      <PageHeader
+        title="场景"
+        subtitle="选择、创建或编辑 4×3 场景布局"
+        onBack={onBack}
+        actions={
+          <button className="header-btn scene-create-btn" onClick={() => openBuilder()}>
+            ＋ 创建场景
+          </button>
+        }
+      />
 
       <main className="app-main">
         <div className="scene-template-grid">
@@ -126,7 +174,60 @@ export function SceneTemplate({ onBack }: SceneTemplateProps) {
                     ) : (
                       <span className="scene-template-badge">内置模板</span>
                     )}
-                    {scene.name}
+                    {renamingId === scene.id ? (
+                      <form
+                        className="scene-rename-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void submitRename(scene);
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          className="scene-rename-input"
+                          aria-label={`重命名${scene.name}`}
+                          value={renameValue}
+                          maxLength={40}
+                          disabled={renameSaving}
+                          onChange={(event) => setRenameValue(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") cancelRename();
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          className="scene-rename-confirm"
+                          aria-label="确认重命名"
+                          disabled={renameSaving || !renameValue.trim()}
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          className="scene-rename-cancel"
+                          aria-label="取消重命名"
+                          disabled={renameSaving}
+                          onClick={cancelRename}
+                        >
+                          ×
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <span className="scene-name-text">{scene.name}</span>
+                        {scene.isCustom && (
+                          <button
+                            type="button"
+                            className="scene-rename-trigger"
+                            aria-label={`重命名${scene.name}`}
+                            title="重命名场景"
+                            onClick={() => beginRename(scene)}
+                          >
+                            ✎
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
                   <div className="scene-desc">{scene.description}</div>
                   <div className="scene-meta">
