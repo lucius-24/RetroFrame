@@ -1,7 +1,7 @@
 /* Widget Display Window — frameless, immersive desktop widgets. */
 /* Three backgrounds are available to the Codex pilot; all other widgets keep
    the existing frosted/solid pair.
-   - .appearance-liquid: native Acrylic plus restrained optical CSS layers
+   - .appearance-liquid: layered WebView glass with restrained optical highlights
    - .appearance-frosted: semi-transparent backdrop blur
    - .appearance-solid: opaque high-contrast background
 */
@@ -35,16 +35,6 @@ body {
   overflow: hidden;
   border-radius: var(--widget-radius);
   background: transparent;
-}
-
-/* Liquid glass has exactly one outer contour: the native HWND region. Remove
-   WebView-level corner clipping so no second rounded rectangle can reveal the
-   system backdrop between two mismatched radii. */
-html:has(.widget-display-container.appearance-liquid),
-body:has(.widget-display-container.appearance-liquid),
-#root:has(.widget-display-container.appearance-liquid) {
-  border-radius: 0;
-  clip-path: none;
 }
 
 /* 默认毛玻璃容器 */
@@ -83,9 +73,7 @@ body:has(.widget-display-container.appearance-liquid),
 .widget-display-container.appearance-liquid {
   --liquid-light-x: 18%;
   --liquid-light-y: -8%;
-  background: rgba(7, 17, 30, 0.5);
-  border-radius: 0;
-  clip-path: none;
+  background: rgba(7, 17, 30, 0.66);
   backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   box-shadow:
@@ -97,10 +85,6 @@ body:has(.widget-display-container.appearance-liquid),
     background 300ms ease,
     box-shadow 300ms ease,
     --liquid-light-x 500ms cubic-bezier(0.2, 0.75, 0.2, 1);
-}
-
-.widget-display-container.appearance-liquid.has-native-liquid {
-  background: rgba(7, 17, 30, 0.34);
 }
 
 .widget-display-container.appearance-liquid::before,

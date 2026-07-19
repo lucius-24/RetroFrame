@@ -10,12 +10,7 @@
 import { useEffect, useState, useRef } from "react";
 import { WidgetRenderer } from "./widgets";
 import { getWidgetDefinition, type WidgetDefinition } from "./shared/api/tauri";
-import {
-  Effect,
-  getCurrentWindow,
-  availableMonitors,
-  currentMonitor,
-} from "@tauri-apps/api/window";
+import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
 import { FitScaler } from "./shared/FitScaler";
@@ -41,12 +36,6 @@ interface MonitorInfo {
 
 interface WindowState {
   config: string;
-}
-
-const WIDGET_CORNER_RADIUS = 16;
-
-function repairNativeWidgetSurface() {
-  return invoke("repair_widget_window_surface", { radius: WIDGET_CORNER_RADIUS });
 }
 
 function parseWidgetConfig(config?: string): Record<string, unknown> {
@@ -100,7 +89,6 @@ export function WidgetDisplay() {
   const [appearance, setAppearance] = useState<WidgetAppearance>(() =>
     defaultWidgetAppearance(hasValidInitialWidget ? initialWidgetType : null),
   );
-  const [nativeLiquidEffect, setNativeLiquidEffect] = useState(false);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const positionSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -169,35 +157,25 @@ export function WidgetDisplay() {
     };
   }, []);
 
-  // Native Acrylic supplies real desktop sampling on Windows. Reapply the
-  // complete frameless surface after focus/visibility recovery because Windows
-  // can rebuild non-client composition when a locked session resumes.
+  // Windows can restore non-client chrome when a session resumes. Keep the
+  // widget frameless without attaching a native backdrop or window region;
+  // the WebView owns the complete visual surface and its rounded clipping.
   useEffect(() => {
     const win = getCurrentWindow();
     let disposed = false;
     let unlistenFocus: (() => void) | undefined;
 
-    const applySurface = async () => {
-      if (appearance !== "liquid" || !supportsLiquidGlass(widgetType)) {
-        await repairNativeWidgetSurface().catch(() => {});
-        await win.clearEffects().catch(() => {});
-        if (!disposed) setNativeLiquidEffect(false);
-        return;
-      }
-
+    const ensureFrameless = async () => {
       try {
-        await repairNativeWidgetSurface();
-        await win.setEffects({ effects: [Effect.Acrylic] });
-        if (!disposed) setNativeLiquidEffect(true);
+        if (await win.isDecorated()) await win.setDecorations(false);
+        await win.setShadow(false);
       } catch (error) {
-        console.warn("Native liquid glass unavailable; using CSS fallback", error);
-        await win.clearEffects().catch(() => {});
-        if (!disposed) setNativeLiquidEffect(false);
+        if (!disposed) console.warn("Restore frameless widget window failed", error);
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") void applySurface();
+      if (document.visibilityState === "visible") void ensureFrameless();
     };
 
     const decorationWatchdog = window.setInterval(() => {
@@ -205,15 +183,15 @@ export function WidgetDisplay() {
       void win
         .isDecorated()
         .then((decorated) => {
-          if (decorated) void applySurface();
+          if (decorated) void ensureFrameless();
         })
         .catch(() => {});
     }, 1_500);
 
-    void applySurface();
+    void ensureFrameless();
     void win
       .onFocusChanged(({ payload: focused }) => {
-        if (focused) void applySurface();
+        if (focused) void ensureFrameless();
       })
       .then((unlisten) => {
         if (disposed) unlisten();
@@ -228,7 +206,7 @@ export function WidgetDisplay() {
       unlistenFocus?.();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [appearance, widgetType]);
+  }, []);
 
   // 保存当前窗口位置和状态到 window_states 表
   const saveWindowState = async (restoreOnStart = true) => {
@@ -292,13 +270,7 @@ export function WidgetDisplay() {
       }, 250);
     };
 
-    const handleResize = () => {
-      void repairNativeWidgetSurface().catch(() => {});
-      scheduleSave();
-    };
-
-    void repairNativeWidgetSurface().catch(() => {});
-    Promise.all([win.onMoved(scheduleSave), win.onResized(handleResize)])
+    Promise.all([win.onMoved(scheduleSave), win.onResized(scheduleSave)])
       .then(([moved, resized]) => {
         if (disposed) {
           moved();
@@ -460,7 +432,7 @@ export function WidgetDisplay() {
 
   return (
     <div
-      className={`widget-display-container appearance-${appearance} ${nativeLiquidEffect ? "has-native-liquid" : ""} ${hovered ? "has-window-chrome" : ""}`}
+      className={`widget-display-container appearance-${appearance} ${hovered ? "has-window-chrome" : ""}`}
       data-liquid-pilot={liquidGlassAvailable ? "codex" : undefined}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
