@@ -10,11 +10,24 @@
 import { useEffect, useState, useRef } from "react";
 import { WidgetRenderer } from "./widgets";
 import { getWidgetDefinition, type WidgetDefinition } from "./shared/api/tauri";
-import { getCurrentWindow, availableMonitors, currentMonitor } from "@tauri-apps/api/window";
+import {
+  Effect,
+  getCurrentWindow,
+  availableMonitors,
+  currentMonitor,
+} from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
 import { FitScaler } from "./shared/FitScaler";
 import { isWidgetInteractionTarget } from "./shared/widgetInteraction";
+import {
+  WIDGET_APPEARANCE_LABELS,
+  defaultWidgetAppearance,
+  nextWidgetAppearance,
+  normalizeWidgetAppearance,
+  supportsLiquidGlass,
+  type WidgetAppearance,
+} from "./shared/widgetAppearance";
 import "./widgets/widgetDisplay.css";
 
 interface MonitorInfo {
@@ -78,7 +91,10 @@ export function WidgetDisplay() {
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [locked, setLocked] = useState(false);
   const [ignoreCursor, setIgnoreCursor] = useState(false);
-  const [glassMode, setGlassMode] = useState(true); // true=毛玻璃, false=不透明
+  const [appearance, setAppearance] = useState<WidgetAppearance>(() =>
+    defaultWidgetAppearance(hasValidInitialWidget ? initialWidgetType : null),
+  );
+  const [nativeLiquidEffect, setNativeLiquidEffect] = useState(false);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const positionSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -88,10 +104,18 @@ export function WidgetDisplay() {
     locked,
     ignoreCursor,
     alwaysOnTop,
+    appearance,
     widgetType: null as string | null,
     widgetId: initialWidgetId,
   });
-  stateRef.current = { locked, ignoreCursor, alwaysOnTop, widgetType, widgetId: initialWidgetId };
+  stateRef.current = {
+    locked,
+    ignoreCursor,
+    alwaysOnTop,
+    appearance,
+    widgetType,
+    widgetId: initialWidgetId,
+  };
 
   useEffect(() => {
     if (!hasValidInitialWidget) {
@@ -123,6 +147,9 @@ export function WidgetDisplay() {
             setAlwaysOnTop(cfg.alwaysOnTop);
             win.setAlwaysOnTop(cfg.alwaysOnTop).catch(() => {});
           }
+          const restoredAppearance = normalizeWidgetAppearance(cfg.appearance, type);
+          setAppearance(restoredAppearance);
+          stateRef.current.appearance = restoredAppearance;
         } catch {
           /* ignore */
         }
@@ -136,10 +163,40 @@ export function WidgetDisplay() {
     };
   }, []);
 
+  // Native Acrylic supplies real desktop sampling on Windows. The CSS liquid
+  // layers remain active as a graceful fallback when the OS effect is absent.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let disposed = false;
+
+    const applyEffect = async () => {
+      if (appearance !== "liquid" || !supportsLiquidGlass(widgetType)) {
+        await win.clearEffects().catch(() => {});
+        if (!disposed) setNativeLiquidEffect(false);
+        return;
+      }
+
+      try {
+        await win.setEffects({ effects: [Effect.Acrylic] });
+        if (!disposed) setNativeLiquidEffect(true);
+      } catch (error) {
+        console.warn("Native liquid glass unavailable; using CSS fallback", error);
+        await win.clearEffects().catch(() => {});
+        if (!disposed) setNativeLiquidEffect(false);
+      }
+    };
+
+    void applyEffect();
+    return () => {
+      disposed = true;
+    };
+  }, [appearance, widgetType]);
+
   // 保存当前窗口位置和状态到 window_states 表
   const saveWindowState = async (restoreOnStart = true) => {
     try {
-      const { locked, ignoreCursor, alwaysOnTop, widgetType, widgetId } = stateRef.current;
+      const { locked, ignoreCursor, alwaysOnTop, appearance, widgetType, widgetId } =
+        stateRef.current;
       const win = getCurrentWindow();
       const windowId = win.label;
       const pos = await win.outerPosition();
@@ -153,6 +210,7 @@ export function WidgetDisplay() {
         locked,
         ignoreCursor,
         alwaysOnTop,
+        appearance,
       });
       await invoke("save_window_state", {
         input: {
@@ -289,6 +347,13 @@ export function WidgetDisplay() {
     }
   };
 
+  const cycleAppearance = () => {
+    const next = nextWidgetAppearance(appearance, widgetType);
+    setAppearance(next);
+    stateRef.current.appearance = next;
+    void saveWindowState(true);
+  };
+
   const loadMonitors = async () => {
     try {
       const all = await availableMonitors();
@@ -345,9 +410,14 @@ export function WidgetDisplay() {
     return null;
   }
 
+  const liquidGlassAvailable = supportsLiquidGlass(widgetType);
+  const nextAppearance = nextWidgetAppearance(appearance, widgetType);
+  const appearanceTitle = `${WIDGET_APPEARANCE_LABELS[appearance]}模式（点击切换${WIDGET_APPEARANCE_LABELS[nextAppearance]}）`;
+
   return (
     <div
-      className={`widget-display-container ${glassMode ? "" : "solid"} ${hovered ? "has-window-chrome" : ""}`}
+      className={`widget-display-container appearance-${appearance} ${nativeLiquidEffect ? "has-native-liquid" : ""} ${hovered ? "has-window-chrome" : ""}`}
+      data-liquid-pilot={liquidGlassAvailable ? "codex" : undefined}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -406,11 +476,14 @@ export function WidgetDisplay() {
             ⬜
           </button>
           <button
-            className={`widget-ctrl-btn ${glassMode ? "active" : ""}`}
-            onClick={() => setGlassMode(!glassMode)}
-            title={glassMode ? "毛玻璃模式（点击切换不透明）" : "不透明模式（点击切换毛玻璃）"}
+            className={`widget-ctrl-btn widget-appearance-btn ${appearance !== "solid" ? "active" : ""}`}
+            onClick={cycleAppearance}
+            title={appearanceTitle}
+            aria-label={appearanceTitle}
           >
-            🔮
+            <span aria-hidden="true">
+              {appearance === "liquid" ? "◒" : appearance === "frosted" ? "◐" : "●"}
+            </span>
           </button>
           <button className="widget-ctrl-btn" onClick={handleClose} title="关闭">
             ✕

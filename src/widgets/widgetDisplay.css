@@ -1,7 +1,9 @@
-/* Widget Display Window — macOS 液态玻璃风格，无边框沉浸式 */
-/* 两种背景方案：
-   - 默认（毛玻璃）：半透明 + backdrop-filter，可调节 --widget-glass-opacity
-   - .solid（不透明）：完整背景色，无毛玻璃，适合需要高对比度的组件
+/* Widget Display Window — frameless, immersive desktop widgets. */
+/* Three backgrounds are available to the Codex pilot; all other widgets keep
+   the existing frosted/solid pair.
+   - .appearance-liquid: native Acrylic plus restrained optical CSS layers
+   - .appearance-frosted: semi-transparent backdrop blur
+   - .appearance-solid: opaque high-contrast background
 */
 
 :root {
@@ -35,7 +37,7 @@ body {
   background: transparent;
 }
 
-/* 液态玻璃容器 — 无边框，半透明 + 毛玻璃 */
+/* 默认毛玻璃容器 */
 .widget-display-container {
   width: 100%;
   height: 100%;
@@ -46,6 +48,7 @@ body {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   overflow: hidden;
   position: relative;
+  isolation: isolate;
   border-radius: var(--widget-radius);
   border: none;
   outline: none;
@@ -59,10 +62,118 @@ body {
 }
 
 /* 不透明模式 */
-.widget-display-container.solid {
+.widget-display-container.appearance-solid {
   background: var(--bg-card, #0c1428);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+/* Codex liquid-glass pilot. There is one continuous glass surface: depth is
+   produced by light and inset reflections, not nested card outlines. */
+.widget-display-container.appearance-liquid {
+  --liquid-light-x: 18%;
+  --liquid-light-y: -8%;
+  background: rgba(7, 17, 30, 0.5);
+  backdrop-filter: blur(30px) saturate(165%) contrast(106%);
+  -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(42, 224, 255, 0.12),
+    inset -1px 0 0 rgba(184, 119, 255, 0.09);
+  transition:
+    background 300ms ease,
+    box-shadow 300ms ease,
+    --liquid-light-x 500ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.widget-display-container.appearance-liquid.has-native-liquid {
+  background: rgba(7, 17, 30, 0.34);
+}
+
+.widget-display-container.appearance-liquid::before,
+.widget-display-container.appearance-liquid::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.widget-display-container.appearance-liquid::before {
+  background:
+    radial-gradient(
+      90% 58% at var(--liquid-light-x) var(--liquid-light-y),
+      rgba(255, 255, 255, 0.22),
+      rgba(146, 235, 255, 0.07) 38%,
+      transparent 68%
+    ),
+    radial-gradient(70% 68% at 105% 112%, rgba(131, 82, 255, 0.11), transparent 62%),
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.055),
+      transparent 38% 64%,
+      rgba(0, 229, 255, 0.035)
+    );
+  opacity: 0.86;
+  transition:
+    opacity 300ms ease,
+    background-position 500ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.widget-display-container.appearance-liquid::after {
+  inset: 1px;
+  background:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.11),
+      transparent 18% 78%,
+      rgba(68, 220, 255, 0.05)
+    ),
+    radial-gradient(50% 18% at 50% 100%, rgba(0, 229, 255, 0.055), transparent 100%);
+  opacity: 0.62;
+}
+
+.widget-display-container.appearance-liquid:hover {
+  --liquid-light-x: 34%;
+  --liquid-light-y: -4%;
+}
+
+.widget-display-container.appearance-liquid .widget-content {
+  position: relative;
+  z-index: 1;
+}
+
+.widget-display-container.appearance-liquid .codex-usage.widget-render::before {
+  opacity: 0.18;
+}
+
+.widget-display-container.appearance-liquid .cu-window {
+  background: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--cu-accent) 5%, transparent),
+    transparent 56%
+  );
+}
+
+.widget-display-container.appearance-liquid .cu-progress {
+  background: rgba(4, 12, 24, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.widget-appearance-btn span {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-display-container.appearance-liquid,
+  .widget-display-container.appearance-liquid::before {
+    transition: none;
+  }
 }
 
 /* Drag bar */
