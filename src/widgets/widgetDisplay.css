@@ -1,6 +1,6 @@
 /* Widget Display Window — frameless, immersive desktop widgets. */
-/* Three backgrounds are available to the Codex pilot; all other widgets keep
-   the existing frosted/solid pair.
+/* Three backgrounds are available to selected information widgets; all other
+   widgets keep the existing frosted/solid pair.
    - .appearance-liquid: layered WebView glass with restrained optical highlights
    - .appearance-frosted: semi-transparent backdrop blur
    - .appearance-solid: opaque high-contrast background
@@ -73,6 +73,8 @@ body {
 .widget-display-container.appearance-liquid {
   --liquid-light-x: 18%;
   --liquid-light-y: -8%;
+  --liquid-accent: 0, 229, 255;
+  --liquid-secondary: 184, 119, 255;
   background: rgba(7, 17, 30, 0.66);
   backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
@@ -102,15 +104,15 @@ body {
     radial-gradient(
       90% 58% at var(--liquid-light-x) var(--liquid-light-y),
       rgba(255, 255, 255, 0.22),
-      rgba(146, 235, 255, 0.07) 38%,
+      rgba(var(--liquid-accent), 0.07) 38%,
       transparent 68%
     ),
-    radial-gradient(70% 68% at 105% 112%, rgba(131, 82, 255, 0.11), transparent 62%),
+    radial-gradient(70% 68% at 105% 112%, rgba(var(--liquid-secondary), 0.11), transparent 62%),
     linear-gradient(
       128deg,
       rgba(255, 255, 255, 0.055),
       transparent 38% 64%,
-      rgba(0, 229, 255, 0.035)
+      rgba(var(--liquid-accent), 0.035)
     );
   opacity: 0.86;
   transition:
@@ -125,9 +127,9 @@ body {
       115deg,
       rgba(255, 255, 255, 0.11),
       transparent 18% 78%,
-      rgba(68, 220, 255, 0.05)
+      rgba(var(--liquid-accent), 0.05)
     ),
-    radial-gradient(50% 18% at 50% 100%, rgba(0, 229, 255, 0.055), transparent 100%);
+    radial-gradient(50% 18% at 50% 100%, rgba(var(--liquid-accent), 0.055), transparent 100%);
   opacity: 0.62;
 }
 
@@ -156,6 +158,72 @@ body {
 .widget-display-container.appearance-liquid .cu-progress {
   background: rgba(4, 12, 24, 0.28);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+/* The first expansion keeps one continuous surface. Each family changes only
+   the light temperature; permanent nested panels and outlines are removed. */
+.widget-display-container.appearance-liquid:is(
+    [data-widget-type="com.retroframe.weather"],
+    [data-widget-type="com.retroframe.weather.hourly"]
+  ) {
+  --liquid-accent: 255, 204, 72;
+  --liquid-secondary: 78, 215, 255;
+  background: rgba(9, 19, 31, 0.66);
+}
+
+.widget-display-container.appearance-liquid:is(
+    [data-widget-type="com.retroframe.system.cpu"],
+    [data-widget-type="com.retroframe.system.memory"],
+    [data-widget-type="com.retroframe.system.disk"],
+    [data-widget-type="com.retroframe.system.network"],
+    [data-widget-type="com.retroframe.system.uptime"]
+  ) {
+  --liquid-accent: 0, 255, 170;
+  --liquid-secondary: 45, 199, 255;
+  background: rgba(5, 19, 28, 0.67);
+}
+
+.widget-display-container.appearance-liquid .hw-hour:first-child {
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid .hw-hour + .hw-hour::before {
+  background: rgba(var(--liquid-accent), 0.09);
+}
+
+.widget-display-container.appearance-liquid :is(.monitor-bar, .disk-bar) {
+  border: 0;
+  background: rgba(3, 11, 20, 0.3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.widget-display-container.appearance-liquid .system-uptime.widget-render .su-details {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid :is(.net-divider, .ni-row) {
+  border: 0;
+  background: transparent;
+}
+
+.widget-display-container.appearance-liquid .net-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--liquid-accent), 0.12) 24% 76%,
+    transparent
+  );
+}
+
+.widget-display-container.appearance-liquid .weather-search-dropdown {
+  border-color: rgba(var(--liquid-accent), 0.16);
+  background: rgba(5, 14, 25, 0.88);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 
 .widget-appearance-btn span {

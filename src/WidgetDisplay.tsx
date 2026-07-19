@@ -433,7 +433,8 @@ export function WidgetDisplay() {
   return (
     <div
       className={`widget-display-container appearance-${appearance} ${hovered ? "has-window-chrome" : ""}`}
-      data-liquid-pilot={liquidGlassAvailable ? "codex" : undefined}
+      data-liquid-glass={liquidGlassAvailable ? "supported" : undefined}
+      data-widget-type={widgetType ?? undefined}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

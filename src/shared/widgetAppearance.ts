@@ -1,9 +1,19 @@
 export type WidgetAppearance = "solid" | "frosted" | "liquid";
 
 export const CODEX_USAGE_WIDGET = "com.retroframe.codex.usage";
+export const LIQUID_GLASS_WIDGETS = new Set([
+  CODEX_USAGE_WIDGET,
+  "com.retroframe.weather",
+  "com.retroframe.weather.hourly",
+  "com.retroframe.system.cpu",
+  "com.retroframe.system.memory",
+  "com.retroframe.system.disk",
+  "com.retroframe.system.network",
+  "com.retroframe.system.uptime",
+]);
 
 export function supportsLiquidGlass(widgetType: string | null): boolean {
-  return widgetType === CODEX_USAGE_WIDGET;
+  return widgetType != null && LIQUID_GLASS_WIDGETS.has(widgetType);
 }
 
 export function defaultWidgetAppearance(widgetType: string | null): WidgetAppearance {
