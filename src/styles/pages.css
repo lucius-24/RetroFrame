@@ -4300,7 +4300,11 @@ select option:checked {
 
 .todo-list.widget-render {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 0fr) minmax(0, 1fr);
+  row-gap: 0;
+  transition:
+    grid-template-rows 180ms ease,
+    row-gap 180ms ease;
 }
 
 .todo-list .tl-header {
@@ -4309,9 +4313,60 @@ select option:checked {
   line-height: 1.1;
 }
 
+.todo-list .tl-compose-trigger {
+  display: grid;
+  place-items: center;
+  width: clamp(20px, 6cqmin, 28px);
+  height: clamp(20px, 6cqmin, 28px);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  line-height: 1;
+  opacity: 0.42;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease,
+    background 140ms ease;
+}
+
+.todo-list .tl-compose-trigger:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--neon-green) 12%, transparent);
+  color: var(--neon-green);
+  opacity: 1;
+  outline: none;
+}
+
 .todo-list .tl-input-row {
   min-width: 0;
+  min-height: 0;
   gap: var(--widget-gap);
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 140ms ease,
+    transform 180ms ease,
+    visibility 0s linear 180ms;
+}
+
+.todo-list.widget-render:is(:hover, :focus-within, .is-composing) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  row-gap: var(--widget-gap);
+}
+
+.todo-list.widget-render:is(:hover, :focus-within, .is-composing) .tl-input-row {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
 }
 
 .todo-list :is(.tl-input, .tl-add-btn) {
@@ -4346,6 +4401,24 @@ select option:checked {
 .todo-list .tl-empty {
   min-height: 0;
   font-size: clamp(0.62rem, 2.8cqmin, 0.92rem);
+}
+
+@media (hover: none) {
+  .todo-list.widget-render {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    row-gap: var(--widget-gap);
+  }
+
+  .todo-list.widget-render .tl-input-row {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .todo-list .tl-compose-trigger {
+    display: none;
+  }
 }
 
 :is(.http-monitor, .rss-widget, .anniversary-widget).widget-render {
@@ -5999,6 +6072,12 @@ select option:checked {
   .hw-pulse,
   .cu-mark--pulse {
     animation: none;
+  }
+
+  .todo-list.widget-render,
+  .todo-list .tl-input-row,
+  .todo-list .tl-compose-trigger {
+    transition: none;
   }
 }
 
