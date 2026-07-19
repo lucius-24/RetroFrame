@@ -4,10 +4,13 @@ import { ImageAlbum } from "./ImageAlbum";
 
 const invoke = vi.hoisted(() => vi.fn());
 const open = vi.hoisted(() => vi.fn());
+const convertFileSrc = vi.hoisted(() =>
+  vi.fn((path: string) => `http://asset.localhost/${encodeURIComponent(path)}`),
+);
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke,
-  convertFileSrc: (path: string) => `asset://${path}`,
+  convertFileSrc,
 }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open }));
@@ -16,6 +19,7 @@ describe("ImageAlbum controls", () => {
   beforeEach(() => {
     invoke.mockReset();
     open.mockReset();
+    convertFileSrc.mockClear();
     invoke.mockImplementation((command: string) => {
       if (command === "list_images_in_dir") {
         return Promise.resolve(["C:\\photos\\one.jpg", "C:\\photos\\two.jpg"]);
@@ -32,6 +36,7 @@ describe("ImageAlbum controls", () => {
     );
 
     await screen.findByAltText("one.jpg");
+    expect(convertFileSrc).toHaveBeenCalledWith("C:\\photos\\one.jpg");
 
     fireEvent.click(screen.getByRole("button", { name: "下一张" }));
     expect(screen.getByAltText("two.jpg")).toBeInTheDocument();

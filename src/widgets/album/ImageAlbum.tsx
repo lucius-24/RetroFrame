@@ -33,6 +33,15 @@ const EFFECTS = [
   { id: "none", label: "无效果" },
 ];
 
+function mediaFileName(source: string): string {
+  const withoutQuery = source.split("?")[0];
+  try {
+    return decodeURIComponent(withoutQuery).split(/[\\/]/).pop() || "媒体文件";
+  } catch {
+    return withoutQuery.split(/[\\/]/).pop() || "媒体文件";
+  }
+}
+
 export function ImageAlbum({
   sourceDirs = [],
   mode = "sequential",
@@ -112,10 +121,7 @@ export function ImageAlbum({
         setImages([]);
         return;
       }
-      const urls = files.map((f) => {
-        const normalized = f.replace(/\\/g, "/");
-        return convertFileSrc(normalized);
-      });
+      const urls = files.map((file) => convertFileSrc(file));
       setImages(urls);
       setError(null);
       setCurrentIndex(0);
@@ -193,7 +199,7 @@ export function ImageAlbum({
   }
 
   const currentImage = images[currentIndex];
-  const fileName = currentImage.split("/").pop()?.split("?")[0] || "";
+  const fileName = mediaFileName(currentImage);
   // 判断当前文件是否为视频（PRD 9.5, 20.2: 图片+视频混播）
   const videoExt = ["mp4", "webm", "mov", "mkv", "avi", "m4v"];
   const ext = fileName.split(".").pop()?.toLowerCase() || "";

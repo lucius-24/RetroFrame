@@ -15,7 +15,7 @@ pub fn set_auto_start(enable: bool) -> AppResult<bool> {
                 .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
             let exe_str = exe.to_string_lossy().to_string();
 
-            let status = std::process::Command::new("reg")
+            let status = crate::platform_process::background_command("reg")
                 .args([
                     "add", key_path, "/v", app_name, "/t", "REG_SZ", "/d", &exe_str, "/f",
                 ])
@@ -24,7 +24,7 @@ pub fn set_auto_start(enable: bool) -> AppResult<bool> {
 
             Ok(status.success())
         } else {
-            let status = std::process::Command::new("reg")
+            let status = crate::platform_process::background_command("reg")
                 .args(["delete", key_path, "/v", app_name, "/f"])
                 .status()
                 .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
@@ -46,7 +46,7 @@ pub fn is_auto_start_enabled() -> AppResult<bool> {
         let app_name = "RetroFrame";
         let key_path = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
-        let output = std::process::Command::new("reg")
+        let output = crate::platform_process::background_command("reg")
             .args(["query", key_path, "/v", app_name])
             .output()
             .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;

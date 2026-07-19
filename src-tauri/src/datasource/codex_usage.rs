@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::{mpsc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -170,7 +170,7 @@ fn parse_snapshot(result: Value) -> Result<CodexUsageSnapshot, String> {
 
 fn fetch_uncached() -> Result<CodexUsageSnapshot, String> {
     let executable = find_codex_executable().ok_or_else(|| "未找到 Codex CLI".to_string())?;
-    let mut child = Command::new(&executable)
+    let mut child = crate::platform_process::background_command(&executable)
         .args(["app-server", "--stdio"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

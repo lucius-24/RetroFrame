@@ -15,6 +15,7 @@ pub mod error;
 pub mod logging;
 pub mod media;
 pub mod network;
+pub mod platform_process;
 pub mod plugin;
 pub mod scene;
 pub mod scheduler;
