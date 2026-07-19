@@ -227,7 +227,10 @@ export function HomePage() {
       <header className="app-header">
         <h1 className="app-brand">
           <img className="app-brand-logo" src={retroFrameLogo} alt="" aria-hidden="true" />
-          <span>RetroFrame</span>
+          <span className="app-brand-copy">
+            <span className="app-brand-name">RetroFrame</span>
+            <span className="app-brand-tagline">桌面信息场景系统</span>
+          </span>
         </h1>
         <nav className="header-actions" aria-label="应用工具栏">
           <select
