@@ -122,7 +122,9 @@ export function Countdown({ targetDate = "", label = "", className = "" }: Count
   if (diff <= 0) {
     return (
       <div className={`countdown-widget countdown-done ${className}`}>
-        <div className="countdown-label">{customLabel || "倒计时"}</div>
+        <div className="countdown-label">
+          <span className="countdown-label-text">{customLabel || "倒计时"}</span>
+        </div>
         <div className="countdown-value" style={{ color: "var(--neon-green)" }}>
           🎉 已到达！
         </div>
@@ -141,8 +143,13 @@ export function Countdown({ targetDate = "", label = "", className = "" }: Count
   return (
     <div className={`countdown-widget ${className}`}>
       <div className="countdown-label">
-        {customLabel || "倒计时"}
-        <button className="countdown-edit-btn" onClick={() => setEditing(true)}>
+        <span className="countdown-label-text">{customLabel || "倒计时"}</span>
+        <button
+          type="button"
+          className="countdown-edit-btn"
+          aria-label="编辑倒计时"
+          onClick={() => setEditing(true)}
+        >
           ✎
         </button>
       </div>

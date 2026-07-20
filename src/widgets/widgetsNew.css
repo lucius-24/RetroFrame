@@ -142,11 +142,25 @@
 }
 
 .countdown-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
   font-family: "Orbitron", sans-serif;
   font-size: 0.7rem;
   color: var(--text-dim);
   letter-spacing: 2px;
   text-transform: uppercase;
+  text-align: center;
+}
+
+.countdown-label-text {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .countdown-units {
@@ -888,6 +902,8 @@
 /* ── Countdown Edit Button ─────────────────────────────── */
 
 .countdown-edit-btn {
+  grid-column: 3;
+  justify-self: start;
   background: transparent;
   border: none;
   color: var(--text-dim);
