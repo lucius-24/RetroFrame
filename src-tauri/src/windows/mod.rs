@@ -25,6 +25,63 @@ pub fn set_widget_desktop_layer(
     set_window_desktop_layer(&window, enabled)
 }
 
+/// Reapplies native compositor attributes that Windows can drop after display,
+/// DPI, Explorer, or session transitions.
+#[tauri::command]
+pub fn refresh_widget_native_surface(
+    app: tauri::AppHandle,
+    window_label: String,
+) -> Result<(), String> {
+    use tauri::Manager;
+
+    if !window_label.starts_with("widget-") {
+        return Err("Native widget surface is restricted to standalone widget windows".into());
+    }
+    let window = app
+        .get_webview_window(&window_label)
+        .ok_or_else(|| format!("Widget window not found: {window_label}"))?;
+    configure_widget_native_surface(&window)
+}
+
+#[cfg(not(windows))]
+pub fn configure_widget_native_surface(_window: &tauri::WebviewWindow) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(windows)]
+pub fn configure_widget_native_surface(window: &tauri::WebviewWindow) -> Result<(), String> {
+    use std::ffi::c_void;
+    use std::mem::size_of;
+    use windows::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
+        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    };
+
+    let hwnd = window
+        .hwnd()
+        .map_err(|error| format!("Get widget HWND failed: {error}"))?;
+    unsafe {
+        // These attributes are available from Windows 11. Older Windows builds
+        // return an unsupported-attribute error, in which case the CSS soft
+        // mask remains the complete fallback.
+        let preference = DWMWCP_ROUND;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            &preference as *const _ as *const c_void,
+            size_of_val(&preference) as u32,
+        );
+        let border_color = DWMWA_COLOR_NONE;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            &border_color as *const _ as *const c_void,
+            size_of::<u32>() as u32,
+        );
+    }
+    Ok(())
+}
+
 #[cfg(not(windows))]
 pub fn set_window_desktop_layer(
     _window: &tauri::WebviewWindow,
@@ -50,6 +107,7 @@ pub fn set_window_desktop_layer(
         WS_CHILD, WS_POPUP,
     };
 
+    configure_widget_native_surface(window)?;
     let hwnd = window
         .hwnd()
         .map_err(|error| format!("Get widget HWND failed: {error}"))?;
@@ -116,6 +174,7 @@ pub fn set_window_desktop_layer(
         }
     }
 
+    configure_widget_native_surface(window)?;
     Ok(())
 }
 

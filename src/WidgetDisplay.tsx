@@ -175,6 +175,9 @@ export function WidgetDisplay() {
       try {
         if (await win.isDecorated()) await win.setDecorations(false);
         await win.setShadow(false);
+        await invoke("refresh_widget_native_surface", {
+          windowLabel: win.label,
+        });
         if (stateRef.current.windowLayer === "desktop") {
           await invoke("set_widget_desktop_layer", {
             windowLabel: win.label,

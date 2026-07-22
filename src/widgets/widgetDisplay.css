@@ -9,6 +9,7 @@
 :root {
   --widget-radius: 16px;
   --widget-edge-inset: 1px;
+  --widget-edge-feather: 1.15px;
   --widget-glass-opacity: 0.55;
   --widget-glass-bg: 20, 22, 30;
   --widget-toolbar-safe-height: 38px;
@@ -54,6 +55,44 @@ body {
   box-shadow: none;
   transform: translateZ(0);
   will-change: transform;
+  /* WebView2 transparency can quantize a pure border-radius clip at 1x DPI.
+     The four corner masks keep the same geometry while reserving a narrow
+     fractional-alpha band for the compositor to antialias. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--widget-radius) - var(--widget-radius)) 100%
+      no-repeat,
+    linear-gradient(#000 0 0) center / 100% calc(100% - var(--widget-radius) - var(--widget-radius))
+      no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
+        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
+        transparent calc(var(--widget-radius) + 0.35px)
+      )
+      top left / var(--widget-radius) var(--widget-radius) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
+        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
+        transparent calc(var(--widget-radius) + 0.35px)
+      )
+      top right / var(--widget-radius) var(--widget-radius) no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
+        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
+        transparent calc(var(--widget-radius) + 0.35px)
+      )
+      bottom left / var(--widget-radius) var(--widget-radius) no-repeat,
+    radial-gradient(
+        circle at 0 0,
+        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
+        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
+        transparent calc(var(--widget-radius) + 0.35px)
+      )
+      bottom right / var(--widget-radius) var(--widget-radius) no-repeat;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
   transition: background 0.3s ease;
 }
 

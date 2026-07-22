@@ -152,6 +152,7 @@ pub fn run() {
             commands::save_window_state,
             commands::delete_window_state,
             windows::set_widget_desktop_layer,
+            windows::refresh_widget_native_surface,
             // Widget definitions
             commands::list_widget_definitions,
             commands::get_widget_definition,
@@ -364,6 +365,9 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                 .shadow(false)
                 .build();
                 if let Ok(window) = restored_window {
+                    if let Err(error) = windows::configure_widget_native_surface(&window) {
+                        tracing::warn!(window_label = %window_label, %error, "Failed to restore widget native surface");
+                    }
                     if desktop_layer {
                         if let Err(error) = windows::set_window_desktop_layer(&window, true) {
                             tracing::warn!(window_label = %window_label, %error, "Failed to restore widget desktop layer");
@@ -390,6 +394,9 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         .shadow(false)
         .build();
         if let Ok(window) = restored_window {
+            if let Err(error) = windows::configure_widget_native_surface(&window) {
+                tracing::warn!(window_label = %window_label, %error, "Failed to restore widget native surface");
+            }
             if desktop_layer {
                 if let Err(error) = windows::set_window_desktop_layer(&window, true) {
                     tracing::warn!(window_label = %window_label, %error, "Failed to restore widget desktop layer");
