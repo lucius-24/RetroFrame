@@ -54,7 +54,7 @@ pub fn configure_widget_native_surface(window: &tauri::WebviewWindow) -> Result<
     use std::mem::size_of;
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
-        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
     };
 
     let hwnd = window
@@ -64,7 +64,11 @@ pub fn configure_widget_native_surface(window: &tauri::WebviewWindow) -> Result<
         // These attributes are available from Windows 11. Older Windows builds
         // return an unsupported-attribute error, in which case the CSS soft
         // mask remains the complete fallback.
-        let preference = DWMWCP_ROUND;
+        // The WebView owns the one visible rounded silhouette. Asking DWM to
+        // round top-level windows as well creates a second transparent arc in
+        // normal/topmost layers, while desktop-hosted child windows do not get
+        // that arc. Disable it so all three layers render identically.
+        let preference = DWMWCP_DONOTROUND;
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_WINDOW_CORNER_PREFERENCE,

@@ -8,8 +8,6 @@
 
 :root {
   --widget-radius: 16px;
-  --widget-edge-inset: 1px;
-  --widget-edge-feather: 1.15px;
   --widget-glass-opacity: 0.55;
   --widget-glass-bg: 20, 22, 30;
   --widget-toolbar-safe-height: 38px;
@@ -32,8 +30,7 @@ body {
 #root {
   width: 100%;
   height: 100%;
-  padding: var(--widget-edge-inset);
-  overflow: visible;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -50,49 +47,16 @@ body {
   position: relative;
   isolation: isolate;
   border-radius: var(--widget-radius);
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   outline: none;
   box-shadow: none;
   transform: translateZ(0);
   will-change: transform;
-  /* WebView2 transparency can quantize a pure border-radius clip at 1x DPI.
-     The four corner masks keep the same geometry while reserving a narrow
-     fractional-alpha band for the compositor to antialias. */
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--widget-radius) - var(--widget-radius)) 100%
-      no-repeat,
-    linear-gradient(#000 0 0) center / 100% calc(100% - var(--widget-radius) - var(--widget-radius))
-      no-repeat,
-    radial-gradient(
-        circle at 100% 100%,
-        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
-        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
-        transparent calc(var(--widget-radius) + 0.35px)
-      )
-      top left / var(--widget-radius) var(--widget-radius) no-repeat,
-    radial-gradient(
-        circle at 0 100%,
-        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
-        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
-        transparent calc(var(--widget-radius) + 0.35px)
-      )
-      top right / var(--widget-radius) var(--widget-radius) no-repeat,
-    radial-gradient(
-        circle at 100% 0,
-        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
-        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
-        transparent calc(var(--widget-radius) + 0.35px)
-      )
-      bottom left / var(--widget-radius) var(--widget-radius) no-repeat,
-    radial-gradient(
-        circle at 0 0,
-        #000 calc(var(--widget-radius) - var(--widget-edge-feather)),
-        rgba(0, 0, 0, 0.58) calc(var(--widget-radius) - 0.45px),
-        transparent calc(var(--widget-radius) + 0.35px)
-      )
-      bottom right / var(--widget-radius) var(--widget-radius) no-repeat;
-  -webkit-mask-composite: source-over;
-  mask-composite: add;
+  /* Own the complete window silhouette in one composited layer. A single
+     rounded clip avoids the tangent gaps produced by the former six-part
+     mask while the real border carries one continuous antialiased edge. */
+  -webkit-clip-path: inset(0 round var(--widget-radius));
+  clip-path: inset(0 round var(--widget-radius));
   transition: background 0.3s ease;
 }
 
@@ -103,6 +67,7 @@ body {
 /* 不透明模式 */
 .widget-display-container.appearance-solid {
   background: var(--bg-card, #0c1428);
+  border-color: rgba(255, 255, 255, 0.1);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -122,11 +87,9 @@ body {
     rgba(var(--liquid-surface), 0.58);
   backdrop-filter: blur(30px) saturate(165%) contrast(106%);
   -webkit-backdrop-filter: blur(30px) saturate(165%) contrast(106%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 1px 0 0 rgba(255, 255, 255, 0.13),
-    inset 0 -1px 0 rgba(42, 224, 255, 0.12),
-    inset -1px 0 0 rgba(184, 119, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24) rgba(var(--liquid-secondary), 0.1)
+    rgba(var(--liquid-accent), 0.13) rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 24px rgba(var(--liquid-accent), 0.035);
   transition:
     background 300ms ease,
     box-shadow 300ms ease,
