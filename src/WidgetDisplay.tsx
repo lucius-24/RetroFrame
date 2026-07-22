@@ -121,6 +121,7 @@ export function WidgetDisplay() {
     if (!hasValidInitialWidget) {
       return;
     }
+    let disposed = false;
     const type = initialWidgetType!;
 
     setWidgetType(type);
@@ -138,9 +139,13 @@ export function WidgetDisplay() {
         if (!ws) return;
         try {
           const cfg = JSON.parse(ws.config || "{}");
-          if (typeof cfg.locked === "boolean") setLocked(cfg.locked);
+          if (typeof cfg.locked === "boolean") {
+            setLocked(cfg.locked);
+            stateRef.current.locked = cfg.locked;
+          }
           if (typeof cfg.ignoreCursor === "boolean") {
             setIgnoreCursor(cfg.ignoreCursor);
+            stateRef.current.ignoreCursor = cfg.ignoreCursor;
             win.setIgnoreCursorEvents(cfg.ignoreCursor).catch(() => {});
           }
           const restoredLayer = restoreWidgetWindowLayer(cfg);
@@ -156,9 +161,16 @@ export function WidgetDisplay() {
       })
       .catch(() => {
         /* 新窗口无状态 */
+      })
+      .finally(() => {
+        // A loaded widget is active by definition. Refresh the restore flag
+        // even when it has not moved or resized, so a stale closed record
+        // cannot outlive a visibly open window.
+        if (!disposed && !userClosedRef.current) void saveWindowState(true);
       });
 
     return () => {
+      disposed = true;
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
   }, []);
