@@ -8,6 +8,7 @@
 
 :root {
   --widget-radius: 16px;
+  --widget-edge-inset: 1px;
   --widget-glass-opacity: 0.55;
   --widget-glass-bg: 20, 22, 30;
   --widget-toolbar-safe-height: 38px;
@@ -25,15 +26,13 @@ body {
   width: 100%;
   height: 100%;
   background: transparent !important;
-  border-radius: var(--widget-radius);
-  clip-path: inset(0 round var(--widget-radius));
 }
 
 #root {
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  border-radius: var(--widget-radius);
+  padding: var(--widget-edge-inset);
+  overflow: visible;
   background: transparent;
 }
 
@@ -53,7 +52,8 @@ body {
   border: none;
   outline: none;
   box-shadow: none;
-  clip-path: inset(0 round var(--widget-radius));
+  transform: translateZ(0);
+  will-change: transform;
   transition: background 0.3s ease;
 }
 

@@ -217,7 +217,8 @@ pub fn list_monitors() -> Vec<serde_json::Value> {
     #[cfg(windows)]
     {
         use std::sync::Mutex;
-        use windows::Win32::Foundation::{BOOL, LPARAM, RECT, TRUE};
+        use windows::core::BOOL;
+        use windows::Win32::Foundation::{LPARAM, RECT, TRUE};
         use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC};
 
         static MONITORS: Mutex<Vec<serde_json::Value>> = Mutex::new(Vec::new());

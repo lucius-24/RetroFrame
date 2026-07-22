@@ -151,6 +151,7 @@ pub fn run() {
             commands::get_window_state,
             commands::save_window_state,
             commands::delete_window_state,
+            windows::set_widget_desktop_layer,
             // Widget definitions
             commands::list_widget_definitions,
             commands::get_widget_definition,
@@ -286,6 +287,11 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         }
         // 从 config JSON 解析组件身份，决定要加载的 URL
         let config = serde_json::from_str::<serde_json::Value>(&ws.config).ok();
+        let desktop_layer = config
+            .as_ref()
+            .and_then(|value| value.get("desktopLayer"))
+            .and_then(|value| value.as_bool())
+            .unwrap_or(ws.always_on_bottom);
         let widget_type: Option<String> = config
             .as_ref()
             .and_then(|v| v.get("widget_type"))
@@ -342,7 +348,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                     new_x = final_x, new_y = final_y,
                     "窗口保存位置不在可用显示器内，已夹回到主显示器"
                 );
-                let _ = tauri::WebviewWindowBuilder::new(
+                let restored_window = tauri::WebviewWindowBuilder::new(
                     app,
                     &window_label,
                     tauri::WebviewUrl::App(url_path.into()),
@@ -357,11 +363,18 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                 .position(final_x, final_y)
                 .shadow(false)
                 .build();
+                if let Ok(window) = restored_window {
+                    if desktop_layer {
+                        if let Err(error) = windows::set_window_desktop_layer(&window, true) {
+                            tracing::warn!(window_label = %window_label, %error, "Failed to restore widget desktop layer");
+                        }
+                    }
+                }
                 continue;
             }
         }
 
-        let _ = tauri::WebviewWindowBuilder::new(
+        let restored_window = tauri::WebviewWindowBuilder::new(
             app,
             &window_label,
             tauri::WebviewUrl::App(url_path.into()),
@@ -376,6 +389,13 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         .position(final_x, final_y)
         .shadow(false)
         .build();
+        if let Ok(window) = restored_window {
+            if desktop_layer {
+                if let Err(error) = windows::set_window_desktop_layer(&window, true) {
+                    tracing::warn!(window_label = %window_label, %error, "Failed to restore widget desktop layer");
+                }
+            }
+        }
     }
 
     Ok(())

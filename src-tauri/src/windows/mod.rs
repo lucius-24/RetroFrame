@@ -5,6 +5,163 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Moves a standalone widget between the regular window stack and the Windows
+/// desktop host. Desktop-hosted widgets stay above desktop icons, below normal
+/// applications, and are not minimized by the shell's "Show desktop" action.
+#[tauri::command]
+pub fn set_widget_desktop_layer(
+    app: tauri::AppHandle,
+    window_label: String,
+    enabled: bool,
+) -> Result<(), String> {
+    use tauri::Manager;
+
+    if !window_label.starts_with("widget-") {
+        return Err("Desktop layer is restricted to standalone widget windows".into());
+    }
+    let window = app
+        .get_webview_window(&window_label)
+        .ok_or_else(|| format!("Widget window not found: {window_label}"))?;
+    set_window_desktop_layer(&window, enabled)
+}
+
+#[cfg(not(windows))]
+pub fn set_window_desktop_layer(
+    _window: &tauri::WebviewWindow,
+    enabled: bool,
+) -> Result<(), String> {
+    if enabled {
+        Err("Desktop layer is currently available on Windows only".into())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+pub fn set_window_desktop_layer(
+    window: &tauri::WebviewWindow,
+    enabled: bool,
+) -> Result<(), String> {
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::ScreenToClient;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetParent, GetWindowLongPtrW, GetWindowRect, SetParent, SetWindowLongPtrW, SetWindowPos,
+        GWL_STYLE, HWND_NOTOPMOST, HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+        WS_CHILD, WS_POPUP,
+    };
+
+    let hwnd = window
+        .hwnd()
+        .map_err(|error| format!("Get widget HWND failed: {error}"))?;
+    let mut rect = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut rect) }
+        .map_err(|error| format!("Read widget bounds failed: {error}"))?;
+    let width = rect.right - rect.left;
+    let height = rect.bottom - rect.top;
+
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+
+        if enabled {
+            let host = find_desktop_host()?;
+            let mut origin = POINT {
+                x: rect.left,
+                y: rect.top,
+            };
+            if !ScreenToClient(host, &mut origin).as_bool() {
+                return Err("Convert widget position to desktop coordinates failed".into());
+            }
+
+            SetWindowLongPtrW(
+                hwnd,
+                GWL_STYLE,
+                ((style & !WS_POPUP.0) | WS_CHILD.0) as isize,
+            );
+            // SetParent returns the previous parent; a null previous parent is
+            // valid for a top-level window, so verify the resulting parent.
+            let _ = SetParent(hwnd, Some(host));
+            if GetParent(hwnd).ok() != Some(host) {
+                return Err("Attach widget to the Windows desktop host failed".into());
+            }
+            SetWindowPos(
+                hwnd,
+                Some(HWND_TOP),
+                origin.x,
+                origin.y,
+                width,
+                height,
+                SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            )
+            .map_err(|error| format!("Position desktop widget failed: {error}"))?;
+        } else {
+            SetWindowLongPtrW(
+                hwnd,
+                GWL_STYLE,
+                ((style & !WS_CHILD.0) | WS_POPUP.0) as isize,
+            );
+            let _ = SetParent(hwnd, None);
+            if GetParent(hwnd).is_ok() {
+                return Err("Detach widget from the Windows desktop host failed".into());
+            }
+            SetWindowPos(
+                hwnd,
+                Some(HWND_NOTOPMOST),
+                rect.left,
+                rect.top,
+                width,
+                height,
+                SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            )
+            .map_err(|error| format!("Restore widget window position failed: {error}"))?;
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(windows)]
+fn find_desktop_host() -> Result<windows::Win32::Foundation::HWND, String> {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, FindWindowW, SendMessageTimeoutW, SMTO_NORMAL,
+    };
+
+    unsafe {
+        let progman = FindWindowW(w!("Progman"), PCWSTR::null())
+            .map_err(|error| format!("Find Windows desktop manager failed: {error}"))?;
+
+        // Ask Explorer to materialize its WorkerW hierarchy. This message is
+        // ignored harmlessly when the hierarchy already exists.
+        let _ = SendMessageTimeoutW(
+            progman,
+            0x052C,
+            WPARAM(0),
+            LPARAM(0),
+            SMTO_NORMAL,
+            1_000,
+            None,
+        );
+
+        // The desktop icon view can be hosted by Progman or by a WorkerW,
+        // depending on the Explorer version. Its direct parent is the correct
+        // desktop layer: our child is placed above the icon view while normal
+        // application windows remain above the entire desktop hierarchy.
+        let mut candidate: Option<HWND> = None;
+        loop {
+            candidate = FindWindowExW(None, candidate, PCWSTR::null(), PCWSTR::null()).ok();
+            let Some(parent) = candidate else {
+                break;
+            };
+            if FindWindowExW(Some(parent), None, w!("SHELLDLL_DefView"), PCWSTR::null()).is_ok() {
+                return Ok(parent);
+            }
+        }
+
+        Ok(progman)
+    }
+}
+
 /// Window display mode (PRD Section 7).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]

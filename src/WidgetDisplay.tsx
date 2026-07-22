@@ -16,6 +16,12 @@ import { WIDGET_SIZES, type WidgetSizeKey } from "./features/scene/sceneStore";
 import { FitScaler } from "./shared/FitScaler";
 import { isWidgetInteractionTarget } from "./shared/widgetInteraction";
 import {
+  nextWidgetWindowLayer,
+  restoreWidgetWindowLayer,
+  WIDGET_WINDOW_LAYER_LABELS,
+  type WidgetWindowLayer,
+} from "./shared/widgetWindowLayer";
+import {
   WIDGET_APPEARANCE_LABELS,
   defaultWidgetAppearance,
   nextWidgetAppearance,
@@ -83,7 +89,7 @@ export function WidgetDisplay() {
   const [hovered, setHovered] = useState(false);
   const [showSizePicker, setShowSizePicker] = useState(false);
   const [showMonitorPicker, setShowMonitorPicker] = useState(false);
-  const [alwaysOnTop, setAlwaysOnTop] = useState(true);
+  const [windowLayer, setWindowLayer] = useState<WidgetWindowLayer>("top");
   const [locked, setLocked] = useState(false);
   const [ignoreCursor, setIgnoreCursor] = useState(false);
   const [appearance, setAppearance] = useState<WidgetAppearance>(() =>
@@ -97,7 +103,7 @@ export function WidgetDisplay() {
   const stateRef = useRef({
     locked,
     ignoreCursor,
-    alwaysOnTop,
+    windowLayer,
     appearance,
     widgetType: null as string | null,
     widgetId: initialWidgetId,
@@ -105,7 +111,7 @@ export function WidgetDisplay() {
   stateRef.current = {
     locked,
     ignoreCursor,
-    alwaysOnTop,
+    windowLayer,
     appearance,
     widgetType,
     widgetId: initialWidgetId,
@@ -124,7 +130,7 @@ export function WidgetDisplay() {
       .then(setDefinition)
       .catch(() => {});
 
-    // 恢复已保存的窗口状态（locked / ignoreCursor / alwaysOnTop）
+    // 恢复已保存的窗口状态（locked / ignoreCursor / windowLayer）
     const win = getCurrentWindow();
     const windowId = win.label;
     invoke<WindowState | null>("get_window_state", { windowId })
@@ -137,10 +143,10 @@ export function WidgetDisplay() {
             setIgnoreCursor(cfg.ignoreCursor);
             win.setIgnoreCursorEvents(cfg.ignoreCursor).catch(() => {});
           }
-          if (typeof cfg.alwaysOnTop === "boolean") {
-            setAlwaysOnTop(cfg.alwaysOnTop);
-            win.setAlwaysOnTop(cfg.alwaysOnTop).catch(() => {});
-          }
+          const restoredLayer = restoreWidgetWindowLayer(cfg);
+          setWindowLayer(restoredLayer);
+          stateRef.current.windowLayer = restoredLayer;
+          void applyWindowLayer(restoredLayer);
           const restoredAppearance = normalizeWidgetAppearance(cfg.appearance, type);
           setAppearance(restoredAppearance);
           stateRef.current.appearance = restoredAppearance;
@@ -169,6 +175,12 @@ export function WidgetDisplay() {
       try {
         if (await win.isDecorated()) await win.setDecorations(false);
         await win.setShadow(false);
+        if (stateRef.current.windowLayer === "desktop") {
+          await invoke("set_widget_desktop_layer", {
+            windowLabel: win.label,
+            enabled: true,
+          });
+        }
       } catch (error) {
         if (!disposed) console.warn("Restore frameless widget window failed", error);
       }
@@ -211,7 +223,7 @@ export function WidgetDisplay() {
   // 保存当前窗口位置和状态到 window_states 表
   const saveWindowState = async (restoreOnStart = true) => {
     try {
-      const { locked, ignoreCursor, alwaysOnTop, appearance, widgetType, widgetId } =
+      const { locked, ignoreCursor, windowLayer, appearance, widgetType, widgetId } =
         stateRef.current;
       const win = getCurrentWindow();
       const windowId = win.label;
@@ -225,7 +237,8 @@ export function WidgetDisplay() {
         restore_on_start: restoreOnStart,
         locked,
         ignoreCursor,
-        alwaysOnTop,
+        alwaysOnTop: windowLayer === "top",
+        desktopLayer: windowLayer === "desktop",
         appearance,
       });
       await invoke("save_window_state", {
@@ -237,8 +250,8 @@ export function WidgetDisplay() {
           width: size.width / factor,
           height: size.height / factor,
           monitor_id: null,
-          always_on_top: alwaysOnTop,
-          always_on_bottom: false,
+          always_on_top: windowLayer === "top",
+          always_on_bottom: windowLayer === "desktop",
           skip_taskbar: true,
           decorations: false,
           transparent: true,
@@ -331,14 +344,33 @@ export function WidgetDisplay() {
     }
   };
 
-  const toggleAlwaysOnTop = async () => {
+  const applyWindowLayer = async (layer: WidgetWindowLayer) => {
+    const win = getCurrentWindow();
+    if (layer === "desktop") {
+      await win.setAlwaysOnTop(false);
+      await invoke("set_widget_desktop_layer", {
+        windowLabel: win.label,
+        enabled: true,
+      });
+      return;
+    }
+
+    await invoke("set_widget_desktop_layer", {
+      windowLabel: win.label,
+      enabled: false,
+    });
+    await win.setAlwaysOnTop(layer === "top");
+  };
+
+  const cycleWindowLayer = async () => {
     try {
-      const win = getCurrentWindow();
-      const next = !alwaysOnTop;
-      await win.setAlwaysOnTop(next);
-      setAlwaysOnTop(next);
+      const next = nextWidgetWindowLayer(windowLayer);
+      await applyWindowLayer(next);
+      stateRef.current.windowLayer = next;
+      setWindowLayer(next);
+      void saveWindowState(true);
     } catch (e) {
-      console.error("Toggle always-on-top failed:", e);
+      console.error("Change widget window layer failed:", e);
     }
   };
 
@@ -395,6 +427,13 @@ export function WidgetDisplay() {
     try {
       const win = getCurrentWindow();
       const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
+      const isDesktopLayer = stateRef.current.windowLayer === "desktop";
+      if (isDesktopLayer) {
+        await invoke("set_widget_desktop_layer", {
+          windowLabel: win.label,
+          enabled: false,
+        });
+      }
       // 保持窗口尺寸不变，平移到目标显示器的左上角
       const size = await win.outerSize();
       const factor = await win.scaleFactor();
@@ -402,6 +441,12 @@ export function WidgetDisplay() {
       const h = size.height / factor;
       await win.setPosition(new LogicalPosition(m.x, m.y));
       await win.setSize(new LogicalSize(w, h));
+      if (isDesktopLayer) {
+        await invoke("set_widget_desktop_layer", {
+          windowLabel: win.label,
+          enabled: true,
+        });
+      }
       setShowMonitorPicker(false);
     } catch (e) {
       console.error("Move to monitor failed:", e);
@@ -429,12 +474,15 @@ export function WidgetDisplay() {
   const liquidGlassAvailable = supportsLiquidGlass(widgetType);
   const nextAppearance = nextWidgetAppearance(appearance, widgetType);
   const appearanceTitle = `${WIDGET_APPEARANCE_LABELS[appearance]}模式（点击切换${WIDGET_APPEARANCE_LABELS[nextAppearance]}）`;
+  const followingWindowLayer = nextWidgetWindowLayer(windowLayer);
+  const windowLayerTitle = `窗口层级：${WIDGET_WINDOW_LAYER_LABELS[windowLayer]}（点击切换为${WIDGET_WINDOW_LAYER_LABELS[followingWindowLayer]}）`;
 
   return (
     <div
       className={`widget-display-container appearance-${appearance} ${hovered ? "has-window-chrome" : ""}`}
       data-liquid-glass={liquidGlassAvailable ? "supported" : undefined}
       data-widget-type={widgetType ?? undefined}
+      data-window-layer={windowLayer}
       onMouseDown={handleDragMouseDown}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -451,11 +499,14 @@ export function WidgetDisplay() {
       {hovered && (
         <div className="widget-hover-controls">
           <button
-            className={`widget-ctrl-btn ${alwaysOnTop ? "active" : ""}`}
-            onClick={toggleAlwaysOnTop}
-            title={alwaysOnTop ? "取消置顶" : "置顶"}
+            className={`widget-ctrl-btn widget-layer-btn ${windowLayer !== "normal" ? "active" : ""}`}
+            onClick={cycleWindowLayer}
+            title={windowLayerTitle}
+            aria-label={windowLayerTitle}
           >
-            📌
+            <span aria-hidden="true">
+              {windowLayer === "desktop" ? "🖥" : windowLayer === "top" ? "📌" : "○"}
+            </span>
           </button>
           <button
             className={`widget-ctrl-btn ${locked ? "active" : ""}`}

@@ -221,7 +221,7 @@ pub fn get_webview2_version() -> String {
             let open_result = RegOpenKeyExW(
                 HKEY_LOCAL_MACHINE,
                 PCWSTR(subkey.as_ptr()),
-                0,
+                Some(0),
                 KEY_READ,
                 &mut hkey,
             );
