@@ -99,6 +99,7 @@ export function WidgetDisplay() {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const positionSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const userClosedRef = useRef(false);
+  const displayPlacementRef = useRef<Record<string, unknown> | null>(null);
   // 用 ref 跟踪最新状态，供卸载时读取（避免闭包捕获旧值）
   const stateRef = useRef({
     locked,
@@ -155,6 +156,13 @@ export function WidgetDisplay() {
           const restoredAppearance = normalizeWidgetAppearance(cfg.appearance, type);
           setAppearance(restoredAppearance);
           stateRef.current.appearance = restoredAppearance;
+          if (
+            typeof cfg.displayPlacement === "object" &&
+            cfg.displayPlacement !== null &&
+            !Array.isArray(cfg.displayPlacement)
+          ) {
+            displayPlacementRef.current = cfg.displayPlacement;
+          }
         } catch {
           /* ignore */
         }
@@ -245,6 +253,40 @@ export function WidgetDisplay() {
       const pos = await win.outerPosition();
       const size = await win.outerSize();
       const factor = await win.scaleFactor();
+      const allMonitors = await availableMonitors().catch(() => []);
+      const centerX = pos.x + size.width / 2;
+      const centerY = pos.y + size.height / 2;
+      const activeMonitor = allMonitors.find((monitor) => {
+        const area = monitor.workArea;
+        return (
+          centerX >= area.position.x &&
+          centerX < area.position.x + area.size.width &&
+          centerY >= area.position.y &&
+          centerY < area.position.y + area.size.height
+        );
+      });
+      if (activeMonitor) {
+        const area = activeMonitor.workArea;
+        const availableX = Math.max(1, area.size.width - size.width);
+        const availableY = Math.max(1, area.size.height - size.height);
+        displayPlacementRef.current = {
+          version: 1,
+          monitorName: activeMonitor.name,
+          monitorScaleFactor: activeMonitor.scaleFactor,
+          workArea: {
+            x: area.position.x,
+            y: area.position.y,
+            width: area.size.width,
+            height: area.size.height,
+          },
+          physicalSize: {
+            width: size.width,
+            height: size.height,
+          },
+          normalizedX: Math.max(0, Math.min(1, (pos.x - area.position.x) / availableX)),
+          normalizedY: Math.max(0, Math.min(1, (pos.y - area.position.y) / availableY)),
+        };
+      }
       const cfg = JSON.stringify({
         mode: "widget",
         widget_type: widgetType,
@@ -255,6 +297,7 @@ export function WidgetDisplay() {
         alwaysOnTop: windowLayer === "top",
         desktopLayer: windowLayer === "desktop",
         appearance,
+        displayPlacement: displayPlacementRef.current,
       });
       await invoke("save_window_state", {
         input: {
@@ -264,7 +307,11 @@ export function WidgetDisplay() {
           y: pos.y / factor,
           width: size.width / factor,
           height: size.height / factor,
-          monitor_id: null,
+          monitor_id:
+            activeMonitor?.name ??
+            (typeof displayPlacementRef.current?.monitorName === "string"
+              ? displayPlacementRef.current.monitorName
+              : null),
           always_on_top: windowLayer === "top",
           always_on_bottom: windowLayer === "desktop",
           skip_taskbar: true,

@@ -89,6 +89,9 @@ pub fn run() {
             system::start_metrics_sampler();
             // 恢复已保存的小组件窗口位置
             restore_widget_windows(app.handle())?;
+            // 显示器可能在应用运行期间拔插。桌面层组件是 Explorer 的
+            // 子窗口，Windows 不保证在父显示器消失后自动迁回可见区域。
+            windows::start_widget_visibility_watchdog(app.handle().clone());
 
             // 启动后延迟巡检：关闭所有无效窗口（非 main 且无有效 widget 参数的窗口）
             // 这是最后一道防线，防止空窗口残留
@@ -153,6 +156,7 @@ pub fn run() {
             commands::delete_window_state,
             windows::set_widget_desktop_layer,
             windows::refresh_widget_native_surface,
+            windows::ensure_widget_window_visible,
             // Widget definitions
             commands::list_widget_definitions,
             commands::get_widget_definition,
@@ -261,26 +265,65 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         tracing::info!("清理了 {} 条无效窗口记录", cleaned);
     }
     let states = db.with_conn(window_repo::list_restorable_widgets)?;
-
-    // 收集所有可用显示器的工作区，用于校验保存的位置是否仍可见
-    let monitors = crate::system::list_monitors();
-    let monitor_rects: Vec<(i32, i32, i32, i32)> = monitors
+    let monitors = app.available_monitors().unwrap_or_default();
+    let monitor_names: Vec<&str> = monitors
         .iter()
-        .filter_map(|m| {
-            // 每个 monitor: { x, y, width, height }
-            let x = m.get("x")?.as_i64()? as i32;
-            let y = m.get("y")?.as_i64()? as i32;
-            let w = m.get("width")?.as_i64()? as i32;
-            let h = m.get("height")?.as_i64()? as i32;
-            Some((x, y, x + w, y + h))
+        .filter_map(|monitor| monitor.name().map(String::as_str))
+        .collect();
+    let logical_work_areas: Vec<(f64, f64, f64, f64)> = monitors
+        .iter()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            let scale = monitor.scale_factor();
+            (
+                area.position.x as f64 / scale,
+                area.position.y as f64 / scale,
+                area.size.width as f64 / scale,
+                area.size.height as f64 / scale,
+            )
         })
         .collect();
-    // 主显示器 = 左上角 (0,0) 的那个；若没有则取第一个
-    let primary_rect = monitor_rects
+    let mut forced_reflow: Vec<(String, f64, f64)> = states
         .iter()
-        .find(|(x, y, _, _)| *x == 0 && *y == 0)
-        .or_else(|| monitor_rects.first())
-        .copied();
+        .filter(|state| state.window_id != "main" && state.visible)
+        .filter(|state| {
+            let saved_monitor_missing = state
+                .monitor_id
+                .as_deref()
+                .is_some_and(|name| !monitor_names.contains(&name));
+            let required_width = state.width.min(64.0);
+            let required_height = state.height.min(64.0);
+            let saved_position_visible = logical_work_areas.iter().any(|(x, y, width, height)| {
+                let overlap_width = (state.x + state.width).min(x + width) - state.x.max(*x);
+                let overlap_height = (state.y + state.height).min(y + height) - state.y.max(*y);
+                overlap_width >= required_width && overlap_height >= required_height
+            });
+            saved_monitor_missing || !saved_position_visible
+        })
+        .map(|state| (state.window_id.clone(), state.x, state.y))
+        .collect();
+    forced_reflow.sort_by(|left, right| {
+        left.2
+            .partial_cmp(&right.2)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| {
+                left.1
+                    .partial_cmp(&right.1)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+    });
+    let primary_center_x = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            (area.position.x as f64 + area.size.width as f64 / 2.0) / monitor.scale_factor()
+        })
+        .unwrap_or_default();
+    let anchor_reflow_right = !forced_reflow.is_empty()
+        && forced_reflow.iter().map(|(_, x, _)| *x).sum::<f64>() / forced_reflow.len() as f64
+            >= primary_center_x;
 
     for ws in states {
         if ws.window_id == "main" || !ws.visible {
@@ -324,60 +367,6 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
             continue;
         }
 
-        // 显示器拔插保护：校验保存的 (x,y) 是否仍在某个可用显示器内
-        // 判定标准：窗口左上角至少有 50px 在某个显示器的工作区内
-        let mut final_x = ws.x;
-        let mut final_y = ws.y;
-        let still_visible = monitor_rects.iter().any(|(mx, my, mx2, my2)| {
-            // 窗口左上角是否在该显示器内（留 50px 容差，避免完全卡在边缘）
-            let (mx, my, mx2, my2) = (*mx as f64, *my as f64, *mx2 as f64, *my2 as f64);
-            ws.x + 50.0 > mx && ws.x < mx2 - 50.0 && ws.y + 50.0 > my && ws.y < my2 - 50.0
-        });
-        if !still_visible {
-            if let Some((px, py, px2, py2)) = primary_rect {
-                // 夹回到主显示器，留 32px 边距，避免标题栏出屏
-                final_x = (px + 32) as f64;
-                final_y = (py + 32) as f64;
-                // 若窗口比主显示器还大，进一步压缩
-                let max_w = (px2 - px - 64).max(200) as f64;
-                let max_h = (py2 - py - 64).max(150) as f64;
-                let w = ws.width.min(max_w);
-                let h = ws.height.min(max_h);
-                tracing::info!(
-                    window_id = %ws.window_id,
-                    saved_x = ws.x, saved_y = ws.y,
-                    new_x = final_x, new_y = final_y,
-                    "窗口保存位置不在可用显示器内，已夹回到主显示器"
-                );
-                let restored_window = tauri::WebviewWindowBuilder::new(
-                    app,
-                    &window_label,
-                    tauri::WebviewUrl::App(url_path.into()),
-                )
-                .title("RetroFrame Widget")
-                .decorations(false)
-                .transparent(true)
-                .always_on_top(ws.always_on_top)
-                .skip_taskbar(ws.skip_taskbar)
-                .resizable(true)
-                .inner_size(w, h)
-                .position(final_x, final_y)
-                .shadow(false)
-                .build();
-                if let Ok(window) = restored_window {
-                    if let Err(error) = windows::configure_widget_native_surface(&window) {
-                        tracing::warn!(window_label = %window_label, %error, "Failed to restore widget native surface");
-                    }
-                    if desktop_layer {
-                        if let Err(error) = windows::set_window_desktop_layer(&window, true) {
-                            tracing::warn!(window_label = %window_label, %error, "Failed to restore widget desktop layer");
-                        }
-                    }
-                }
-                continue;
-            }
-        }
-
         let restored_window = tauri::WebviewWindowBuilder::new(
             app,
             &window_label,
@@ -390,7 +379,7 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         .skip_taskbar(ws.skip_taskbar)
         .resizable(true)
         .inner_size(ws.width, ws.height)
-        .position(final_x, final_y)
+        .position(ws.x, ws.y)
         .shadow(false)
         .build();
         if let Ok(window) = restored_window {
@@ -403,6 +392,22 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
                 }
             }
         }
+    }
+
+    // All windows must exist before recovery so off-screen widgets can be
+    // migrated as one layout instead of being stacked by Windows' own cascade
+    // fallback or by per-window recovery.
+    let recovery_result = if forced_reflow.is_empty() {
+        windows::ensure_widget_windows_visible_impl(app).map(|_| ())
+    } else {
+        let labels: Vec<String> = forced_reflow
+            .into_iter()
+            .map(|(label, _, _)| label)
+            .collect();
+        windows::reflow_widget_windows_to_primary(app, &labels, anchor_reflow_right).map(|_| ())
+    };
+    if let Err(error) = recovery_result {
+        tracing::warn!(%error, "Failed to recover widget layout to an available monitor");
     }
 
     Ok(())

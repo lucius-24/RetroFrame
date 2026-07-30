@@ -5,6 +5,325 @@
 
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PhysicalBounds {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+impl PhysicalBounds {
+    fn right(self) -> i64 {
+        self.x as i64 + self.width as i64
+    }
+
+    fn bottom(self) -> i64 {
+        self.y as i64 + self.height as i64
+    }
+}
+
+/// A widget is considered recoverable in place only when a useful grab area is
+/// still visible. Checking the physical window rectangle avoids mixing the
+/// logical coordinates persisted by the frontend with per-monitor DPI values.
+fn has_useful_visible_area(window: PhysicalBounds, monitors: &[PhysicalBounds]) -> bool {
+    let required_width = window.width.min(64) as i64;
+    let required_height = window.height.min(64) as i64;
+
+    monitors.iter().any(|monitor| {
+        let intersection_width =
+            window.right().min(monitor.right()) - (window.x as i64).max(monitor.x as i64);
+        let intersection_height =
+            window.bottom().min(monitor.bottom()) - (window.y as i64).max(monitor.y as i64);
+        intersection_width >= required_width && intersection_height >= required_height
+    })
+}
+
+fn pack_windows_into_work_area(
+    windows: &[(String, PhysicalBounds)],
+    work_area: PhysicalBounds,
+    anchor_right: bool,
+    margin: i32,
+    gap: i32,
+) -> Vec<(String, i32, i32)> {
+    let mut sorted = windows.to_vec();
+    sorted.sort_by_key(|(_, bounds)| (bounds.y, bounds.x));
+    let top = work_area.y + margin;
+    let bottom = work_area.bottom() as i32 - margin;
+    let left = work_area.x + margin;
+    let right = work_area.right() as i32 - margin;
+
+    let mut columns: Vec<Vec<(String, PhysicalBounds)>> = Vec::new();
+    let mut column: Vec<(String, PhysicalBounds)> = Vec::new();
+    let mut next_y = top;
+    for item in sorted {
+        let item_height = item.1.height as i32;
+        if !column.is_empty() && next_y + item_height > bottom {
+            columns.push(std::mem::take(&mut column));
+            next_y = top;
+        }
+        next_y += item_height + gap;
+        column.push(item);
+    }
+    if !column.is_empty() {
+        columns.push(column);
+    }
+
+    let mut result = Vec::with_capacity(windows.len());
+    let mut edge = if anchor_right { right } else { left };
+    for column in columns {
+        let column_width = column
+            .iter()
+            .map(|(_, bounds)| bounds.width as i32)
+            .max()
+            .unwrap_or_default();
+        let column_x = if anchor_right {
+            (edge - column_width).max(left)
+        } else {
+            edge.min((right - column_width).max(left))
+        };
+        let mut y = top;
+        for (label, bounds) in column {
+            let x = if anchor_right {
+                column_x + column_width - bounds.width as i32
+            } else {
+                column_x
+            };
+            result.push((label, x, y));
+            y += bounds.height as i32 + gap;
+        }
+        if anchor_right {
+            edge = column_x - gap;
+        } else {
+            edge = column_x + column_width + gap;
+        }
+    }
+    result
+}
+
+pub fn reflow_widget_windows_to_primary(
+    app: &tauri::AppHandle,
+    ordered_labels: &[String],
+    anchor_right: bool,
+) -> Result<Vec<String>, String> {
+    use tauri::Manager;
+
+    if ordered_labels.is_empty() {
+        return Ok(Vec::new());
+    }
+    let monitors = app
+        .available_monitors()
+        .map_err(|error| format!("List monitors failed: {error}"))?;
+    let primary = app
+        .primary_monitor()
+        .map_err(|error| format!("Read primary monitor failed: {error}"))?
+        .or_else(|| monitors.first().cloned())
+        .ok_or_else(|| "No available monitor for widget recovery".to_string())?;
+    let work_area = primary.work_area();
+    let target_bounds = PhysicalBounds {
+        x: work_area.position.x,
+        y: work_area.position.y,
+        width: work_area.size.width,
+        height: work_area.size.height,
+    };
+    let margin = (24.0 * primary.scale_factor()).round().max(16.0) as i32;
+    let gap = (12.0 * primary.scale_factor()).round().max(8.0) as i32;
+    let mut windows = Vec::new();
+    for (index, label) in ordered_labels.iter().enumerate() {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
+        let size = window
+            .outer_size()
+            .map_err(|error| format!("Read widget size failed: {error}"))?;
+        windows.push((
+            label.clone(),
+            PhysicalBounds {
+                x: 0,
+                y: index as i32,
+                width: size.width,
+                height: size.height,
+            },
+        ));
+    }
+    let placements =
+        pack_windows_into_work_area(&windows, target_bounds, anchor_right, margin, gap);
+    apply_widget_placements(app, placements)
+}
+
+#[cfg(windows)]
+fn is_desktop_child(window: &tauri::WebviewWindow) -> Result<bool, String> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, GWL_STYLE, WS_CHILD};
+
+    let hwnd = window
+        .hwnd()
+        .map_err(|error| format!("Get widget HWND failed: {error}"))?;
+    let style = unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } as u32;
+    Ok(style & WS_CHILD.0 != 0)
+}
+
+#[cfg(not(windows))]
+fn is_desktop_child(_window: &tauri::WebviewWindow) -> Result<bool, String> {
+    Ok(false)
+}
+
+fn apply_widget_placements(
+    app: &tauri::AppHandle,
+    placements: Vec<(String, i32, i32)>,
+) -> Result<Vec<String>, String> {
+    use tauri::Manager;
+
+    let mut moved = Vec::with_capacity(placements.len());
+    for (label, target_x, target_y) in placements {
+        let Some(window) = app.get_webview_window(&label) else {
+            continue;
+        };
+        let old_position = window.outer_position().ok();
+        let was_desktop_child = is_desktop_child(&window)?;
+        if was_desktop_child {
+            set_window_desktop_layer(&window, false)?;
+        }
+        window
+            .set_position(tauri::PhysicalPosition::new(target_x, target_y))
+            .map_err(|error| format!("Recover widget position failed: {error}"))?;
+        if was_desktop_child {
+            set_window_desktop_layer(&window, true)?;
+        }
+        window
+            .show()
+            .map_err(|error| format!("Show recovered widget failed: {error}"))?;
+        tracing::info!(
+            window_label = %label,
+            old_x = old_position.map(|position| position.x),
+            old_y = old_position.map(|position| position.y),
+            new_x = target_x,
+            new_y = target_y,
+            "Widget layout moved back to an available monitor"
+        );
+        moved.push(label);
+    }
+    Ok(moved)
+}
+
+/// Recovers every off-screen widget as one layout. Treating the windows as a
+/// group preserves their reading order and prevents the old per-window fallback
+/// from stacking multiple cards in the same corner.
+pub fn ensure_widget_windows_visible_impl(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
+    use tauri::Manager;
+
+    let monitors = app
+        .available_monitors()
+        .map_err(|error| format!("List monitors failed: {error}"))?;
+    if monitors.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let monitor_bounds: Vec<PhysicalBounds> = monitors
+        .iter()
+        .map(|monitor| {
+            let work_area = monitor.work_area();
+            PhysicalBounds {
+                x: work_area.position.x,
+                y: work_area.position.y,
+                width: work_area.size.width,
+                height: work_area.size.height,
+            }
+        })
+        .collect();
+    let primary = app
+        .primary_monitor()
+        .map_err(|error| format!("Read primary monitor failed: {error}"))?
+        .or_else(|| monitors.first().cloned())
+        .ok_or_else(|| "No available monitor for widget recovery".to_string())?;
+    let work_area = primary.work_area();
+    let margin = (24.0 * primary.scale_factor()).round().max(16.0) as i32;
+    let target_bounds = PhysicalBounds {
+        x: work_area.position.x,
+        y: work_area.position.y,
+        width: work_area.size.width,
+        height: work_area.size.height,
+    };
+
+    let mut invalid = Vec::new();
+    for (label, window) in app.webview_windows() {
+        if !label.starts_with("widget-") {
+            continue;
+        }
+        let position = match window.outer_position() {
+            Ok(position) => position,
+            Err(_) => continue,
+        };
+        let size = match window.outer_size() {
+            Ok(size) => size,
+            Err(_) => continue,
+        };
+        let bounds = PhysicalBounds {
+            x: position.x,
+            y: position.y,
+            width: size.width,
+            height: size.height,
+        };
+        if !has_useful_visible_area(bounds, &monitor_bounds) {
+            invalid.push((label, bounds));
+        }
+    }
+
+    if invalid.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let average_x = invalid
+        .iter()
+        .map(|(_, bounds)| bounds.x as i64 + bounds.width as i64 / 2)
+        .sum::<i64>()
+        / invalid.len() as i64;
+    let target_center_x = target_bounds.x as i64 + target_bounds.width as i64 / 2;
+    let anchor_right = average_x >= target_center_x;
+    let gap = (12.0 * primary.scale_factor()).round().max(8.0) as i32;
+    let placements =
+        pack_windows_into_work_area(&invalid, target_bounds, anchor_right, margin, gap);
+
+    apply_widget_placements(app, placements)
+}
+
+/// Ensures an existing standalone widget remains reachable after monitor
+/// disconnects, resolution changes, DPI changes, or desktop-host recreation.
+///
+/// Returns `true` when the requested window was part of a recovered layout.
+pub fn ensure_widget_window_visible_impl(
+    app: &tauri::AppHandle,
+    window_label: &str,
+) -> Result<bool, String> {
+    if !window_label.starts_with("widget-") {
+        return Err("Visibility recovery is restricted to standalone widget windows".into());
+    }
+    Ok(ensure_widget_windows_visible_impl(app)?
+        .iter()
+        .any(|label| label == window_label))
+}
+
+#[tauri::command]
+pub fn ensure_widget_window_visible(
+    app: tauri::AppHandle,
+    window_label: String,
+) -> Result<bool, String> {
+    ensure_widget_window_visible_impl(&app, &window_label)
+}
+
+/// Watches for monitor topology changes while the application is running.
+/// Desktop-layer child windows are not always relocated by Windows when their
+/// parent display disappears, so startup-only validation is insufficient.
+pub fn start_widget_visibility_watchdog(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
+            if let Err(error) = ensure_widget_windows_visible_impl(&app) {
+                tracing::debug!(%error, "Widget visibility check skipped");
+            }
+        }
+    });
+}
+
 /// Moves a standalone widget between the regular window stack and the Windows
 /// desktop host. Desktop-hosted widgets stay above desktop icons, below normal
 /// applications, and are not minimized by the shell's "Show desktop" action.
@@ -411,6 +730,94 @@ pub fn defaults_for_mode(mode: &WindowMode) -> CreateWindowConfig {
             let mut cfg = defaults_for_mode(&WindowMode::Widget);
             cfg.mode = WindowMode::Embedded;
             cfg
+        }
+    }
+}
+
+#[cfg(test)]
+mod visibility_tests {
+    use super::{has_useful_visible_area, pack_windows_into_work_area, PhysicalBounds};
+
+    const PRIMARY: PhysicalBounds = PhysicalBounds {
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1040,
+    };
+
+    #[test]
+    fn keeps_windows_with_a_useful_area_on_any_monitor() {
+        let secondary = PhysicalBounds {
+            x: 1920,
+            y: -200,
+            width: 2560,
+            height: 1440,
+        };
+        let widget = PhysicalBounds {
+            x: 2100,
+            y: 100,
+            width: 500,
+            height: 320,
+        };
+
+        assert!(has_useful_visible_area(widget, &[PRIMARY, secondary]));
+    }
+
+    #[test]
+    fn rejects_a_window_left_on_a_disconnected_monitor() {
+        let widget = PhysicalBounds {
+            x: 2300,
+            y: 120,
+            width: 500,
+            height: 320,
+        };
+
+        assert!(!has_useful_visible_area(widget, &[PRIMARY]));
+    }
+
+    #[test]
+    fn rejects_a_tiny_unusable_sliver() {
+        let widget = PhysicalBounds {
+            x: 1880,
+            y: 200,
+            width: 500,
+            height: 320,
+        };
+
+        assert!(!has_useful_visible_area(widget, &[PRIMARY]));
+    }
+
+    #[test]
+    fn packs_a_tall_widget_group_into_non_overlapping_right_columns() {
+        let windows: Vec<(String, PhysicalBounds)> = (0..5)
+            .map(|index| {
+                (
+                    format!("widget-{index}"),
+                    PhysicalBounds {
+                        x: 2500,
+                        y: index * 260,
+                        width: 360,
+                        height: 240,
+                    },
+                )
+            })
+            .collect();
+
+        let placements = pack_windows_into_work_area(&windows, PRIMARY, true, 24, 16);
+
+        assert_eq!(placements.len(), 5);
+        assert!(placements.iter().all(|(_, x, y)| *x >= 24 && *y >= 24));
+        assert!(placements
+            .iter()
+            .all(|(_, x, _)| *x + 360 <= PRIMARY.right() as i32 - 24));
+        for (index, (_, x, y)) in placements.iter().enumerate() {
+            for (_, other_x, other_y) in placements.iter().skip(index + 1) {
+                let overlaps = *x < *other_x + 360
+                    && *x + 360 > *other_x
+                    && *y < *other_y + 240
+                    && *y + 240 > *other_y;
+                assert!(!overlaps);
+            }
         }
     }
 }

@@ -98,6 +98,14 @@ async function openWindow(opts: CreateWindowOpts): Promise<OpenWindowResult> {
   const existing = windows.get(opts.windowId) ?? (await WebviewWindow.getByLabel(opts.windowId));
   if (existing) {
     try {
+      // A restored desktop-layer window can remain attached to coordinates
+      // belonging to a disconnected monitor. Rescue it before focusing so an
+      // "already added" action always reveals the existing widget.
+      if (opts.mode === "widget") {
+        await invoke("ensure_widget_window_visible", {
+          windowLabel: opts.windowId,
+        }).catch(() => false);
+      }
       await existing.setFocus();
       windows.set(opts.windowId, existing);
       return { window: existing, alreadyOpen: true };

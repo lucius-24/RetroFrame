@@ -96,7 +96,9 @@ describe("windowManager", () => {
     expect(result).toEqual({ window: restored, alreadyOpen: true });
     expect(restored.setFocus).toHaveBeenCalledTimes(1);
     expect(mocks.WebviewWindow).not.toHaveBeenCalled();
-    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.invoke).toHaveBeenCalledWith("ensure_widget_window_visible", {
+      windowLabel: "widget-weather",
+    });
   });
 
   it("recreates a cached window when focusing it fails", async () => {
