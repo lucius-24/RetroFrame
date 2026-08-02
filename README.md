@@ -3,7 +3,7 @@
   <h1>RetroFrame</h1>
   <p><strong>桌面信息场景系统</strong></p>
   <p>将桌面、副屏或闲置显示器，重构为可编排的个人信息终端。</p>
-  <p><code>Windows 10/11 x64</code> · <code>Tauri 2</code> · <code>React 19</code> · <code>Rust</code> · <code>v1.0.0</code></p>
+  <p><code>Windows 10/11 x64</code> · <code>Tauri 2</code> · <code>React 19</code> · <code>Rust</code> · <code>v1.0.1</code></p>
 </div>
 
 ## RetroFrame 是什么
@@ -109,8 +109,8 @@ pnpm tauri build
 构建产物位于：
 
 ```text
-src-tauri/target/release/bundle/nsis/RetroFrame_1.0.0_x64-setup.exe
-src-tauri/target/release/bundle/msi/RetroFrame_1.0.0_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/RetroFrame_1.0.1_x64-setup.exe
+src-tauri/target/release/bundle/msi/RetroFrame_1.0.1_x64_en-US.msi
 ```
 
 ## 开发与验证
