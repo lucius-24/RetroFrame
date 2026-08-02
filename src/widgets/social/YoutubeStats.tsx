@@ -6,6 +6,7 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getErrorMessage } from "../../shared/errors";
 import { useScheduler } from "../../shared/useScheduler";
 
 interface YoutubeStatsProps {
@@ -70,7 +71,12 @@ export function YoutubeStats({
       setData(result);
     } catch (e) {
       console.error("YouTube fetch failed:", e);
-      setError(String(e));
+      const message = getErrorMessage(e);
+      setError(
+        message.includes("Network timeout") || message === "NETWORK_TIMEOUT"
+          ? "连接 YouTube 超时，请稍后重试"
+          : message,
+      );
     }
     setLoading(false);
   }, [channelId]);

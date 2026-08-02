@@ -1,9 +1,10 @@
 /**
- * Lunar Calendar Widget (PRD Section 9.4).
+ * Lunar calendar widget.
  *
- * Shows lunar date, solar terms, zodiac.
+ * Uses lunar-typescript for the actual lunisolar conversion and solar terms.
  */
 
+import { Solar } from "lunar-typescript";
 import { useState } from "react";
 import { useScheduler } from "../../shared/useScheduler";
 
@@ -11,122 +12,57 @@ interface LunarCalendarProps {
   className?: string;
 }
 
-// Simplified lunar calendar lookup (2024-2030)
-const LUNAR_MONTHS = [
-  "正月",
-  "二月",
-  "三月",
-  "四月",
-  "五月",
-  "六月",
-  "七月",
-  "八月",
-  "九月",
-  "十月",
-  "冬月",
-  "腊月",
-];
-const LUNAR_DAYS = [
-  "初一",
-  "初二",
-  "初三",
-  "初四",
-  "初五",
-  "初六",
-  "初七",
-  "初八",
-  "初九",
-  "初十",
-  "十一",
-  "十二",
-  "十三",
-  "十四",
-  "十五",
-  "十六",
-  "十七",
-  "十八",
-  "十九",
-  "二十",
-  "廿一",
-  "廿二",
-  "廿三",
-  "廿四",
-  "廿五",
-  "廿六",
-  "廿七",
-  "廿八",
-  "廿九",
-  "三十",
-];
-const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
-const SOLAR_TERMS = [
-  "小寒",
-  "大寒",
-  "立春",
-  "雨水",
-  "惊蛰",
-  "春分",
-  "清明",
-  "谷雨",
-  "立夏",
-  "小满",
-  "芒种",
-  "夏至",
-  "小暑",
-  "大暑",
-  "立秋",
-  "处暑",
-  "白露",
-  "秋分",
-  "寒露",
-  "霜降",
-  "立冬",
-  "小雪",
-  "大雪",
-  "冬至",
-];
+export type LunarCalendarInfo = {
+  lunarDate: string;
+  solarTerm: string;
+  ganZhi: string;
+  zodiac: string;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+export function getLunarCalendarInfo(date: Date): LunarCalendarInfo {
+  const solar = Solar.fromYmd(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  const lunar = solar.getLunar();
+  const lunarMonth = `${lunar.getMonth() < 0 ? "闰" : ""}${lunar.getMonthInChinese()}月`;
+  const currentTerm = lunar.getJieQi();
+
+  let solarTerm = currentTerm;
+  if (!solarTerm) {
+    const nextTerm = lunar.getNextJieQi(true);
+    const nextSolar = nextTerm.getSolar();
+    const todayUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const nextUtc = Date.UTC(nextSolar.getYear(), nextSolar.getMonth() - 1, nextSolar.getDay());
+    const days = Math.max(0, Math.round((nextUtc - todayUtc) / DAY_MS));
+    solarTerm = days === 0 ? nextTerm.getName() : `距${nextTerm.getName()} ${days}天`;
+  }
+
+  return {
+    lunarDate: `${lunarMonth}${lunar.getDayInChinese()}`,
+    solarTerm,
+    ganZhi: lunar.getYearInGanZhi(),
+    zodiac: lunar.getYearShengXiao(),
+  };
+}
 
 export function LunarCalendar({ className = "" }: LunarCalendarProps) {
   const [now, setNow] = useState(new Date());
 
-  useScheduler(() => setNow(new Date()), 60000);
+  useScheduler(() => setNow(new Date()), 60_000);
 
-  // Simplified: use a rough approximation for lunar date
-  // In production, use a proper lunar calendar library
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const day = now.getDate();
-
-  // Approximate lunar offset (this is simplified)
-  const lunarMonth = LUNAR_MONTHS[(month + 11) % 12];
-  const lunarDay = LUNAR_DAYS[(day - 1) % 30];
-  const zodiac = ZODIAC[(year - 1900) % 12];
-  const ganZhi = getGanZhi(year);
-
-  // Current solar term (approximate)
-  const solarTermIdx = (month * 2 + (day >= 15 ? 1 : 0)) % 24;
-  const solarTerm = SOLAR_TERMS[solarTermIdx];
+  const info = getLunarCalendarInfo(now);
 
   return (
     <div className={`lunar-calendar ${className}`}>
       <div className="lunar-main">
-        <div className="lunar-date">
-          {lunarMonth}
-          {lunarDay}
-        </div>
-        <div className="lunar-term">🌱 {solarTerm}</div>
+        <div className="lunar-date">{info.lunarDate}</div>
+        <div className="lunar-term">🌱 {info.solarTerm}</div>
       </div>
       <div className="lunar-info">
         <span>
-          {ganZhi}年 {zodiac}年
+          {info.ganZhi}年 {info.zodiac}年
         </span>
       </div>
     </div>
   );
-}
-
-function getGanZhi(year: number): string {
-  const gan = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
-  const zhi = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-  return `${gan[(year - 4) % 10]}${zhi[(year - 4) % 12]}`;
 }

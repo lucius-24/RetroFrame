@@ -48,4 +48,23 @@ describe("YoutubeStats editor", () => {
       });
     });
   });
+
+  it("renders a readable Tauri error instead of [object Object]", async () => {
+    invoke.mockImplementation((command: string) => {
+      if (command === "get_setting") return Promise.resolve('"@luciusliu1560"');
+      if (command === "fetch_youtube_stats") {
+        return Promise.reject({
+          code: "NETWORK_TIMEOUT",
+          message: "Network timeout: request timed out",
+          details: null,
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    render(<YoutubeStats className="widget-render widget-render--standalone" />);
+
+    expect(await screen.findByText("连接 YouTube 超时，请稍后重试")).toBeInTheDocument();
+    expect(screen.queryByText("[object Object]")).not.toBeInTheDocument();
+  });
 });

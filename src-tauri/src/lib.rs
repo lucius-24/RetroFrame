@@ -283,6 +283,77 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
             )
         })
         .collect();
+    // Snapshot the persisted display metadata before creating any WebViews.
+    // A restored widget can mount immediately and refresh its state, so reading
+    // the database after window creation races with the frontend and can pair
+    // an old position with the new monitor geometry.
+    let mut saved_display_layout: Vec<(String, f64, f64)> = Vec::new();
+    for state in states
+        .iter()
+        .filter(|state| state.window_id != "main" && state.visible)
+    {
+        let placement = serde_json::from_str::<serde_json::Value>(&state.config)
+            .ok()
+            .and_then(|config| config.get("displayPlacement").cloned());
+        let Some(placement) = placement else {
+            continue;
+        };
+        let saved_name = placement
+            .get("monitorName")
+            .and_then(|value| value.as_str());
+        let width = placement
+            .pointer("/workArea/width")
+            .and_then(|value| value.as_u64());
+        let height = placement
+            .pointer("/workArea/height")
+            .and_then(|value| value.as_u64());
+        let scale = placement
+            .get("monitorScaleFactor")
+            .and_then(|value| value.as_f64());
+        let display_still_available = monitors.iter().any(|monitor| {
+            let name_matches = saved_name
+                .is_none_or(|saved_name| monitor.name().map(String::as_str) == Some(saved_name));
+            let area = monitor.work_area();
+            name_matches
+                && width
+                    .zip(height)
+                    .zip(scale)
+                    .is_some_and(|((width, height), scale)| {
+                        width.abs_diff(area.size.width as u64) <= 2
+                            && height.abs_diff(area.size.height as u64) <= 2
+                            && (scale - monitor.scale_factor()).abs() <= 0.01
+                    })
+        });
+        if display_still_available {
+            continue;
+        }
+        let normalized_x = placement
+            .get("normalizedX")
+            .and_then(|value| value.as_f64())
+            .unwrap_or(0.0)
+            .clamp(0.0, 1.0);
+        let normalized_y = placement
+            .get("normalizedY")
+            .and_then(|value| value.as_f64())
+            .unwrap_or(0.0)
+            .clamp(0.0, 1.0);
+        saved_display_layout.push((state.window_id.clone(), normalized_x, normalized_y));
+    }
+    saved_display_layout.sort_by(|left, right| {
+        left.2
+            .partial_cmp(&right.2)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| {
+                left.1
+                    .partial_cmp(&right.1)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .then_with(|| left.0.cmp(&right.0))
+    });
+    let saved_display_anchor_right = !saved_display_layout.is_empty()
+        && saved_display_layout.iter().map(|(_, x, _)| *x).sum::<f64>()
+            / saved_display_layout.len() as f64
+            >= 0.5;
     let mut forced_reflow: Vec<(String, f64, f64)> = states
         .iter()
         .filter(|state| state.window_id != "main" && state.visible)
@@ -397,7 +468,14 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
     // All windows must exist before recovery so off-screen widgets can be
     // migrated as one layout instead of being stacked by Windows' own cascade
     // fallback or by per-window recovery.
-    let recovery_result = if forced_reflow.is_empty() {
+    let recovery_result = if !saved_display_layout.is_empty() {
+        let labels: Vec<String> = saved_display_layout
+            .into_iter()
+            .map(|(label, _, _)| label)
+            .collect();
+        windows::reflow_widget_windows_to_primary(app, &labels, saved_display_anchor_right)
+            .map(|_| ())
+    } else if forced_reflow.is_empty() {
         windows::ensure_widget_windows_visible_impl(app).map(|_| ())
     } else {
         let labels: Vec<String> = forced_reflow

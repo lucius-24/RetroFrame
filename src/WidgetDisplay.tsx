@@ -172,8 +172,9 @@ export function WidgetDisplay() {
       })
       .finally(() => {
         // A loaded widget is active by definition. Refresh the restore flag
-        // even when it has not moved or resized, so a stale closed record
-        // cannot outlive a visibly open window.
+        // even when it has not moved or resized. Native startup recovery uses
+        // an in-memory snapshot captured before WebViews are created, so this
+        // write cannot overwrite the display metadata used for migration.
         if (!disposed && !userClosedRef.current) void saveWindowState(true);
       });
 
@@ -342,7 +343,7 @@ export function WidgetDisplay() {
       if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
       positionSaveTimer.current = setTimeout(() => {
         saveWindowState(true).catch(() => {});
-      }, 250);
+      }, 900);
     };
 
     Promise.all([win.onMoved(scheduleSave), win.onResized(scheduleSave)])

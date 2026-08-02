@@ -13,6 +13,34 @@ struct PhysicalBounds {
     height: u32,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedWorkArea {
+    width: u32,
+    height: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedDisplayPlacement {
+    monitor_name: Option<String>,
+    monitor_scale_factor: f64,
+    work_area: SavedWorkArea,
+    normalized_x: f64,
+    normalized_y: f64,
+}
+
+fn placement_matches_geometry(
+    placement: &SavedDisplayPlacement,
+    width: u32,
+    height: u32,
+    scale_factor: f64,
+) -> bool {
+    placement.work_area.width.abs_diff(width) <= 2
+        && placement.work_area.height.abs_diff(height) <= 2
+        && (placement.monitor_scale_factor - scale_factor).abs() <= 0.01
+}
+
 impl PhysicalBounds {
     fn right(self) -> i64 {
         self.x as i64 + self.width as i64
@@ -205,6 +233,121 @@ fn apply_widget_placements(
     Ok(moved)
 }
 
+/// Reflows the saved widget group when the active display has the same Windows
+/// display name but different resolution or DPI. `DISPLAY1` is a topology slot,
+/// not a stable hardware identity, so name-only matching is insufficient when a
+/// laptop panel and an external monitor alternate as the primary display.
+pub fn reflow_widgets_for_saved_display_impl(
+    app: &tauri::AppHandle,
+) -> Result<Vec<String>, String> {
+    use crate::database::window_repo;
+    use crate::database::Database;
+    use tauri::Manager;
+
+    let monitors = app
+        .available_monitors()
+        .map_err(|error| format!("List monitors failed: {error}"))?;
+    let states = app
+        .state::<Database>()
+        .with_conn(window_repo::list_restorable_widgets)
+        .map_err(|error| format!("Read saved widget layout failed: {error}"))?;
+
+    let mut saved = Vec::new();
+    for state in states {
+        if app.get_webview_window(&state.window_id).is_none() {
+            continue;
+        }
+        let placement = serde_json::from_str::<serde_json::Value>(&state.config)
+            .ok()
+            .and_then(|config| config.get("displayPlacement").cloned())
+            .and_then(|value| serde_json::from_value::<SavedDisplayPlacement>(value).ok());
+        let Some(placement) = placement else {
+            continue;
+        };
+        let display_still_available = monitors.iter().any(|monitor| {
+            let name_matches = placement
+                .monitor_name
+                .as_deref()
+                .is_none_or(|saved_name| monitor.name().map(String::as_str) == Some(saved_name));
+            let area = monitor.work_area();
+            name_matches
+                && placement_matches_geometry(
+                    &placement,
+                    area.size.width,
+                    area.size.height,
+                    monitor.scale_factor(),
+                )
+        });
+        if display_still_available {
+            continue;
+        }
+        saved.push((
+            state.window_id,
+            placement.normalized_x.clamp(0.0, 1.0),
+            placement.normalized_y.clamp(0.0, 1.0),
+        ));
+    }
+
+    if saved.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    saved.sort_by(|left, right| {
+        left.2
+            .partial_cmp(&right.2)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| {
+                left.1
+                    .partial_cmp(&right.1)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .then_with(|| left.0.cmp(&right.0))
+    });
+    let anchor_right = saved.iter().map(|(_, x, _)| *x).sum::<f64>() / saved.len() as f64 >= 0.5;
+    let labels: Vec<String> = saved.into_iter().map(|(label, _, _)| label).collect();
+    reflow_widget_windows_to_primary(app, &labels, anchor_right)
+}
+
+fn monitor_topology_signature(app: &tauri::AppHandle) -> Result<String, String> {
+    let primary = app
+        .primary_monitor()
+        .map_err(|error| format!("Read primary monitor failed: {error}"))?;
+    let mut monitors = app
+        .available_monitors()
+        .map_err(|error| format!("List monitors failed: {error}"))?
+        .into_iter()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            format!(
+                "{}:{}:{}:{}:{}:{:.3}",
+                monitor.name().map(String::as_str).unwrap_or("unknown"),
+                area.position.x,
+                area.position.y,
+                area.size.width,
+                area.size.height,
+                monitor.scale_factor()
+            )
+        })
+        .collect::<Vec<_>>();
+    monitors.sort();
+    let primary_signature = primary
+        .map(|monitor| {
+            let area = monitor.work_area();
+            format!(
+                "{}:{}:{}:{:.3}",
+                area.size.width,
+                area.size.height,
+                monitor.name().map(String::as_str).unwrap_or("unknown"),
+                monitor.scale_factor()
+            )
+        })
+        .unwrap_or_else(|| "none".to_string());
+    Ok(format!(
+        "primary={primary_signature}|{}",
+        monitors.join("|")
+    ))
+}
+
 /// Recovers every off-screen widget as one layout. Treating the windows as a
 /// group preserves their reading order and prevents the old per-window fallback
 /// from stacking multiple cards in the same corner.
@@ -315,10 +458,23 @@ pub fn ensure_widget_window_visible(
 /// parent display disappears, so startup-only validation is insufficient.
 pub fn start_widget_visibility_watchdog(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
+        let mut topology = monitor_topology_signature(&app).ok();
+        let mut visibility_ticks = 0_u8;
         loop {
-            tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-            if let Err(error) = ensure_widget_windows_visible_impl(&app) {
-                tracing::debug!(%error, "Widget visibility check skipped");
+            tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
+            let next_topology = monitor_topology_signature(&app).ok();
+            if next_topology != topology {
+                if let Err(error) = reflow_widgets_for_saved_display_impl(&app) {
+                    tracing::warn!(%error, "Failed to reflow widgets after display topology change");
+                }
+                topology = next_topology;
+            }
+            visibility_ticks = visibility_ticks.wrapping_add(1);
+            if visibility_ticks >= 4 {
+                visibility_ticks = 0;
+                if let Err(error) = ensure_widget_windows_visible_impl(&app) {
+                    tracing::debug!(%error, "Widget visibility check skipped");
+                }
             }
         }
     });
@@ -736,7 +892,10 @@ pub fn defaults_for_mode(mode: &WindowMode) -> CreateWindowConfig {
 
 #[cfg(test)]
 mod visibility_tests {
-    use super::{has_useful_visible_area, pack_windows_into_work_area, PhysicalBounds};
+    use super::{
+        has_useful_visible_area, pack_windows_into_work_area, placement_matches_geometry,
+        PhysicalBounds, SavedDisplayPlacement, SavedWorkArea,
+    };
 
     const PRIMARY: PhysicalBounds = PhysicalBounds {
         x: 0,
@@ -744,6 +903,24 @@ mod visibility_tests {
         width: 1920,
         height: 1040,
     };
+
+    #[test]
+    fn saved_display_geometry_includes_resolution_and_dpi() {
+        let placement = SavedDisplayPlacement {
+            monitor_name: Some(r"\\.\DISPLAY1".to_string()),
+            monitor_scale_factor: 2.0,
+            work_area: SavedWorkArea {
+                width: 2880,
+                height: 1704,
+            },
+            normalized_x: 0.98,
+            normalized_y: 0.25,
+        };
+
+        assert!(placement_matches_geometry(&placement, 2880, 1704, 2.0));
+        assert!(!placement_matches_geometry(&placement, 1920, 1032, 1.25));
+        assert!(!placement_matches_geometry(&placement, 2880, 1704, 1.5));
+    }
 
     #[test]
     fn keeps_windows_with_a_useful_area_on_any_monitor() {

@@ -1216,6 +1216,40 @@ fn parse_link_last(link: &str) -> u32 {
 
 // ── YouTube & Bilibili Stats ───────────────────────────────
 
+fn parse_youtube_count(text: &str) -> u64 {
+    let mut cleaned = String::new();
+    let mut started = false;
+    for character in text.chars() {
+        if character.is_ascii_digit() || character == '.' {
+            started = true;
+            cleaned.push(character);
+        } else if character == ',' && started {
+            continue;
+        } else if started && matches!(character, 'K' | 'k' | 'M' | 'm' | 'B' | 'b') {
+            cleaned.push(character);
+            break;
+        } else if started {
+            break;
+        }
+    }
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        return 0;
+    }
+    let multiplier = match trimmed.chars().last() {
+        Some('K' | 'k') => 1_000.0,
+        Some('M' | 'm') => 1_000_000.0,
+        Some('B' | 'b') => 1_000_000_000.0,
+        _ => 1.0,
+    };
+    let number = if multiplier > 1.0 {
+        &trimmed[..trimmed.len().saturating_sub(1)]
+    } else {
+        trimmed
+    };
+    (number.parse::<f64>().unwrap_or(0.0) * multiplier).round() as u64
+}
+
 /// Fetch YouTube channel stats (subscribers, views, video count).
 /// Uses the public channel page and extracts data from embedded JSON.
 /// No API key required.
@@ -1228,7 +1262,7 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
         .build()
         .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
 
-    let body = client
+    let response = client
         .get(&url)
         .header(
             "User-Agent",
@@ -1237,7 +1271,14 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
         .header("Accept-Language", "en-US,en;q=0.9")
         .send()
         .await
-        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?
+        .map_err(|e| crate::error::AppError::NetworkTimeout(e.to_string()))?;
+    if !response.status().is_success() {
+        return Err(crate::error::AppError::DataSourceError(format!(
+            "YouTube returned HTTP {}",
+            response.status()
+        )));
+    }
+    let body = response
         .text()
         .await
         .map_err(|e| crate::error::AppError::DataSourceError(e.to_string()))?;
@@ -1269,7 +1310,7 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
         .or_else(|| {
             // Fallback: search for "xxx subscribers" pattern in HTML
             if let Some(pos) = body.find("subscriberCount") {
-                let rest = &body[pos..pos.min(body.len())];
+                let rest = &body[pos..];
                 let num_search = rest.find("\"simpleText\":\"");
                 if let Some(ns) = num_search {
                     let s = &rest[ns + 14..];
@@ -1286,45 +1327,10 @@ pub async fn fetch_youtube_stats(channel_id: String) -> AppResult<serde_json::Va
     let video_count = extract_json_value("videoCount").unwrap_or_default();
     let title = extract_title().unwrap_or_else(|| channel_id.clone());
 
-    // Parse subscriber text to number (e.g. "1.23M subscribers" -> 1230000)
-    let parse_count = |text: &str| -> u64 {
-        let cleaned: String = text
-            .chars()
-            .filter(|c| {
-                c.is_ascii_digit()
-                    || *c == '.'
-                    || *c == 'K'
-                    || *c == 'k'
-                    || *c == 'M'
-                    || *c == 'm'
-                    || *c == 'B'
-                    || *c == 'b'
-            })
-            .collect();
-        let trimmed = cleaned.trim();
-        if trimmed.is_empty() {
-            return 0;
-        }
-        let multiplier = if trimmed.ends_with('K') || trimmed.ends_with('k') {
-            1_000.0
-        } else if trimmed.ends_with('M') || trimmed.ends_with('m') {
-            1_000_000.0
-        } else if trimmed.ends_with('B') || trimmed.ends_with('b') {
-            1_000_000_000.0
-        } else {
-            1.0
-        };
-        let num_str =
-            &trimmed[..trimmed
-                .len()
-                .saturating_sub(if multiplier > 1.0 { 1 } else { 0 })];
-        num_str.parse::<f64>().unwrap_or(0.0) as u64 * multiplier as u64
-    };
-
     Ok(serde_json::json!({
         "title": title,
         "subscribers": subscribers,
-        "subscriber_count": parse_count(&subscribers),
+        "subscriber_count": parse_youtube_count(&subscribers),
         "views": view_count,
         "view_count": view_count.parse::<u64>().unwrap_or(0),
         "videos": video_count,
@@ -1543,7 +1549,16 @@ pub fn import_config(db: State<'_, Database>, data: serde_json::Value) -> AppRes
 
 #[cfg(test)]
 mod config_import_tests {
-    use super::{atomic_write, is_sensitive_setting_key, validate_imported_settings};
+    use super::{
+        atomic_write, is_sensitive_setting_key, parse_youtube_count, validate_imported_settings,
+    };
+
+    #[test]
+    fn parses_abbreviated_youtube_counts_without_losing_decimals() {
+        assert_eq!(parse_youtube_count("1.23M subscribers"), 1_230_000);
+        assert_eq!(parse_youtube_count("987K subscribers"), 987_000);
+        assert_eq!(parse_youtube_count("42 subscribers"), 42);
+    }
 
     #[test]
     fn accepts_exported_config_shape() {
