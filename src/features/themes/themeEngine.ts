@@ -1,8 +1,10 @@
 /**
  * Theme system (PRD Section 9.18, 6.5).
  *
- * Each theme has an optional `scanlines` property.
- * Themes like CRT Terminal have scanlines, others don't.
+ * 12 主题：液态玻璃深/浅（feature/liquid-glass-ui）+ 原 10 个复古主题。
+ * 液态玻璃主题的材质（backdrop-filter / 折射 / 极光背景）由
+ * liquidGlass.css 提供，仅在 html[data-lg-skin="liquid"] 时生效；
+ * 复古主题保持原有实色面板 + 扫描线质感，互不干扰。
  */
 
 export interface Theme {
@@ -14,6 +16,59 @@ export interface Theme {
 }
 
 export const BUILTIN_THEMES: Theme[] = [
+  {
+    id: "liquid-dark",
+    name: "Liquid Glass Dark",
+    scanlines: false,
+    vars: {
+      "--bg-deep": "#050810",
+      "--bg-panel": "rgba(255, 255, 255, 0.05)",
+      "--bg-card": "rgba(255, 255, 255, 0.07)",
+      "--bg-card-hover": "rgba(255, 255, 255, 0.11)",
+      "--border": "rgba(255, 255, 255, 0.14)",
+      "--border-bright": "rgba(255, 255, 255, 0.30)",
+      "--neon-green": "#6fe0a4",
+      "--neon-cyan": "#5adcd6",
+      "--neon-blue": "#74a4ff",
+      "--neon-purple": "#b48cf2",
+      "--neon-orange": "#f4a259",
+      "--neon-red": "#ff7a86",
+      "--neon-yellow": "#f4c266",
+      "--text-primary": "#eef6ff",
+      "--text-secondary": "rgba(192, 212, 230, 0.72)",
+      "--text-dim": "rgba(149, 168, 188, 0.55)",
+      "--glow-green": "0 0 10px rgba(111, 224, 164, 0.35)",
+      "--glow-cyan": "0 0 12px rgba(90, 220, 214, 0.40)",
+      "--glow-text": "0 0 14px rgba(90, 220, 214, 0.25)",
+    },
+  },
+  {
+    id: "liquid-light",
+    name: "Liquid Glass Light",
+    scanlines: false,
+    colorScheme: "light",
+    vars: {
+      "--bg-deep": "#e2eaf2",
+      "--bg-panel": "rgba(255, 255, 255, 0.62)",
+      "--bg-card": "rgba(255, 255, 255, 0.68)",
+      "--bg-card-hover": "rgba(255, 255, 255, 0.84)",
+      "--border": "rgba(22, 36, 47, 0.12)",
+      "--border-bright": "rgba(22, 36, 47, 0.22)",
+      "--neon-green": "#1a9d5b",
+      "--neon-cyan": "#14918e",
+      "--neon-blue": "#2f6fe0",
+      "--neon-purple": "#7c5cbf",
+      "--neon-orange": "#c07a2a",
+      "--neon-red": "#d23a4a",
+      "--neon-yellow": "#b07d1c",
+      "--text-primary": "#14222e",
+      "--text-secondary": "rgba(72, 89, 106, 0.85)",
+      "--text-dim": "rgba(112, 130, 143, 0.70)",
+      "--glow-green": "none",
+      "--glow-cyan": "none",
+      "--glow-text": "none",
+    },
+  },
   {
     id: "retro-70",
     name: "Retro 70",
@@ -287,4 +342,15 @@ export function applyTheme(theme: Theme) {
   // Toggle scanline overlay
   root.setAttribute("data-scanlines", theme.scanlines ? "true" : "false");
   root.style.colorScheme = theme.colorScheme ?? "dark";
+
+  // 液态玻璃皮肤开关：仅 liquid-* 主题激活玻璃材质，
+  // 复古主题移除标记，liquidGlass.css 的材质规则自动失效
+  const isLiquid = theme.id.startsWith("liquid-");
+  if (isLiquid) {
+    root.setAttribute("data-lg-skin", "liquid");
+    root.setAttribute("data-lg-scheme", theme.colorScheme ?? "dark");
+  } else {
+    root.removeAttribute("data-lg-skin");
+    root.removeAttribute("data-lg-scheme");
+  }
 }

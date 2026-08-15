@@ -55,7 +55,8 @@ describe("SubscriptionTracker management", () => {
     fireEvent.blur(name);
     fireEvent.change(screen.getByLabelText("订阅金额"), { target: { value: "128" } });
     fireEvent.change(screen.getByLabelText("续费日期"), { target: { value: "2099-11-30" } });
-    fireEvent.change(screen.getByLabelText("订阅分类"), { target: { value: "存储" } });
+    fireEvent.click(screen.getByRole("button", { name: "订阅分类" }));
+    fireEvent.click(screen.getByRole("option", { name: "存储" }));
 
     expect(screen.getByRole("button", { name: "保存" })).toBeInTheDocument();
     expect(invoke).not.toHaveBeenCalledWith("set_setting", expect.anything());

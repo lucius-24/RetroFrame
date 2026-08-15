@@ -141,8 +141,9 @@ button:focus-visible {
 }
 
 .settings-title {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.7rem;
+  font-weight: 600;
   color: var(--neon-green);
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -179,7 +180,7 @@ button:focus-visible {
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.7rem;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   transition: all 0.2s;
 }
 
@@ -188,7 +189,7 @@ button:focus-visible {
 }
 
 .settings-value {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
@@ -221,7 +222,7 @@ button:focus-visible {
 }
 
 .settings-about-identity strong {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-display);
   font-size: 1.05rem;
   letter-spacing: 2.5px;
   color: var(--neon-green);
@@ -242,7 +243,7 @@ button:focus-visible {
   border-radius: 999px;
   color: var(--neon-cyan);
   background: color-mix(in srgb, var(--neon-cyan) 7%, transparent);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.66rem;
   letter-spacing: 0.5px;
 }

@@ -3,11 +3,12 @@
 @import "./widgets/widgetsConfig.css";
 @import "./widgets/widgetsNew.css";
 /* ═══════════════════════════════════════════════════════
-   RetroFrame — CRT Terminal Theme
+   RetroFrame — Base Styles / CRT initial palette
+   启动初始值，运行时由 themeEngine 按所选主题覆盖
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* ── CRT Color Palette ── */
+  /* ── CRT Color Palette（启动初始值，运行时由 themeEngine 按主题覆盖） ── */
   --bg-deep: #040812;
   --bg-panel: #0a1020;
   --bg-card: #0c1428;
@@ -34,12 +35,12 @@
   --text-secondary: rgba(160, 220, 200, 0.6);
   --text-dim: rgba(120, 180, 160, 0.35);
 
-  /* Typography: Latin keeps the terminal identity while CJK uses a bundled,
-     screen-optimized sans face instead of an unpredictable system fallback. */
+  /* Typography: UI 文本用无衬线（液态玻璃风格的柔和观感），
+     数据/时间等场景用等宽字体保证数字对齐。 */
   --font-cjk: "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
-  --font-ui: "JetBrains Mono", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
-  --font-display: "Orbitron", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
-  --font-mono: "JetBrains Mono", "Noto Sans SC", "Microsoft YaHei UI", monospace;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Orbitron", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", "Noto Sans SC", "Microsoft YaHei UI", monospace;
 
   /* Glow */
   --glow-green: 0 0 8px rgba(0, 255, 170, 0.4), 0 0 20px rgba(0, 255, 170, 0.15);
@@ -88,6 +89,7 @@ body {
   color: var(--text-primary);
   min-height: 100vh;
   overflow: visible;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── CRT Scanline Overlay (only when theme has scanlines) ── */
@@ -122,10 +124,24 @@ html[data-scanlines="true"] body::after {
   justify-content: space-between;
   gap: 20px;
   min-height: 52px;
-  padding: 9px 20px;
+  padding: 6px 0 10px 20px;
   border-bottom: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(0, 255, 170, 0.03) 0%, transparent 100%);
   position: relative;
+}
+
+/* 右侧双行：上行为标题栏窗口控制，下行为导航按钮（右对齐） */
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.header-right .header-actions {
+  margin-right: 10px;
 }
 
 .app-header::after {
@@ -140,10 +156,10 @@ html[data-scanlines="true"] body::after {
 }
 
 .app-header h1 {
-  font-family: "Orbitron", sans-serif;
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: 3px;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 650;
+  letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--neon-green);
   text-shadow: var(--glow-text);
@@ -254,6 +270,7 @@ html[data-scanlines="true"] body::after {
   flex: 1;
   padding: 20px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .widget-grid {

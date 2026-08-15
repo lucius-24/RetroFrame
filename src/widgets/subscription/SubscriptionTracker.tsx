@@ -6,6 +6,9 @@
 
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { AppSelect } from "../../shared/AppSelect";
+
+const SUB_CATEGORIES = ["娱乐", "存储", "开发", "办公", "工具", "其他"];
 
 interface Subscription {
   id: string;
@@ -164,18 +167,13 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
             value={form.renewDate}
             onChange={(e) => setForm({ ...form, renewDate: e.target.value })}
           />
-          <select
+          <AppSelect
             className="sub-input"
+            ariaLabel="订阅分类"
             value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          >
-            <option>娱乐</option>
-            <option>存储</option>
-            <option>开发</option>
-            <option>办公</option>
-            <option>工具</option>
-            <option>其他</option>
-          </select>
+            options={SUB_CATEGORIES.map((c) => ({ value: c, label: c }))}
+            onChange={(v) => setForm({ ...form, category: v })}
+          />
           <div className="sub-form-actions">
             <button className="sub-btn sub-btn-add" onClick={addItem}>
               添加
@@ -226,19 +224,13 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
                   value={editForm.renewDate}
                   onChange={(e) => setEditForm({ ...editForm, renewDate: e.target.value })}
                 />
-                <select
+                <AppSelect
                   className="sub-input"
-                  aria-label="订阅分类"
+                  ariaLabel="订阅分类"
                   value={editForm.category}
-                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
-                >
-                  <option>娱乐</option>
-                  <option>存储</option>
-                  <option>开发</option>
-                  <option>办公</option>
-                  <option>工具</option>
-                  <option>其他</option>
-                </select>
+                  options={SUB_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  onChange={(v) => setEditForm({ ...editForm, category: v })}
+                />
                 <div className="sub-form-actions">
                   <button type="button" className="sub-btn sub-btn-add" onClick={saveEdit}>
                     保存

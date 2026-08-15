@@ -22,7 +22,7 @@ export function DisplayMode({ widgets, theme = "crt-terminal", className = "" }:
   useEffect(() => {
     // Apply theme
     const idx = BUILTIN_THEMES.findIndex((t) => t.id === theme);
-    if (idx >= 0) applyTheme(BUILTIN_THEMES[idx]);
+    applyTheme(BUILTIN_THEMES[idx >= 0 ? idx : 0]);
   }, [theme]);
   useScheduler(() => setTime(new Date()), 1000);
 

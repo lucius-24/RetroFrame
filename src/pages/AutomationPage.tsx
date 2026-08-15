@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { notify } from "../shared/notifications";
+import { AppSelect } from "../shared/AppSelect";
 import { getErrorMessage } from "../shared/errors";
 import { getAllScenes } from "../features/scene/sceneStore";
 import { PageHeader } from "../shared/PageHeader";
@@ -499,17 +500,16 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
                   <label className="auto-field-label" htmlFor="automation-trigger-mode">
                     重复方式
                   </label>
-                  <select
-                    id="automation-trigger-mode"
-                    className="settings-select auto-field-input"
+                  <AppSelect
+                    className="auto-field-input"
+                    ariaLabel="重复方式"
                     value={draft.triggerMode}
-                    onChange={(event) =>
-                      setDraft({ ...draft, triggerMode: event.target.value as TriggerMode })
-                    }
-                  >
-                    <option value="daily">每天</option>
-                    <option value="weekdays">指定星期</option>
-                  </select>
+                    options={[
+                      { value: "daily", label: "每天" },
+                      { value: "weekdays", label: "指定星期" },
+                    ]}
+                    onChange={(v) => setDraft({ ...draft, triggerMode: v as TriggerMode })}
+                  />
                 </div>
                 <div className="auto-field">
                   <label className="auto-field-label" htmlFor="automation-time">
@@ -548,18 +548,17 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
                 <label className="auto-field-label" htmlFor="automation-action-type">
                   执行动作
                 </label>
-                <select
-                  id="automation-action-type"
-                  className="settings-select auto-field-input"
+                <AppSelect
+                  className="auto-field-input"
+                  ariaLabel="执行动作"
                   value={draft.actionType}
-                  onChange={(event) =>
-                    setDraft({ ...draft, actionType: event.target.value as ActionType })
-                  }
-                >
-                  <option value="switch_scene">切换场景</option>
-                  <option value="notification">系统通知</option>
-                  <option value="open_url">打开网址</option>
-                </select>
+                  options={[
+                    { value: "switch_scene", label: "切换场景" },
+                    { value: "notification", label: "系统通知" },
+                    { value: "open_url", label: "打开网址" },
+                  ]}
+                  onChange={(v) => setDraft({ ...draft, actionType: v as ActionType })}
+                />
               </div>
 
               {draft.actionType === "switch_scene" && (
@@ -567,18 +566,13 @@ export function AutomationPage({ onBack }: AutomationPageProps) {
                   <label className="auto-field-label" htmlFor="automation-scene">
                     目标场景
                   </label>
-                  <select
-                    id="automation-scene"
-                    className="settings-select auto-field-input"
+                  <AppSelect
+                    className="auto-field-input"
+                    ariaLabel="目标场景"
                     value={draft.sceneId}
-                    onChange={(event) => setDraft({ ...draft, sceneId: event.target.value })}
-                  >
-                    {scenes.map((scene) => (
-                      <option key={scene.id} value={scene.id}>
-                        {scene.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={scenes.map((scene) => ({ value: scene.id, label: scene.name }))}
+                    onChange={(v) => setDraft({ ...draft, sceneId: v })}
+                  />
                 </div>
               )}
               {draft.actionType === "notification" && (

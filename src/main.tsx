@@ -5,6 +5,8 @@ import "./App.css";
 import "./widgets/widgets.css";
 // pages.css 必须最后导入，确保覆盖所有组件级 CSS (widgets.css 等)
 import "./styles/pages.css";
+// liquidGlass.css 在 pages.css 之后导入：液态玻璃皮肤覆盖材质，布局仍由上述文件定义
+import "./styles/liquidGlass.css";
 import retroFrameLogo from "./assets/retroframe-logo.png";
 import {
   applyAppearanceSettings,

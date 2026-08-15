@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { BUILTIN_THEMES } from "../features/themes/themeEngine";
+import { ThemeSelect } from "../features/themes/ThemeSelect";
+import { AppSelect } from "../shared/AppSelect";
 import { getErrorMessage } from "../shared/errors";
 import { notify } from "../shared/notifications";
 import {
@@ -237,15 +239,13 @@ export function SettingsPage({
               if ((await save("close_to_tray", v)) === "failed") setCloseToTray(previous);
             }}
           />
-          <SettingsSelect
-            label="主题"
-            value={BUILTIN_THEMES[themeIdx].id}
-            options={BUILTIN_THEMES.map((t) => ({ value: t.id, label: t.name }))}
-            onChange={async (v) => {
-              const idx = BUILTIN_THEMES.findIndex((t) => t.id === v);
-              if (idx >= 0) await onThemeChange(idx);
-            }}
-          />
+          <div className="settings-row">
+            <span>主题</span>
+            <ThemeSelect
+              value={BUILTIN_THEMES[themeIdx].id}
+              onChange={(idx) => onThemeChange(idx)}
+            />
+          </div>
           <SettingsSelect
             label="时间格式"
             value={hourFormat}
@@ -562,18 +562,13 @@ function SettingsSelect({
   return (
     <div className="settings-row">
       <span>{label}</span>
-      <select
+      <AppSelect
         className="settings-select"
-        aria-label={label}
+        ariaLabel={label}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+        options={options}
+        onChange={onChange}
+      />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import {
   type SceneConfig,
 } from "../features/scene/sceneStore";
 import { BUILTIN_THEMES, applyTheme } from "../features/themes/themeEngine";
+import { ThemeSelect } from "../features/themes/ThemeSelect";
 import { getAppVersion, getMemoryInfo, type MemoryInfo } from "../shared/api/tauri";
 import { useScheduler } from "../shared/useScheduler";
 import retroFrameLogo from "../assets/retroframe-logo.png";
@@ -38,6 +39,94 @@ import retroFrameLogo from "../assets/retroframe-logo.png";
 const WidgetSlot = memo(function WidgetSlot({ widgetId }: { widgetId: string }) {
   return <WidgetRenderer widgetId={widgetId} />;
 });
+
+/**
+ * 自定义标题栏窗口控件（替代原生最大/最小/关闭按钮）。
+ * 窗口本体已在 tauri.conf.json 中 decorations:false，
+ * .app-header 作为拖拽区域（data-tauri-drag-region）。
+ */
+function TitleBarControls() {
+  const [maxed, setMaxed] = useState(false);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => {
+        const w = getCurrentWindow();
+        const sync = () =>
+          w
+            .isMaximized()
+            .then((v) => {
+              if (!disposed) setMaxed(v);
+            })
+            .catch(() => {});
+        sync();
+        w.onResized(sync)
+          .then((u) => {
+            if (disposed) u();
+            else unlisten = u;
+          })
+          .catch(() => {});
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
+  const control = (action: "minimize" | "toggleMaximize" | "close") => {
+    import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => getCurrentWindow()[action]())
+      .catch(() => {});
+  };
+
+  return (
+    <div className="titlebar-controls" aria-label="窗口控制">
+      <button
+        type="button"
+        className="titlebar-btn"
+        aria-label="最小化"
+        title="最小化"
+        onClick={() => control("minimize")}
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M0 5h10" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="titlebar-btn"
+        aria-label={maxed ? "还原" : "最大化"}
+        title={maxed ? "还原" : "最大化"}
+        onClick={() => control("toggleMaximize")}
+      >
+        {maxed ? (
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M2.5 0.5v2h-2M7.5 9.5v-2h2M0.5 7.5h2v2M9.5 2.5h-2v-2" />
+            <path d="M3 3h6v6H3z" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M0.5 0.5h9v9h-9z" />
+          </svg>
+        )}
+      </button>
+      <button
+        type="button"
+        className="titlebar-btn titlebar-close"
+        aria-label="关闭"
+        title="关闭"
+        onClick={() => control("close")}
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M0 0l10 10M10 0L0 10" />
+        </svg>
+      </button>
+    </div>
+  );
+}
 
 /**
  * 状态栏子组件：独立持有 memory 轮询 state。
@@ -68,12 +157,28 @@ function StatusBar({
   );
   return (
     <div className="status-bar home-status-bar">
-      <span className="status-dot" /> {sceneName}
-      <span className="status-sep">│</span> THEME {themeName}
-      <span className="status-sep">│</span> MEMORY {memory?.used_display || "—"} /{" "}
-      {memory?.total_display || "—"}
-      <span className="status-sep">│</span> WIDGETS {widgetCount}
-      <span className="status-sep">│</span>
+      <div className="status-group">
+        <span className="status-dot" />
+        <span className="status-scene">{sceneName}</span>
+      </div>
+      <div className="status-group status-metrics">
+        <span className="status-item">
+          <span className="status-label">THEME</span>
+          <span className="status-value">{themeName}</span>
+        </span>
+        <span className="status-divider" aria-hidden="true" />
+        <span className="status-item">
+          <span className="status-label">MEMORY</span>
+          <span className="status-value">
+            {memory?.used_display || "—"} / {memory?.total_display || "—"}
+          </span>
+        </span>
+        <span className="status-divider" aria-hidden="true" />
+        <span className="status-item">
+          <span className="status-label">WIDGETS</span>
+          <span className="status-value">{widgetCount}</span>
+        </span>
+      </div>
       <button
         type="button"
         className="status-brand status-brand-button"
@@ -105,6 +210,10 @@ export function HomePage() {
     if (idx >= 0) {
       setThemeIdx(idx);
       applyTheme(BUILTIN_THEMES[idx]);
+    } else {
+      // 旧数据引用了已移除的复古主题 id，回退到默认液态玻璃深色
+      setThemeIdx(0);
+      applyTheme(BUILTIN_THEMES[0]);
     }
   }, []);
 
@@ -256,55 +365,47 @@ export function HomePage() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <h1 className="app-brand">
+      <header className="app-header" data-tauri-drag-region>
+        <h1 className="app-brand" data-tauri-drag-region>
           <img className="app-brand-logo" src={retroFrameLogo} alt="" aria-hidden="true" />
-          <span className="app-brand-copy">
+          <span className="app-brand-copy" data-tauri-drag-region>
             <span className="app-brand-name">RetroFrame</span>
             <span className="app-brand-tagline">桌面信息场景系统</span>
           </span>
         </h1>
-        <nav className="header-actions" aria-label="应用工具栏">
-          <select
-            className="header-select"
-            aria-label="界面主题"
-            value={BUILTIN_THEMES[themeIdx].id}
-            onChange={(e) => {
-              const i = BUILTIN_THEMES.findIndex((t) => t.id === e.target.value);
-              if (i >= 0) handleTheme(i);
-            }}
-          >
-            {BUILTIN_THEMES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-          <button
-            className="header-btn"
-            aria-pressed={showWin}
-            onClick={() => setShowWin(!showWin)}
-          >
-            🖥 窗口
-          </button>
-          <button
-            className="header-btn"
-            aria-pressed={showScene}
-            onClick={() => setShowScene(!showScene)}
-            title="管理、切换和编辑场景布局"
-          >
-            🎭 场景
-          </button>
-          <button className="header-btn" onClick={() => setOverlay("widgets")}>
-            🧩 组件
-          </button>
-          <button className="header-btn" onClick={() => setOverlay("automation")}>
-            ⚡ 规则
-          </button>
-          <button className="header-btn" onClick={() => openSettings()}>
-            ⚙ 设置
-          </button>
-        </nav>
+        <div className="header-right" data-tauri-drag-region>
+          <TitleBarControls />
+          <nav className="header-actions" aria-label="应用工具栏">
+            <ThemeSelect
+              value={BUILTIN_THEMES[themeIdx].id}
+              onChange={(i) => handleTheme(i)}
+            />
+            <button
+              className="header-btn"
+              aria-pressed={showWin}
+              onClick={() => setShowWin(!showWin)}
+            >
+              🖥 窗口
+            </button>
+            <button
+              className="header-btn"
+              aria-pressed={showScene}
+              onClick={() => setShowScene(!showScene)}
+              title="管理、切换和编辑场景布局"
+            >
+              🎭 场景
+            </button>
+            <button className="header-btn" onClick={() => setOverlay("widgets")}>
+              🧩 组件
+            </button>
+            <button className="header-btn" onClick={() => setOverlay("automation")}>
+              ⚡ 规则
+            </button>
+            <button className="header-btn" onClick={() => openSettings()}>
+              ⚙ 设置
+            </button>
+          </nav>
+        </div>
       </header>
 
       <main className="app-main">

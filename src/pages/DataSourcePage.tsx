@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../shared/notifications";
+import { AppSelect } from "../shared/AppSelect";
 import { getErrorMessage } from "../shared/errors";
 import { PageHeader } from "../shared/PageHeader";
 
@@ -256,20 +257,13 @@ export function DataSourcePage({ onBack }: DataSourcePageProps) {
             </div>
             <div className="settings-row">
               <label htmlFor="data-source-type">类型</label>
-              <select
-                id="data-source-type"
-                className="header-select"
+              <AppSelect
+                ariaLabel="类型"
                 value={fType}
-                onChange={(e) => onTypeChange(e.target.value)}
+                options={DS_TYPES}
+                onChange={onTypeChange}
                 disabled={editorMode === "edit"}
-                style={{ minWidth: 160 }}
-              >
-                {DS_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div className="settings-row">
               <label htmlFor="data-source-refresh">刷新间隔 (秒)</label>

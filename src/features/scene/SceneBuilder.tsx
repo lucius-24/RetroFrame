@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { BUILTIN_THEMES } from "../themes/themeEngine";
+import { AppSelect } from "../../shared/AppSelect";
 import { WIDGET_BY_TYPE, WIDGET_CATALOG, WIDGET_CATEGORIES } from "../../widgets/catalog";
 import {
   BUILTIN_SCENES,
@@ -173,13 +174,18 @@ export function SceneBuilder({ initialScene, onCancel, onSaved }: SceneBuilderPr
               </label>
               <label>
                 <span>界面主题</span>
-                <select value={theme} onChange={(event) => setTheme(event.target.value)}>
-                  {BUILTIN_THEMES.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
+                <AppSelect
+                  ariaLabel="界面主题"
+                  value={theme}
+                  options={BUILTIN_THEMES.map((item) => ({ value: item.id, label: item.name }))}
+                  onChange={setTheme}
+                  renderOption={(o) => (
+                    <>
+                      <span className="app-select-swatch" data-theme={o.value} aria-hidden="true" />
+                      <span className="app-select-name">{o.label}</span>
+                    </>
+                  )}
+                />
               </label>
             </div>
 
@@ -262,19 +268,15 @@ export function SceneBuilder({ initialScene, onCancel, onSaved }: SceneBuilderPr
                     <span>{WIDGET_BY_TYPE.get(selectedSlot.widgetId)?.icon}</span>
                     <strong>{WIDGET_BY_TYPE.get(selectedSlot.widgetId)?.name}</strong>
                   </div>
-                  <select
-                    aria-label="调整选中组件尺寸"
+                  <AppSelect
+                    ariaLabel="调整选中组件尺寸"
                     value={getDraftSizeKey(selectedSlot) || "small"}
-                    onChange={(event) =>
-                      resizeWidget(selectedSlot.id, event.target.value as SceneWidgetSizeKey)
-                    }
-                  >
-                    {Object.entries(SCENE_WIDGET_SIZES).map(([key, size]) => (
-                      <option key={key} value={key}>
-                        {size.label} · {size.detail}
-                      </option>
-                    ))}
-                  </select>
+                    options={Object.entries(SCENE_WIDGET_SIZES).map(([key, size]) => ({
+                      value: key,
+                      label: `${size.label} · ${size.detail}`,
+                    }))}
+                    onChange={(v) => resizeWidget(selectedSlot.id, v as SceneWidgetSizeKey)}
+                  />
                   <div className="scene-move-pad" aria-label="移动选中组件">
                     <button onClick={() => moveSelected(-1, 0)} aria-label="向左移动">
                       ←

@@ -88,18 +88,22 @@ describe("SettingsPage", () => {
     );
 
     await screen.findByText("当前版本使用手动安装包更新");
-    const select = screen.getByRole("combobox", { name: "动画等级" });
-    fireEvent.change(select, { target: { value: "reduced" } });
-    fireEvent.change(select, { target: { value: "none" } });
-    expect(select).toHaveValue("none");
+    const trigger = screen.getByRole("button", { name: "动画等级" });
+    const pick = (label: string) => {
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("option", { name: label }));
+    };
+    pick("减少动画");
+    pick("关闭动画");
+    expect(trigger).toHaveTextContent("关闭动画");
 
     rejectFirst(new Error("older write failed"));
     await waitFor(() => expect(saveCount).toBe(2));
-    expect(select).toHaveValue("none");
+    expect(trigger).toHaveTextContent("关闭动画");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     resolveSecond();
-    await waitFor(() => expect(select).toHaveValue("none"));
+    await waitFor(() => expect(trigger).toHaveTextContent("关闭动画"));
   });
 
   it("restores every persisted control without reapplying global appearance", async () => {
@@ -144,10 +148,12 @@ describe("SettingsPage", () => {
       expect(switches[4]).toHaveAttribute("aria-checked", "true");
     });
 
-    const selects = screen.getAllByRole("combobox");
-    expect(selects[1]).toHaveValue("12h");
-    expect(selects[2]).toHaveValue("reduced");
-    expect(selects[3]).toHaveValue("international");
+    // 下拉均为自定义组件，通过触发按钮展示的当前选项断言
+    expect(screen.getByRole("button", { name: "时间格式" })).toHaveTextContent("12 小时制");
+    expect(screen.getByRole("button", { name: "动画等级" })).toHaveTextContent("减少动画");
+    expect(screen.getByRole("button", { name: "行情涨跌颜色" })).toHaveTextContent(
+      "国际模式 · 绿涨红跌",
+    );
     expect(document.documentElement.dataset.transparency).toBe("enabled");
     expect(document.documentElement.dataset.lowPower).toBe("disabled");
     expect(screen.getByRole("button", { name: "检查" })).toBeDisabled();
@@ -176,8 +182,9 @@ describe("SettingsPage", () => {
       />,
     );
 
-    const select = await screen.findByRole("combobox", { name: "行情涨跌颜色" });
-    fireEvent.change(select, { target: { value: "international" } });
+    const trigger = await screen.findByRole("button", { name: "行情涨跌颜色" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("option", { name: "国际模式 · 绿涨红跌" }));
 
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("set_setting", {
