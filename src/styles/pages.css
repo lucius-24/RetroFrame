@@ -1618,20 +1618,6 @@ button:focus-visible {
   width: 100%;
 }
 
-/* ── 图片相册场景卡：无边框沉浸式 ─────────────────────────
-   照片铺满卡片、贴合卡片圆角裁切；仅隐去边框与底色，
-   保留与其他卡片一致的圆角几何，避免直角矩形鹤立鸡群。
-   未配置目录时（.album-empty）保留原卡片外观。 */
-.scene-widget[data-widget-type="com.retroframe.album.image"]:not(:has(> .album-empty)) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.scene-widget[data-widget-type="com.retroframe.album.image"] .image-album {
-  border-radius: inherit;
-}
-
 /* ── Theme-aware select dropdowns ────────────────────────── */
 
 select,

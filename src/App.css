@@ -174,9 +174,6 @@ html[data-scanlines="true"] body::after {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
-  /* .app-header 右侧 padding 为 0（首页窗口控制按钮需贴边），
-     overlay 页的头部按钮是普通操作按钮，补右内边距与左侧对称 */
-  padding-right: 20px;
 }
 
 .page-header-side {

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    RetroFrame · Liquid Glass Skin（液态玻璃主题专属皮肤）
    ------------------------------------------------------------
    作用域：仅当 html[data-lg-skin="liquid"]（即选中
@@ -230,7 +230,7 @@ html[data-lg-skin="liquid"] .app-select-trigger:hover {
 }
 html[data-lg-skin="liquid"] .app-select-menu {
   border-color: var(--lg-edge);
-  background: rgba(15, 23, 36, 0.92);
+  background: rgba(16, 25, 38, 0.72);
   box-shadow: var(--lg-shadow-2), var(--lg-refraction);
   backdrop-filter: blur(var(--lg-blur-strong)) saturate(var(--lg-saturate));
   -webkit-backdrop-filter: blur(var(--lg-blur-strong)) saturate(var(--lg-saturate));
@@ -249,7 +249,7 @@ html[data-lg-skin="liquid"][data-lg-scheme="light"] .app-select-trigger {
 }
 html[data-lg-skin="liquid"][data-lg-scheme="light"] .app-select-menu {
   border-color: rgba(255, 255, 255, 0.85);
-  background: rgba(248, 251, 253, 0.94);
+  background: rgba(248, 251, 253, 0.88);
   box-shadow: var(--lg-shadow-2);
 }
 /* 顶栏内的下拉触发器与 .header-btn 材质完全一致；
@@ -679,27 +679,6 @@ html[data-lg-skin="liquid"][data-lg-scheme="light"] .scene-widget::after {
   to { transform: translateX(100%); }
 }
 
-/* ---------- 图片相册场景卡：无边框沉浸式 ----------
-   照片铺满卡片，玻璃 tint 被照片完全遮盖；仅隐去 1px 玻璃描边
-   与 hover 掠光，保留 18px 圆角几何，与相邻玻璃卡片同一视觉语言。
-   空状态（未配置目录）仍保留完整玻璃卡片。 */
-html[data-lg-skin="liquid"]
-  .scene-widget[data-widget-type="com.retroframe.album.image"]:not(:has(> .album-empty)) {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-html[data-lg-skin="liquid"]
-  .scene-widget[data-widget-type="com.retroframe.album.image"]:not(:has(> .album-empty)):hover {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-html[data-lg-skin="liquid"]
-  .scene-widget[data-widget-type="com.retroframe.album.image"]:not(:has(> .album-empty))::after {
-  display: none;
-}
-
 /* ---------- 通用组件卡（组件中心等） ---------- */
 html[data-lg-skin="liquid"] .widget-card {
   border-radius: 18px;
@@ -761,21 +740,25 @@ html[data-lg-skin="liquid"] .home-status-bar .status-dot {
 }
 
 /* ---------- 二级页覆盖层 ---------- */
-/* 近实色背景直接铺在滚动容器上：纯背景色只绘制一次、不参与逐帧合成，
-   无任何滚动开销；不用 backdrop-filter（其全屏重采样是滚动卡顿根因）。
-   alpha 0.98/0.99 视觉实心，首页高亮内容不再透出可读残影，
-   液态质感由卡片 tint/edge/shadow 呈现。 */
+/* 玻璃底用近实色（alpha ≥ 0.94），不再挂 backdrop-filter：
+   fixed 伪元素位于滚动容器内部时，Chromium 每帧需对其反向变换并重读
+   backdrop 采样面，滚动开销反而比直接挂在容器上更大；
+   而近实色底下模糊效果视觉不可辨（≤6% 透出且已被遮蔽），
+   删除采样后滚动零额外 GPU 成本，玻璃质感由 tint/edge/shadow 静态呈现。 */
 html[data-lg-skin="liquid"] .overlay-page {
-  background: rgba(5, 8, 16, 0.98);
+  background: transparent;
   animation: lg-backdrop-in 0.3s var(--lg-ease) both;
-  /* 二级页内部结构分隔线统一柔化：页面头底线、卡片内部分隔（预览头、
-     场景预览、组件列表脚等）全部取色 var(--border)，多卡片页面里
-     14% 白的线一条挨一条形成密集横纹；降一半后仅保留结构暗示。
-     输入框/下拉在液态皮肤下已改用 --lg-edge 独立描边，不受影响 */
-  --border: rgba(255, 255, 255, 0.07);
 }
-html[data-lg-skin="liquid"][data-lg-scheme="light"] .overlay-page {
-  background: rgba(226, 234, 242, 0.99);
+html[data-lg-skin="liquid"] .overlay-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(5, 8, 16, 0.94);
+}
+html[data-lg-skin="liquid"][data-lg-scheme="light"] .overlay-page::before {
+  background: rgba(226, 234, 242, 0.96);
 }
 @keyframes lg-backdrop-in {
   from { opacity: 0; }
@@ -792,23 +775,16 @@ html[data-lg-skin="liquid"] .settings-section {
   border: 1px solid var(--lg-edge);
   box-shadow: var(--lg-shadow-1), var(--lg-refraction);
 }
-/* 深色二级页降噪：大内容卡描边调淡（交互控件保留原亮边），
-   section 标题去下划线——卡片描边 + 间距已提供结构，
-   叠加下划线是横纹杂乱的主要来源 */
-html[data-lg-skin="liquid"][data-lg-scheme="dark"] .settings-section,
-html[data-lg-skin="liquid"][data-lg-scheme="dark"] .widget-card {
-  border-color: rgba(255, 255, 255, 0.10);
-}
 html[data-lg-skin="liquid"] .settings-title {
   font-family: var(--font-ui);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-secondary);
-  border-bottom: none;
+  border-bottom: 1px solid var(--lg-edge);
 }
-/* 液态皮肤下不逐行画分隔线：卡片描边 + 标题排版已构成结构感，
-   每行再画亮线会形成密集横条纹（深色下尤其刺眼），
+/* 液态皮肤下不逐行画分隔线：卡片描边 + 标题下划线已构成结构感，
+   每行再画 --lg-edge 亮线会形成密集横条纹（深色下尤其刺眼），
    行间距本身足以分隔内容 */
 html[data-lg-skin="liquid"] .settings-row {
   border-bottom: none;
