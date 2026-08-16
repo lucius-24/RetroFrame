@@ -392,10 +392,11 @@
   font-size: 0.8rem;
 }
 
+/* contain：竖版照片完整显示（不裁头脚），横竖比差异由容器留空消化 */
 .album-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .album-info {

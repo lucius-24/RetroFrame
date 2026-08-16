@@ -476,6 +476,7 @@ export function HomePage() {
             <div
               key={slot.id}
               className="scene-widget"
+              data-widget-type={slot.widgetId}
               style={{
                 gridColumn: `${slot.x + 1} / span ${slot.w}`,
                 gridRow: `${slot.y + 1} / span ${slot.h}`,
