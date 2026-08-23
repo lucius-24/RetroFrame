@@ -44,6 +44,34 @@ interface WindowState {
   config: string;
 }
 
+interface DisplayProfile {
+  monitorName: string | null;
+  monitorScaleFactor: number;
+  workArea: { x: number; y: number; width: number; height: number };
+  logicalBounds: { x: number; y: number };
+}
+
+function isDisplayProfile(value: unknown): value is DisplayProfile {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const profile = value as Partial<DisplayProfile>;
+  return (
+    typeof profile.monitorScaleFactor === "number" &&
+    typeof profile.workArea?.width === "number" &&
+    typeof profile.workArea?.height === "number" &&
+    typeof profile.logicalBounds?.x === "number" &&
+    typeof profile.logicalBounds?.y === "number"
+  );
+}
+
+function sameDisplayProfile(left: DisplayProfile, right: DisplayProfile) {
+  return (
+    Math.abs(left.workArea.width - right.workArea.width) <= 2 &&
+    Math.abs(left.workArea.height - right.workArea.height) <= 2 &&
+    Math.abs(left.monitorScaleFactor - right.monitorScaleFactor) <= 0.01 &&
+    (left.monitorName === right.monitorName || left.monitorName == null || right.monitorName == null)
+  );
+}
+
 function parseWidgetConfig(config?: string): Record<string, unknown> {
   if (!config) return {};
   try {
@@ -98,8 +126,15 @@ export function WidgetDisplay() {
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const positionSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // A native move/resize event can be emitted when Windows changes the active
+  // display or recreates the desktop host.  Only explicit user actions are
+  // allowed to rewrite a monitor profile; otherwise switching displays would
+  // copy the current screen's coordinates into the other screen's profile.
+  const positionChangeVersionRef = useRef(0);
+  const persistedPositionChangeVersionRef = useRef(0);
   const userClosedRef = useRef(false);
   const displayPlacementRef = useRef<Record<string, unknown> | null>(null);
+  const displayProfilesRef = useRef<DisplayProfile[]>([]);
   // 用 ref 跟踪最新状态，供卸载时读取（避免闭包捕获旧值）
   const stateRef = useRef({
     locked,
@@ -162,6 +197,9 @@ export function WidgetDisplay() {
             !Array.isArray(cfg.displayPlacement)
           ) {
             displayPlacementRef.current = cfg.displayPlacement;
+          }
+          if (Array.isArray(cfg.displayProfiles)) {
+            displayProfilesRef.current = cfg.displayProfiles.filter(isDisplayProfile).slice(-8);
           }
         } catch {
           /* ignore */
@@ -257,21 +295,56 @@ export function WidgetDisplay() {
       const allMonitors = await availableMonitors().catch(() => []);
       const centerX = pos.x + size.width / 2;
       const centerY = pos.y + size.height / 2;
-      const activeMonitor = allMonitors.find((monitor) => {
-        const area = monitor.workArea;
-        return (
-          centerX >= area.position.x &&
-          centerX < area.position.x + area.size.width &&
-          centerY >= area.position.y &&
-          centerY < area.position.y + area.size.height
-        );
-      });
-      if (activeMonitor) {
+      // `outerPosition()` is physical while some Windows desktop-hosted
+      // WebViews expose monitor work areas in DPI-virtualized coordinates.
+      // Prefer the native current-monitor query so saving after a display
+      // switch updates only that display's profile. Use geometric matching
+      // only as a fallback for runtimes that cannot resolve child windows.
+      const nativeActiveMonitor = await currentMonitor().catch(() => null);
+      const activeMonitor =
+        nativeActiveMonitor ??
+        allMonitors.find((monitor) => {
+          const area = monitor.workArea;
+          return (
+            centerX >= area.position.x &&
+            centerX < area.position.x + area.size.width &&
+            centerY >= area.position.y &&
+            centerY < area.position.y + area.size.height
+          );
+        });
+      const positionChangeVersion = positionChangeVersionRef.current;
+      const hasExplicitPositionChange =
+        positionChangeVersion > persistedPositionChangeVersionRef.current;
+      // Legacy builds persisted only `displayPlacement` and could drop the
+      // per-monitor profile list.  Recreate the current monitor's first
+      // profile in that case; once profiles exist, passive display recovery
+      // must never rewrite them.
+      const needsInitialDisplayProfile = displayProfilesRef.current.length === 0;
+      const shouldPersistDisplayProfile = hasExplicitPositionChange || needsInitialDisplayProfile;
+      if (activeMonitor && shouldPersistDisplayProfile) {
         const area = activeMonitor.workArea;
         const availableX = Math.max(1, area.size.width - size.width);
         const availableY = Math.max(1, area.size.height - size.height);
+        const profile: DisplayProfile = {
+          monitorName: activeMonitor.name,
+          monitorScaleFactor: activeMonitor.scaleFactor,
+          workArea: {
+            x: area.position.x,
+            y: area.position.y,
+            width: area.size.width,
+            height: area.size.height,
+          },
+          logicalBounds: {
+            x: (pos.x - area.position.x) / factor,
+            y: (pos.y - area.position.y) / factor,
+          },
+        };
+        displayProfilesRef.current = [
+          ...displayProfilesRef.current.filter((saved) => !sameDisplayProfile(saved, profile)),
+          profile,
+        ].slice(-8);
         displayPlacementRef.current = {
-          version: 1,
+          version: 2,
           monitorName: activeMonitor.name,
           monitorScaleFactor: activeMonitor.scaleFactor,
           workArea: {
@@ -299,6 +372,7 @@ export function WidgetDisplay() {
         desktopLayer: windowLayer === "desktop",
         appearance,
         displayPlacement: displayPlacementRef.current,
+        displayProfiles: displayProfilesRef.current,
       });
       await invoke("save_window_state", {
         input: {
@@ -326,6 +400,9 @@ export function WidgetDisplay() {
           config: cfg,
         },
       });
+      if (positionChangeVersion > persistedPositionChangeVersionRef.current) {
+        persistedPositionChangeVersionRef.current = positionChangeVersion;
+      }
     } catch (e) {
       console.error("Save window state failed:", e);
     }
@@ -397,6 +474,7 @@ export function WidgetDisplay() {
 
   const handleResize = async (sizeKey: WidgetSizeKey) => {
     try {
+      positionChangeVersionRef.current += 1;
       const size = WIDGET_SIZES[sizeKey];
       const win = getCurrentWindow();
       const { LogicalSize } = await import("@tauri-apps/api/dpi");
@@ -488,6 +566,7 @@ export function WidgetDisplay() {
 
   const moveToMonitor = async (m: MonitorInfo) => {
     try {
+      positionChangeVersionRef.current += 1;
       const win = getCurrentWindow();
       const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
       const isDesktopLayer = stateRef.current.windowLayer === "desktop";
@@ -524,6 +603,7 @@ export function WidgetDisplay() {
     if (isWidgetInteractionTarget(target)) return;
     // 避免右键和中键触发
     if (e.button !== 0) return;
+    positionChangeVersionRef.current += 1;
     getCurrentWindow()
       .startDragging()
       .catch(() => {});

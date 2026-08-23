@@ -171,6 +171,18 @@ pub fn save(conn: &Connection, input: &SaveWindowState) -> AppResult<()> {
     Ok(())
 }
 
+/// Update only the JSON metadata for a window state.  Display recovery uses
+/// this narrow write to heal a copied monitor profile without touching the
+/// user's current position, visibility, or window-layer settings.
+pub fn update_config(conn: &Connection, window_id: &str, config: &str) -> AppResult<()> {
+    conn.execute(
+        "UPDATE window_states SET config = ?2, updated_at = datetime('now') WHERE window_id = ?1",
+        params![window_id, config],
+    )
+    .map_err(|e| AppError::DatabaseError(format!("Update window config: {}", e)))?;
+    Ok(())
+}
+
 /// Delete window state.
 pub fn delete(conn: &Connection, window_id: &str) -> AppResult<()> {
     let rows = conn

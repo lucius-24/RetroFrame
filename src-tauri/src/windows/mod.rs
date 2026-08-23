@@ -16,6 +16,10 @@ struct PhysicalBounds {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SavedWorkArea {
+    #[serde(default)]
+    x: i32,
+    #[serde(default)]
+    y: i32,
     width: u32,
     height: u32,
 }
@@ -23,13 +27,33 @@ struct SavedWorkArea {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SavedDisplayPlacement {
+    #[serde(default = "legacy_placement_version")]
+    version: u32,
+    monitor_scale_factor: f64,
+    work_area: SavedWorkArea,
+}
+
+const fn legacy_placement_version() -> u32 {
+    1
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedLogicalBounds {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedDisplayProfile {
     monitor_name: Option<String>,
     monitor_scale_factor: f64,
     work_area: SavedWorkArea,
-    normalized_x: f64,
-    normalized_y: f64,
+    logical_bounds: SavedLogicalBounds,
 }
 
+#[cfg(test)]
 fn placement_matches_geometry(
     placement: &SavedDisplayPlacement,
     width: u32,
@@ -39,6 +63,77 @@ fn placement_matches_geometry(
     placement.work_area.width.abs_diff(width) <= 2
         && placement.work_area.height.abs_diff(height) <= 2
         && (placement.monitor_scale_factor - scale_factor).abs() <= 0.01
+}
+
+fn profile_matches_geometry(
+    profile: &SavedDisplayProfile,
+    width: u32,
+    height: u32,
+    scale_factor: f64,
+) -> bool {
+    profile.work_area.width.abs_diff(width) <= 2
+        && profile.work_area.height.abs_diff(height) <= 2
+        && (profile.monitor_scale_factor - scale_factor).abs() <= 0.01
+}
+
+/// Detects the failure mode caused by older builds during a monitor switch:
+/// every widget receives the same logical coordinates for two different
+/// monitor geometries.  Those profiles are technically in-bounds, so ordinary
+/// collision checks cannot identify the copied layout.  Repacking the group is
+/// safer than leaving all cards in the other display's cluster.
+fn profiles_have_collapsed_positions(
+    states: &[crate::database::window_repo::WindowState],
+    target_bounds: PhysicalBounds,
+    target_scale: f64,
+    target_monitor_name: Option<&str>,
+) -> bool {
+    let mut compared = 0usize;
+    let mut matching = 0usize;
+
+    for state in states {
+        let Ok(config) = serde_json::from_str::<serde_json::Value>(&state.config) else {
+            continue;
+        };
+        let Some(profiles) = config
+            .get("displayProfiles")
+            .and_then(|value| value.as_array())
+        else {
+            continue;
+        };
+        let parsed = profiles
+            .iter()
+            .filter_map(|profile| {
+                serde_json::from_value::<SavedDisplayProfile>(profile.clone()).ok()
+            })
+            .collect::<Vec<_>>();
+        let Some(target) = parsed.iter().find(|profile| {
+            profile_matches_geometry(
+                profile,
+                target_bounds.width,
+                target_bounds.height,
+                target_scale,
+            ) && (target_monitor_name.is_none()
+                || profile.monitor_name.as_deref() == target_monitor_name)
+        }) else {
+            continue;
+        };
+        let Some(other) = parsed.iter().find(|profile| {
+            profile.monitor_name == target.monitor_name
+                && (profile.work_area.width != target.work_area.width
+                    || profile.work_area.height != target.work_area.height
+                    || (profile.monitor_scale_factor - target.monitor_scale_factor).abs() > 0.01)
+        }) else {
+            continue;
+        };
+        compared += 1;
+        if (target.logical_bounds.x - other.logical_bounds.x).abs() <= 2.0
+            && (target.logical_bounds.y - other.logical_bounds.y).abs() <= 2.0
+        {
+            matching += 1;
+        }
+    }
+
+    compared >= 2 && matching == compared
 }
 
 impl PhysicalBounds {
@@ -51,20 +146,53 @@ impl PhysicalBounds {
     }
 }
 
-/// A widget is considered recoverable in place only when a useful grab area is
-/// still visible. Checking the physical window rectangle avoids mixing the
-/// logical coordinates persisted by the frontend with per-monitor DPI values.
+/// A widget is considered recoverable in place only when its complete physical
+/// rectangle fits a current work area. Leaving a 64px grab strip visible kept
+/// cards technically reachable but allowed their content to remain clipped on
+/// a smaller laptop panel.
 fn has_useful_visible_area(window: PhysicalBounds, monitors: &[PhysicalBounds]) -> bool {
-    let required_width = window.width.min(64) as i64;
-    let required_height = window.height.min(64) as i64;
-
     monitors.iter().any(|monitor| {
-        let intersection_width =
-            window.right().min(monitor.right()) - (window.x as i64).max(monitor.x as i64);
-        let intersection_height =
-            window.bottom().min(monitor.bottom()) - (window.y as i64).max(monitor.y as i64);
-        intersection_width >= required_width && intersection_height >= required_height
+        window.x >= monitor.x
+            && window.y >= monitor.y
+            && window.right() <= monitor.right()
+            && window.bottom() <= monitor.bottom()
     })
+}
+
+fn bounds_overlap(left: PhysicalBounds, right: PhysicalBounds) -> bool {
+    left.x < right.right() as i32
+        && left.right() as i32 > right.x
+        && left.y < right.bottom() as i32
+        && left.bottom() as i32 > right.y
+}
+
+/// Saved coordinates can be stale (for example after the same DISPLAY slot is
+/// reused by a different panel). Treat the saved group as invalid when any
+/// card is outside the target work area or overlaps another card. In that case
+/// the caller repacks the complete group, instead of leaving a partially
+/// visible or stacked layout behind.
+fn needs_group_reflow(windows: &[(String, PhysicalBounds)], work_area: PhysicalBounds) -> bool {
+    if windows
+        .iter()
+        .any(|(_, bounds)| !has_useful_visible_area(*bounds, &[work_area]))
+    {
+        return true;
+    }
+
+    windows.iter().enumerate().any(|(index, (_, bounds))| {
+        windows
+            .iter()
+            .skip(index + 1)
+            .any(|(_, other)| bounds_overlap(*bounds, *other))
+    })
+}
+
+fn saved_physical_size(logical_size: f64, scale_factor: f64, fallback: u32) -> u32 {
+    if logical_size.is_finite() && logical_size > 0.0 && scale_factor.is_finite() {
+        (logical_size * scale_factor.max(0.1)).round().max(1.0) as u32
+    } else {
+        fallback.max(1)
+    }
 }
 
 fn pack_windows_into_work_area(
@@ -75,7 +203,10 @@ fn pack_windows_into_work_area(
     gap: i32,
 ) -> Vec<(String, i32, i32)> {
     let mut sorted = windows.to_vec();
-    sorted.sort_by_key(|(_, bounds)| (bounds.y, bounds.x));
+    // Keep similarly sized cards together. The previous y-first greedy order
+    // mixed wide media cards with narrow information cards, wasting most of a
+    // column and scattering a compact right-side stack across the laptop.
+    sorted.sort_by_key(|(_, bounds)| (bounds.width, bounds.y, bounds.x));
     let top = work_area.y + margin;
     let bottom = work_area.bottom() as i32 - margin;
     let left = work_area.x + margin;
@@ -233,6 +364,99 @@ fn apply_widget_placements(
     Ok(moved)
 }
 
+/// Persist the coordinates produced by an automatic recovery pass.  Without
+/// this healing step the same copied profile would trigger a repack on every
+/// launch and the next display switch would have no stable destination to
+/// restore.  Only the target monitor profile is changed; all other monitor
+/// profiles remain untouched.
+fn persist_reflowed_display_profiles(
+    app: &tauri::AppHandle,
+    states: &[crate::database::window_repo::WindowState],
+    placements: &[(String, i32, i32)],
+    target_bounds: PhysicalBounds,
+    target_scale: f64,
+    target_monitor_name: Option<&str>,
+) -> Result<(), String> {
+    use crate::database::window_repo;
+    use crate::database::Database;
+    use tauri::Manager;
+
+    let positions = placements
+        .iter()
+        .map(|(label, x, y)| (label.as_str(), (*x, *y)))
+        .collect::<std::collections::HashMap<_, _>>();
+    let db = app.state::<Database>();
+    db.with_conn(|conn| {
+        for state in states {
+            let Some((x, y)) = positions.get(state.window_id.as_str()) else {
+                continue;
+            };
+            let Ok(mut config) = serde_json::from_str::<serde_json::Value>(&state.config) else {
+                continue;
+            };
+            let Some(config_object) = config.as_object_mut() else {
+                continue;
+            };
+            let profiles = config_object
+                .entry("displayProfiles")
+                .or_insert_with(|| serde_json::Value::Array(Vec::new()));
+            let Some(profile_array) = profiles.as_array_mut() else {
+                continue;
+            };
+            let mut matched = false;
+            for profile_value in profile_array.iter_mut() {
+                let Ok(profile) =
+                    serde_json::from_value::<SavedDisplayProfile>(profile_value.clone())
+                else {
+                    continue;
+                };
+                if profile_matches_geometry(
+                    &profile,
+                    target_bounds.width,
+                    target_bounds.height,
+                    target_scale,
+                ) && (target_monitor_name.is_none()
+                    || profile.monitor_name.as_deref() == target_monitor_name)
+                {
+                    if let Some(profile_object) = profile_value.as_object_mut() {
+                        profile_object.insert(
+                            "logicalBounds".to_string(),
+                            serde_json::json!({
+                                "x": (*x - target_bounds.x) as f64 / target_scale.max(0.1),
+                                "y": (*y - target_bounds.y) as f64 / target_scale.max(0.1),
+                            }),
+                        );
+                        matched = true;
+                    }
+                    break;
+                }
+            }
+            if !matched {
+                profile_array.push(serde_json::json!({
+                    "monitorName": target_monitor_name,
+                    "monitorScaleFactor": target_scale,
+                    "workArea": {
+                        "x": target_bounds.x,
+                        "y": target_bounds.y,
+                        "width": target_bounds.width,
+                        "height": target_bounds.height,
+                    },
+                    "logicalBounds": {
+                        "x": (*x - target_bounds.x) as f64 / target_scale.max(0.1),
+                        "y": (*y - target_bounds.y) as f64 / target_scale.max(0.1),
+                    },
+                }));
+            }
+            let serialized = serde_json::to_string(&config).map_err(|error| {
+                crate::error::AppError::DatabaseError(format!("Serialize display profile: {error}"))
+            })?;
+            window_repo::update_config(conn, &state.window_id, &serialized)?;
+        }
+        Ok(())
+    })
+    .map_err(|error| format!("Persist recovered display profiles failed: {error}"))
+}
+
 /// Reflows the saved widget group when the active display has the same Windows
 /// display name but different resolution or DPI. `DISPLAY1` is a topology slot,
 /// not a stable hardware identity, so name-only matching is insufficient when a
@@ -247,65 +471,184 @@ pub fn reflow_widgets_for_saved_display_impl(
     let monitors = app
         .available_monitors()
         .map_err(|error| format!("List monitors failed: {error}"))?;
+    let primary = app
+        .primary_monitor()
+        .map_err(|error| format!("Read primary monitor failed: {error}"))?
+        .or_else(|| monitors.first().cloned())
+        .ok_or_else(|| "No available monitor for widget recovery".to_string())?;
+    let primary_area = primary.work_area();
+    let target_bounds = PhysicalBounds {
+        x: primary_area.position.x,
+        y: primary_area.position.y,
+        width: primary_area.size.width,
+        height: primary_area.size.height,
+    };
+    let target_scale = primary.scale_factor();
+    let target_monitor_name = primary.name().cloned();
+    let margin = (24.0 * target_scale).round().max(16.0) as i32;
+    let gap = (12.0 * target_scale).round().max(8.0) as i32;
     let states = app
         .state::<Database>()
         .with_conn(window_repo::list_restorable_widgets)
         .map_err(|error| format!("Read saved widget layout failed: {error}"))?;
 
-    let mut saved = Vec::new();
-    for state in states {
-        if app.get_webview_window(&state.window_id).is_none() {
+    let collapsed_profiles = profiles_have_collapsed_positions(
+        &states,
+        target_bounds,
+        target_scale,
+        target_monitor_name.as_deref(),
+    );
+    if collapsed_profiles {
+        tracing::info!(
+            "Detected copied coordinates across monitor profiles; repacking the widget group"
+        );
+    }
+
+    let mut restored_windows: Vec<(String, PhysicalBounds)> = Vec::new();
+    for state in &states {
+        let Some(window) = app.get_webview_window(&state.window_id) else {
             continue;
-        }
-        let placement = serde_json::from_str::<serde_json::Value>(&state.config)
-            .ok()
+        };
+        let actual_size = match window.outer_size() {
+            Ok(size) => size,
+            Err(_) => continue,
+        };
+        let config = serde_json::from_str::<serde_json::Value>(&state.config).ok();
+        let placement = config
+            .as_ref()
             .and_then(|config| config.get("displayPlacement").cloned())
             .and_then(|value| serde_json::from_value::<SavedDisplayPlacement>(value).ok());
         let Some(placement) = placement else {
             continue;
         };
-        let display_still_available = monitors.iter().any(|monitor| {
-            let name_matches = placement
-                .monitor_name
-                .as_deref()
-                .is_none_or(|saved_name| monitor.name().map(String::as_str) == Some(saved_name));
-            let area = monitor.work_area();
-            name_matches
-                && placement_matches_geometry(
-                    &placement,
-                    area.size.width,
-                    area.size.height,
-                    monitor.scale_factor(),
-                )
-        });
-        if display_still_available {
+        // `outer_size()` is DPI-virtualized for some desktop-hosted WebViews.
+        // The persisted database dimensions are logical pixels, so derive the
+        // physical layout size from the target monitor scale and only use the
+        // native value as a fallback. This keeps collision detection honest.
+        let physical_width = saved_physical_size(state.width, target_scale, actual_size.width);
+        let physical_height = saved_physical_size(state.height, target_scale, actual_size.height);
+        if placement.version < 2 {
+            restored_windows.push((
+                state.window_id.clone(),
+                PhysicalBounds {
+                    x: (state.x * placement.monitor_scale_factor).round() as i32,
+                    y: (state.y * placement.monitor_scale_factor).round() as i32,
+                    width: physical_width,
+                    height: physical_height,
+                },
+            ));
             continue;
         }
-        saved.push((
-            state.window_id,
-            placement.normalized_x.clamp(0.0, 1.0),
-            placement.normalized_y.clamp(0.0, 1.0),
+        let profiles = config
+            .as_ref()
+            .and_then(|config| config.get("displayProfiles"))
+            .and_then(|profiles| profiles.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|profile| {
+                serde_json::from_value::<SavedDisplayProfile>(profile.clone()).ok()
+            });
+        let target_profile = profiles
+            .filter(|profile| {
+                profile_matches_geometry(
+                    profile,
+                    target_bounds.width,
+                    target_bounds.height,
+                    target_scale,
+                )
+            })
+            .max_by_key(|profile| {
+                (profile.monitor_name.as_deref() == primary.name().map(String::as_str)) as u8
+            });
+        let (target_x, target_y) = if let Some(profile) = target_profile {
+            let desired_x = target_bounds.x as f64 + profile.logical_bounds.x * target_scale;
+            let desired_y = target_bounds.y as f64 + profile.logical_bounds.y * target_scale;
+            clamp_physical_position(
+                desired_x,
+                desired_y,
+                physical_width,
+                physical_height,
+                target_bounds,
+                margin,
+            )
+        } else {
+            let saved_scale = placement.monitor_scale_factor.max(0.1);
+            let relative_logical_x = state.x - placement.work_area.x as f64 / saved_scale;
+            let relative_logical_y = state.y - placement.work_area.y as f64 / saved_scale;
+            clamp_physical_position(
+                target_bounds.x as f64 + relative_logical_x * target_scale,
+                target_bounds.y as f64 + relative_logical_y * target_scale,
+                physical_width,
+                physical_height,
+                target_bounds,
+                margin,
+            )
+        };
+        restored_windows.push((
+            state.window_id.clone(),
+            PhysicalBounds {
+                x: target_x,
+                y: target_y,
+                width: physical_width,
+                height: physical_height,
+            },
         ));
     }
 
-    if saved.is_empty() {
-        return Ok(Vec::new());
+    let mut moved = Vec::new();
+    if !restored_windows.is_empty() {
+        let average_x = restored_windows
+            .iter()
+            .map(|(_, bounds)| bounds.x as i64 + bounds.width as i64 / 2)
+            .sum::<i64>()
+            / restored_windows.len() as i64;
+        let anchor_right = average_x >= target_bounds.x as i64 + target_bounds.width as i64 / 2;
+        let group_needs_reflow =
+            collapsed_profiles || needs_group_reflow(&restored_windows, target_bounds);
+        let placements = if group_needs_reflow {
+            tracing::info!(
+                widget_count = restored_windows.len(),
+                "Saved widget coordinates overlap or fall outside the active display; repacking group"
+            );
+            pack_windows_into_work_area(&restored_windows, target_bounds, anchor_right, margin, gap)
+        } else {
+            restored_windows
+                .iter()
+                .map(|(label, bounds)| (label.clone(), bounds.x, bounds.y))
+                .collect()
+        };
+        let applied = apply_widget_placements(app, placements.clone())?;
+        if group_needs_reflow {
+            persist_reflowed_display_profiles(
+                app,
+                &states,
+                &placements,
+                target_bounds,
+                target_scale,
+                target_monitor_name.as_deref(),
+            )?;
+        }
+        moved.extend(applied);
     }
+    Ok(moved)
+}
 
-    saved.sort_by(|left, right| {
-        left.2
-            .partial_cmp(&right.2)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| {
-                left.1
-                    .partial_cmp(&right.1)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .then_with(|| left.0.cmp(&right.0))
-    });
-    let anchor_right = saved.iter().map(|(_, x, _)| *x).sum::<f64>() / saved.len() as f64 >= 0.5;
-    let labels: Vec<String> = saved.into_iter().map(|(label, _, _)| label).collect();
-    reflow_widget_windows_to_primary(app, &labels, anchor_right)
+fn clamp_physical_position(
+    desired_x: f64,
+    desired_y: f64,
+    width: u32,
+    height: u32,
+    work_area: PhysicalBounds,
+    margin: i32,
+) -> (i32, i32) {
+    let min_x = work_area.x + margin;
+    let min_y = work_area.y + margin;
+    let max_x = (work_area.right() as i32 - margin - width as i32).max(min_x);
+    let max_y = (work_area.bottom() as i32 - margin - height as i32).max(min_y);
+    (
+        (desired_x.round() as i32).clamp(min_x, max_x),
+        (desired_y.round() as i32).clamp(min_y, max_y),
+    )
 }
 
 fn monitor_topology_signature(app: &tauri::AppHandle) -> Result<String, String> {
@@ -893,7 +1236,8 @@ pub fn defaults_for_mode(mode: &WindowMode) -> CreateWindowConfig {
 #[cfg(test)]
 mod visibility_tests {
     use super::{
-        has_useful_visible_area, pack_windows_into_work_area, placement_matches_geometry,
+        bounds_overlap, clamp_physical_position, has_useful_visible_area, needs_group_reflow,
+        pack_windows_into_work_area, placement_matches_geometry, saved_physical_size,
         PhysicalBounds, SavedDisplayPlacement, SavedWorkArea,
     };
 
@@ -907,14 +1251,14 @@ mod visibility_tests {
     #[test]
     fn saved_display_geometry_includes_resolution_and_dpi() {
         let placement = SavedDisplayPlacement {
-            monitor_name: Some(r"\\.\DISPLAY1".to_string()),
+            version: 2,
             monitor_scale_factor: 2.0,
             work_area: SavedWorkArea {
+                x: 0,
+                y: 0,
                 width: 2880,
                 height: 1704,
             },
-            normalized_x: 0.98,
-            normalized_y: 0.25,
         };
 
         assert!(placement_matches_geometry(&placement, 2880, 1704, 2.0));
@@ -965,6 +1309,93 @@ mod visibility_tests {
     }
 
     #[test]
+    fn rejects_a_partially_clipped_card() {
+        let widget = PhysicalBounds {
+            x: 1700,
+            y: 200,
+            width: 500,
+            height: 320,
+        };
+
+        assert!(!has_useful_visible_area(widget, &[PRIMARY]));
+    }
+
+    #[test]
+    fn detects_overlapping_saved_cards_before_restore() {
+        let wide = PhysicalBounds {
+            x: 1_000,
+            y: 100,
+            width: 760,
+            height: 480,
+        };
+        let narrow = PhysicalBounds {
+            x: 1_400,
+            y: 200,
+            width: 480,
+            height: 320,
+        };
+
+        assert!(bounds_overlap(wide, narrow));
+        assert!(needs_group_reflow(
+            &[("wide".into(), wide), ("narrow".into(), narrow)],
+            PhysicalBounds {
+                x: 0,
+                y: 0,
+                width: 2880,
+                height: 1704,
+            }
+        ));
+    }
+
+    #[test]
+    fn accepts_non_overlapping_saved_cards_inside_work_area() {
+        let wide = PhysicalBounds {
+            x: 1_000,
+            y: 100,
+            width: 760,
+            height: 480,
+        };
+        let narrow = PhysicalBounds {
+            x: 1_800,
+            y: 100,
+            width: 480,
+            height: 320,
+        };
+
+        assert!(!needs_group_reflow(
+            &[("wide".into(), wide), ("narrow".into(), narrow)],
+            PhysicalBounds {
+                x: 0,
+                y: 0,
+                width: 2880,
+                height: 1704,
+            }
+        ));
+    }
+
+    #[test]
+    fn derives_physical_card_size_from_logical_size_and_dpi() {
+        assert_eq!(saved_physical_size(380.0, 2.0, 380), 760);
+        assert_eq!(saved_physical_size(240.0, 1.25, 240), 300);
+        assert_eq!(saved_physical_size(0.0, 2.0, 380), 380);
+    }
+
+    #[test]
+    fn preserves_logical_right_column_coordinates_at_two_hundred_percent_dpi() {
+        let laptop = PhysicalBounds {
+            x: 0,
+            y: 0,
+            width: 2880,
+            height: 1704,
+        };
+
+        assert_eq!(
+            clamp_physical_position(1176.0 * 2.0, 24.0 * 2.0, 480, 320, laptop, 48),
+            (2352, 48)
+        );
+    }
+
+    #[test]
     fn packs_a_tall_widget_group_into_non_overlapping_right_columns() {
         let windows: Vec<(String, PhysicalBounds)> = (0..5)
             .map(|index| {
@@ -996,5 +1427,50 @@ mod visibility_tests {
                 assert!(!overlaps);
             }
         }
+    }
+
+    #[test]
+    fn keeps_narrow_information_cards_in_one_right_column_on_a_laptop() {
+        let laptop = PhysicalBounds {
+            x: 0,
+            y: 0,
+            width: 2880,
+            height: 1704,
+        };
+        let mut windows: Vec<(String, PhysicalBounds)> = (0..4)
+            .map(|index| {
+                (
+                    format!("info-{index}"),
+                    PhysicalBounds {
+                        x: 2352,
+                        y: 48 + index * 344,
+                        width: 480,
+                        height: 320,
+                    },
+                )
+            })
+            .collect();
+        windows.extend((0..2).map(|index| {
+            (
+                format!("media-{index}"),
+                PhysicalBounds {
+                    x: 1288,
+                    y: 48 + index * 504,
+                    width: 760,
+                    height: 480,
+                },
+            )
+        }));
+
+        let placements = pack_windows_into_work_area(&windows, laptop, true, 48, 24);
+
+        assert!(placements
+            .iter()
+            .filter(|(label, _, _)| label.starts_with("info-"))
+            .all(|(_, x, _)| *x == 2352));
+        assert!(placements
+            .iter()
+            .filter(|(label, _, _)| label.starts_with("media-"))
+            .all(|(_, x, _)| *x == 1568));
     }
 }

@@ -89,6 +89,23 @@ pub fn run() {
             system::start_metrics_sampler();
             // 恢复已保存的小组件窗口位置
             restore_widget_windows(app.handle())?;
+            // WebView 初始化后会再次写入窗口状态。执行一次延迟的原生
+            // 稳定化巡检，确保前端首帧保存不会把跨显示器恢复结果覆盖成
+            // 启动时的旧坐标；同时对历史上已经重叠的卡片做无损重排。
+            let layout_recovery_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(tokio::time::Duration::from_millis(2_000)).await;
+                if let Err(error) = windows::reflow_widgets_for_saved_display_impl(
+                    &layout_recovery_handle,
+                ) {
+                    tracing::warn!(%error, "Delayed widget layout stabilization failed");
+                }
+                if let Err(error) = windows::ensure_widget_windows_visible_impl(
+                    &layout_recovery_handle,
+                ) {
+                    tracing::debug!(%error, "Delayed widget visibility check skipped");
+                }
+            });
             // 显示器可能在应用运行期间拔插。桌面层组件是 Explorer 的
             // 子窗口，Windows 不保证在父显示器消失后自动迁回可见区域。
             windows::start_widget_visibility_watchdog(app.handle().clone());
@@ -265,136 +282,6 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
         tracing::info!("清理了 {} 条无效窗口记录", cleaned);
     }
     let states = db.with_conn(window_repo::list_restorable_widgets)?;
-    let monitors = app.available_monitors().unwrap_or_default();
-    let monitor_names: Vec<&str> = monitors
-        .iter()
-        .filter_map(|monitor| monitor.name().map(String::as_str))
-        .collect();
-    let logical_work_areas: Vec<(f64, f64, f64, f64)> = monitors
-        .iter()
-        .map(|monitor| {
-            let area = monitor.work_area();
-            let scale = monitor.scale_factor();
-            (
-                area.position.x as f64 / scale,
-                area.position.y as f64 / scale,
-                area.size.width as f64 / scale,
-                area.size.height as f64 / scale,
-            )
-        })
-        .collect();
-    // Snapshot the persisted display metadata before creating any WebViews.
-    // A restored widget can mount immediately and refresh its state, so reading
-    // the database after window creation races with the frontend and can pair
-    // an old position with the new monitor geometry.
-    let mut saved_display_layout: Vec<(String, f64, f64)> = Vec::new();
-    for state in states
-        .iter()
-        .filter(|state| state.window_id != "main" && state.visible)
-    {
-        let placement = serde_json::from_str::<serde_json::Value>(&state.config)
-            .ok()
-            .and_then(|config| config.get("displayPlacement").cloned());
-        let Some(placement) = placement else {
-            continue;
-        };
-        let saved_name = placement
-            .get("monitorName")
-            .and_then(|value| value.as_str());
-        let width = placement
-            .pointer("/workArea/width")
-            .and_then(|value| value.as_u64());
-        let height = placement
-            .pointer("/workArea/height")
-            .and_then(|value| value.as_u64());
-        let scale = placement
-            .get("monitorScaleFactor")
-            .and_then(|value| value.as_f64());
-        let display_still_available = monitors.iter().any(|monitor| {
-            let name_matches = saved_name
-                .is_none_or(|saved_name| monitor.name().map(String::as_str) == Some(saved_name));
-            let area = monitor.work_area();
-            name_matches
-                && width
-                    .zip(height)
-                    .zip(scale)
-                    .is_some_and(|((width, height), scale)| {
-                        width.abs_diff(area.size.width as u64) <= 2
-                            && height.abs_diff(area.size.height as u64) <= 2
-                            && (scale - monitor.scale_factor()).abs() <= 0.01
-                    })
-        });
-        if display_still_available {
-            continue;
-        }
-        let normalized_x = placement
-            .get("normalizedX")
-            .and_then(|value| value.as_f64())
-            .unwrap_or(0.0)
-            .clamp(0.0, 1.0);
-        let normalized_y = placement
-            .get("normalizedY")
-            .and_then(|value| value.as_f64())
-            .unwrap_or(0.0)
-            .clamp(0.0, 1.0);
-        saved_display_layout.push((state.window_id.clone(), normalized_x, normalized_y));
-    }
-    saved_display_layout.sort_by(|left, right| {
-        left.2
-            .partial_cmp(&right.2)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| {
-                left.1
-                    .partial_cmp(&right.1)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .then_with(|| left.0.cmp(&right.0))
-    });
-    let saved_display_anchor_right = !saved_display_layout.is_empty()
-        && saved_display_layout.iter().map(|(_, x, _)| *x).sum::<f64>()
-            / saved_display_layout.len() as f64
-            >= 0.5;
-    let mut forced_reflow: Vec<(String, f64, f64)> = states
-        .iter()
-        .filter(|state| state.window_id != "main" && state.visible)
-        .filter(|state| {
-            let saved_monitor_missing = state
-                .monitor_id
-                .as_deref()
-                .is_some_and(|name| !monitor_names.contains(&name));
-            let required_width = state.width.min(64.0);
-            let required_height = state.height.min(64.0);
-            let saved_position_visible = logical_work_areas.iter().any(|(x, y, width, height)| {
-                let overlap_width = (state.x + state.width).min(x + width) - state.x.max(*x);
-                let overlap_height = (state.y + state.height).min(y + height) - state.y.max(*y);
-                overlap_width >= required_width && overlap_height >= required_height
-            });
-            saved_monitor_missing || !saved_position_visible
-        })
-        .map(|state| (state.window_id.clone(), state.x, state.y))
-        .collect();
-    forced_reflow.sort_by(|left, right| {
-        left.2
-            .partial_cmp(&right.2)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| {
-                left.1
-                    .partial_cmp(&right.1)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-    });
-    let primary_center_x = app
-        .primary_monitor()
-        .ok()
-        .flatten()
-        .map(|monitor| {
-            let area = monitor.work_area();
-            (area.position.x as f64 + area.size.width as f64 / 2.0) / monitor.scale_factor()
-        })
-        .unwrap_or_default();
-    let anchor_reflow_right = !forced_reflow.is_empty()
-        && forced_reflow.iter().map(|(_, x, _)| *x).sum::<f64>() / forced_reflow.len() as f64
-            >= primary_center_x;
 
     for ws in states {
         if ws.window_id == "main" || !ws.visible {
@@ -468,22 +355,9 @@ fn restore_widget_windows(app: &tauri::AppHandle) -> Result<(), Box<dyn std::err
     // All windows must exist before recovery so off-screen widgets can be
     // migrated as one layout instead of being stacked by Windows' own cascade
     // fallback or by per-window recovery.
-    let recovery_result = if !saved_display_layout.is_empty() {
-        let labels: Vec<String> = saved_display_layout
-            .into_iter()
-            .map(|(label, _, _)| label)
-            .collect();
-        windows::reflow_widget_windows_to_primary(app, &labels, saved_display_anchor_right)
-            .map(|_| ())
-    } else if forced_reflow.is_empty() {
-        windows::ensure_widget_windows_visible_impl(app).map(|_| ())
-    } else {
-        let labels: Vec<String> = forced_reflow
-            .into_iter()
-            .map(|(label, _, _)| label)
-            .collect();
-        windows::reflow_widget_windows_to_primary(app, &labels, anchor_reflow_right).map(|_| ())
-    };
+    let recovery_result = windows::reflow_widgets_for_saved_display_impl(app)
+        .and_then(|_| windows::ensure_widget_windows_visible_impl(app))
+        .map(|_| ());
     if let Err(error) = recovery_result {
         tracing::warn!(%error, "Failed to recover widget layout to an available monitor");
     }
