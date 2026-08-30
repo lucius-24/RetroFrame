@@ -125,7 +125,7 @@ export function YoutubeStats({
           </div>
         ) : (
           <div
-            className="social-name"
+            className="social-name widget-card-title"
             onClick={() => {
               setEditing(true);
               setEditChannel(channelId);

@@ -868,3 +868,16 @@ body {
   justify-content: center;
   border-radius: var(--widget-radius);
 }
+
+/* Full-bleed photo albums own the card surface. Scaling an already fluid
+   album creates a second inset frame, especially after its portrait backdrop
+   expands beyond the image bounds for blur. */
+.widget-display-container[data-widget-type="com.retroframe.album.image"] .fit-scaler-content {
+  flex: 1 1 auto;
+  transform: none !important;
+}
+
+.widget-display-container[data-widget-type="com.retroframe.album.image"] .image-album,
+.widget-display-container[data-widget-type="com.retroframe.album.image"] .album-image-wrapper {
+  border-radius: inherit;
+}

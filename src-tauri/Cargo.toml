@@ -1,6 +1,6 @@
 [package]
 name = "retroframe"
-version = "1.0.3"
+version = "1.0.4"
 description = "RetroFrame - Desktop Information & Ambiance Display System"
 authors = ["lucius-24"]
 edition = "2021"

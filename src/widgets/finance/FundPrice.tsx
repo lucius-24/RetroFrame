@@ -78,7 +78,7 @@ export function FundPrice({ className = "" }: { className?: string }) {
   return (
     <div className={`fund-price ${className}`}>
       <div className="fp-header">
-        <span>📊 基金净值</span>
+        <span className="widget-card-title">📊 基金净值</span>
         <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
           编辑
         </button>

@@ -54,4 +54,20 @@ describe("ImageAlbum controls", () => {
       );
     });
   });
+
+  it("shows portrait photos in full over a softened edge-to-edge backdrop", async () => {
+    render(<ImageAlbum sourceDirs={["C:\\photos"]} intervalSec={60} />);
+
+    const image = await screen.findByAltText("one.jpg");
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 800 },
+      naturalHeight: { configurable: true, value: 1200 },
+    });
+    fireEvent.load(image);
+
+    const wrapper = image.closest(".album-image-wrapper");
+    expect(wrapper).toHaveAttribute("data-orientation", "portrait");
+    expect(wrapper?.querySelector(".album-image-backdrop")).toBeInTheDocument();
+    expect(image).toHaveClass("album-image-foreground");
+  });
 });

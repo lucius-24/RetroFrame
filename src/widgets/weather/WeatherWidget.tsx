@@ -175,7 +175,7 @@ export function WeatherWidget({
     <div className="weather-city-picker">
       <button
         type="button"
-        className="weather-city"
+        className="weather-city widget-card-title"
         aria-expanded={showSearch}
         onClick={() => setShowSearch(!showSearch)}
       >
@@ -217,7 +217,7 @@ export function WeatherWidget({
       )}
     </div>
   ) : (
-    <span className="weather-city">{selectedCity}</span>
+    <span className="weather-city widget-card-title">{selectedCity}</span>
   );
 
   if (error)

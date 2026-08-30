@@ -90,7 +90,7 @@ export function NetworkSpeed({ className = "" }: NetworkSpeedProps) {
         <span className="net-icon" style={{ color: "var(--neon-green)" }}>
           🌐
         </span>
-        <span className="net-label">网络信息</span>
+        <span className="net-label widget-card-title">网络信息</span>
       </div>
       <div className="net-details">
         {hasSpeed ? (

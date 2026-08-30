@@ -59,6 +59,9 @@ export function ImageAlbum({
   const [effect, setEffect] = useState(transition);
   const [showEffectPicker, setShowEffectPicker] = useState(false);
   const [corruptCount, setCorruptCount] = useState(0);
+  const [mediaOrientation, setMediaOrientation] = useState<"unknown" | "portrait" | "landscape">(
+    "unknown",
+  );
   const initialized = useRef(false);
 
   // Load saved directory and effect from DB
@@ -143,6 +146,10 @@ export function ImageAlbum({
     if (directory) loadImages(directory);
   }, [directory, loadImages]);
 
+  useEffect(() => {
+    setMediaOrientation("unknown");
+  }, [currentIndex]);
+
   // Auto-advance timer
   useScheduler(
     () => {
@@ -205,19 +212,40 @@ export function ImageAlbum({
   const ext = fileName.split(".").pop()?.toLowerCase() || "";
   const isVideo = videoExt.includes(ext);
 
+  const updateMediaOrientation = (width: number, height: number) => {
+    if (width <= 0 || height <= 0) return;
+    setMediaOrientation(height > width ? "portrait" : "landscape");
+  };
+
   return (
     <div className={`image-album ${className}`} data-effect={effect}>
       {/* Image with effect */}
-      <div className={`album-image-wrapper album-effect-${effect}`}>
+      <div
+        className={`album-image-wrapper album-effect-${effect} album-orientation-${mediaOrientation}`}
+        data-orientation={mediaOrientation}
+      >
+        {!isVideo && mediaOrientation === "portrait" && (
+          <div
+            className="album-image-backdrop"
+            style={{ backgroundImage: `url(${JSON.stringify(currentImage)})` }}
+            aria-hidden="true"
+          />
+        )}
         {isVideo ? (
           <video
             key={`cur-${currentIndex}`}
             src={currentImage}
-            className="album-image"
+            className="album-image album-image-foreground"
             autoPlay
             loop
             muted
             playsInline
+            onLoadedMetadata={(event) =>
+              updateMediaOrientation(
+                event.currentTarget.videoWidth,
+                event.currentTarget.videoHeight,
+              )
+            }
             onError={handleMediaError}
           />
         ) : (
@@ -225,7 +253,13 @@ export function ImageAlbum({
             key={`cur-${currentIndex}`}
             src={currentImage}
             alt={fileName}
-            className="album-image"
+            className="album-image album-image-foreground"
+            onLoad={(event) =>
+              updateMediaOrientation(
+                event.currentTarget.naturalWidth,
+                event.currentTarget.naturalHeight,
+              )
+            }
             onError={handleMediaError}
           />
         )}

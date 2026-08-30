@@ -48,7 +48,7 @@ export function TodoList({ className = "" }: { className?: string }) {
   return (
     <div className={`todo-list ${className}`}>
       <div className="tl-header">
-        待办清单{" "}
+        <span className="widget-card-title">待办清单</span>{" "}
         <span className="tl-count">
           {done}/{items.length}
         </span>

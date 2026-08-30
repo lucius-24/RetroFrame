@@ -196,7 +196,7 @@ export function StockWidget({ className = "" }: StockWidgetProps) {
   return (
     <div className={`stock-widget ${className}`}>
       <div className="stock-header">
-        <span className="stock-title">📈 行情</span>
+        <span className="stock-title widget-card-title">📈 行情</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {lastUpdate && <span className="stock-time">{lastUpdate}</span>}
           <button

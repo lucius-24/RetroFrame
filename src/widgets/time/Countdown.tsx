@@ -81,7 +81,7 @@ export function Countdown({ targetDate = "", label = "", className = "" }: Count
     return (
       <div className={`countdown-widget ${className}`}>
         <div className="countdown-edit">
-          <div className="countdown-edit-title">⏱ 倒计时</div>
+          <div className="countdown-edit-title widget-card-title">⏱ 倒计时</div>
           <input
             className="countdown-input"
             placeholder="名称（可选）"
@@ -123,7 +123,7 @@ export function Countdown({ targetDate = "", label = "", className = "" }: Count
     return (
       <div className={`countdown-widget countdown-done ${className}`}>
         <div className="countdown-label">
-          <span className="countdown-label-text">{customLabel || "倒计时"}</span>
+          <span className="countdown-label-text widget-card-title">{customLabel || "倒计时"}</span>
         </div>
         <div className="countdown-value" style={{ color: "var(--neon-green)" }}>
           🎉 已到达！
@@ -143,7 +143,7 @@ export function Countdown({ targetDate = "", label = "", className = "" }: Count
   return (
     <div className={`countdown-widget ${className}`}>
       <div className="countdown-label">
-        <span className="countdown-label-text">{customLabel || "倒计时"}</span>
+        <span className="countdown-label-text widget-card-title">{customLabel || "倒计时"}</span>
         <button
           type="button"
           className="countdown-edit-btn"

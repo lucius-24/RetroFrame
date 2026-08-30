@@ -136,7 +136,7 @@ export function CodexUsageWidget({ className = "" }: CodexUsageWidgetProps) {
             <span>_</span>
           </span>
           <span className="cu-title-group">
-            <strong>Codex</strong>
+            <strong className="widget-card-title">Codex</strong>
             <span>额度监控</span>
           </span>
         </div>

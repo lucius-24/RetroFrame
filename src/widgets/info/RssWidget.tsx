@@ -53,7 +53,7 @@ export function RssWidget({ url = "", maxItems = 10, className = "" }: RssWidget
   return (
     <div className={`rss-widget ${className}`}>
       <div className="rss-header">
-        <span className="rss-title">📡 信息流</span>
+        <span className="rss-title widget-card-title">📡 信息流</span>
         <span className="rss-count">{items.length} 条</span>
       </div>
       <div className="rss-list">

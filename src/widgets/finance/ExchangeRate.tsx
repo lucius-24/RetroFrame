@@ -74,7 +74,7 @@ export function ExchangeRate({ className = "" }: { className?: string }) {
   return (
     <div className={`exchange-rate ${className}`}>
       <div className="er-header">
-        <span>💱 美元汇率 (USD)</span>
+        <span className="widget-card-title">💱 美元汇率 (USD)</span>
         <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
           编辑
         </button>

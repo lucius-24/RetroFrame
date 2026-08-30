@@ -4257,13 +4257,85 @@ select option:checked {
   --widget-pad: clamp(5px, 1.8cqmin, 12px);
   --widget-gap: clamp(3px, 1.2cqmin, 9px);
   --widget-row-min: clamp(30px, 9cqmin, 46px);
-  --widget-title-size: clamp(0.62rem, 2.7cqmin, 0.92rem);
+  --widget-title-size: 0.75rem;
   --widget-body-size: clamp(0.54rem, 2.2cqmin, 0.78rem);
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
+}
+
+/* Card title contract -----------------------------------------------------
+   Every upper-left widget heading uses one semantic class. Card-specific
+   hues remain distinct, while type metrics and readable foreground strength
+   stay identical across scene, preview and standalone desktop rendering. */
+.widget-render {
+  --widget-card-title-color: var(--text-primary);
+}
+
+.network-speed.widget-render,
+.system-uptime.widget-render,
+.stock-widget.widget-render,
+.todo-list.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-green) 62%, var(--text-primary) 38%);
+}
+
+.network-info.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-blue) 62%, var(--text-primary) 38%);
+}
+
+.disk-space.widget-render,
+.http-monitor.widget-render,
+.month-calendar.widget-render,
+.hourly-weather.widget-render,
+.exchange-rate.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-cyan) 62%, var(--text-primary) 38%);
+}
+
+.sub-tracker.widget-render,
+.rss-widget.widget-render,
+.countdown-widget.widget-render,
+.crypto-price.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-orange) 62%, var(--text-primary) 38%);
+}
+
+.anniversary-widget.widget-render,
+.youtube-widget.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-red) 62%, var(--text-primary) 38%);
+}
+
+.github-widget.widget-render,
+.fund-price.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-purple) 62%, var(--text-primary) 38%);
+}
+
+.gold-price.widget-render,
+.weather-widget.widget-render {
+  --widget-card-title-color: color-mix(in srgb, var(--neon-yellow) 62%, var(--text-primary) 38%);
+}
+
+.bilibili-widget.widget-render {
+  --widget-card-title-color: color-mix(in srgb, #00a1d6 62%, var(--text-primary) 38%);
+}
+
+.widget-render .widget-card-title {
+  width: auto !important;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--widget-card-title-color);
+  font-family: var(--font-display) !important;
+  font-size: var(--widget-title-size) !important;
+  font-weight: 650 !important;
+  font-synthesis: none;
+  letter-spacing: 0.06em !important;
+  line-height: 1.25 !important;
+  opacity: 1 !important;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.88),
+    0 0 7px color-mix(in srgb, var(--widget-card-title-color) 30%, transparent);
+  white-space: nowrap;
 }
 
 .widget-render :is(input, select, button) {

@@ -64,7 +64,7 @@ export function NetworkInfo({ className = "" }: NetworkInfoProps) {
   return (
     <div className={`network-info ${className}`}>
       <div className="ni-header">
-        <span className="ni-title">🌐 网络信息</span>
+        <span className="ni-title widget-card-title">🌐 网络信息</span>
       </div>
       <div className="ni-list">
         {Object.entries(info).map(([key, value]) => (

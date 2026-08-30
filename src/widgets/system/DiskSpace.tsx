@@ -64,7 +64,7 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
     return (
       <div className={`disk-space disk-compact ${className}`}>
         <div className="disk-header">
-          <span className="disk-label">💾 {primary.drive}</span>
+          <span className="disk-label widget-card-title">💾 {primary.drive}</span>
           <span className="disk-value">
             {primary.used_display} / {primary.total_display}
           </span>
@@ -91,7 +91,7 @@ export function DiskSpace({ className = "", compact = false }: DiskSpaceProps) {
 
   return (
     <div className={`disk-space disk-space--ready ${layoutClass} ${className}`}>
-      <div className="disk-title">磁盘空间</div>
+      <div className="disk-title widget-card-title">磁盘空间</div>
       <div className="disk-list">
         {disks.map((disk) => (
           <div key={disk.drive} className="disk-row">

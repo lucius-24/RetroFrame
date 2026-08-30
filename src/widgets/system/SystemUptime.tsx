@@ -61,7 +61,7 @@ export function SystemUptime({ className = "" }: SystemUptimeProps) {
   return (
     <div className={`system-uptime ${className}`}>
       <div className="su-header">
-        <span className="su-title">⏱ 运行时间</span>
+        <span className="su-title widget-card-title">⏱ 运行时间</span>
       </div>
       <div className="su-value">{formatUptime(metrics.uptime)}</div>
       <div className="su-details">

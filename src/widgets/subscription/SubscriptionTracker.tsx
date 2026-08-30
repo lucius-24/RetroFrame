@@ -125,7 +125,7 @@ export function SubscriptionTracker({ className = "" }: SubscriptionTrackerProps
   return (
     <div className={`sub-tracker ${managing ? "is-managing" : ""} ${className}`}>
       <div className="sub-header">
-        <span className="sub-title">💳 订阅管理</span>
+        <span className="sub-title widget-card-title">💳 订阅管理</span>
         <div className="sub-header-actions">
           {expiringCount > 0 && <span className="sub-alert">⚠ {expiringCount} 即将到期</span>}
           <span className="sub-total">¥{monthlyTotal}/月</span>

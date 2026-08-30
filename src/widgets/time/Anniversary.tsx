@@ -61,7 +61,7 @@ export function Anniversary({ className = "" }: AnniversaryWidgetProps) {
   return (
     <div className={`anniversary-widget ${className}`}>
       <div className="ann-header">
-        <span className="ann-title">💕 纪念日</span>
+        <span className="ann-title widget-card-title">💕 纪念日</span>
         <button className="ann-add-btn" onClick={() => setShowAdd(!showAdd)}>
           +
         </button>

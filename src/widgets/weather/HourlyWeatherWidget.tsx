@@ -150,7 +150,7 @@ export function HourlyWeatherWidget({
     <div className={`hourly-weather ${className}`}>
       <header className="hw-header">
         <div className="hw-heading">
-          <span className="hw-kicker">24H FORECAST</span>
+          <span className="hw-kicker widget-card-title">24H FORECAST</span>
           <strong className="hw-city">{weather.city || location.city}</strong>
         </div>
         <div className="hw-current" aria-label={`当前 ${Math.round(weather.temperature)} 度`}>

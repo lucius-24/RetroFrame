@@ -182,7 +182,7 @@ export function HttpMonitor({ className = "" }: HttpMonitorProps) {
   return (
     <div className={`http-monitor ${className}`}>
       <div className="http-header">
-        <span className="http-title">🌐 服务监测</span>
+        <span className="http-title widget-card-title">🌐 服务监测</span>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <span className="http-count">
             {endpoints.filter((e) => e.status === "up").length}/{endpoints.length} 在线

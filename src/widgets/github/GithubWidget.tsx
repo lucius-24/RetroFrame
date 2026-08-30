@@ -137,7 +137,7 @@ export function GithubWidget({
           </div>
         ) : (
           <div
-            className="gh-repo-name"
+            className="gh-repo-name widget-card-title"
             onClick={() => {
               setEditing(true);
               setEditOwner(owner);

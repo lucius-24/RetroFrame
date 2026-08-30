@@ -39,7 +39,7 @@ export function MonthCalendar({ className = "" }: { className?: string }) {
   return (
     <div className={`month-calendar ${className}`}>
       <div className="mc-header">
-        <span className="mc-heading">
+        <span className="mc-heading widget-card-title">
           {year}年{month + 1}月
         </span>
         <span className="mc-header-lunar">{lunarHeader}</span>

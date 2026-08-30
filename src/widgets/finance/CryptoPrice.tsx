@@ -83,7 +83,7 @@ export function CryptoPrice({ className = "" }: { className?: string }) {
   return (
     <div className={`crypto-price ${className}`}>
       <div className="cp-header">
-        <span>₿ 加密货币</span>
+        <span className="widget-card-title">₿ 加密货币</span>
         <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
           编辑
         </button>

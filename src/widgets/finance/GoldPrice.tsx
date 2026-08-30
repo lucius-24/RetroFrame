@@ -73,7 +73,7 @@ export function GoldPrice({ className = "" }: { className?: string }) {
   return (
     <div className={`gold-price ${className}`}>
       <div className="gp-header">
-        <span>🥇 贵金属（元/克）</span>
+        <span className="widget-card-title">🥇 贵金属（元/克）</span>
         <button type="button" className="market-edit-btn" onClick={() => setEditing(true)}>
           编辑
         </button>

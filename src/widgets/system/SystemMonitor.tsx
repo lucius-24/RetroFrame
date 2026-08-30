@@ -100,7 +100,7 @@ export function SystemMonitor({
   return (
     <div className={`system-monitor ${className}`}>
       <div className="monitor-header">
-        <span className="monitor-title" style={{ color: activeColor }}>
+        <span className="monitor-title widget-card-title" style={{ color: activeColor }}>
           {type === "memory" ? "内存" : "CPU"}
         </span>
         <span className="monitor-value" style={{ color: activeColor }}>

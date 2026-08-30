@@ -177,7 +177,7 @@ export function BilibiliStats({ uid: propUid = "2", className = "" }: BilibiliSt
           </div>
         ) : (
           <div
-            className="social-name"
+            className="social-name widget-card-title"
             onClick={() => {
               setEditing(true);
               setEditUid(uid);
